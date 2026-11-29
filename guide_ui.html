@@ -282,7 +282,9 @@ button,input,select{font:inherit;color:inherit}
 .scroller{flex:1;overflow-y:auto;overflow-x:hidden;position:relative}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--card),1fr));gap:28px 22px;padding:26px 28px 80px;animation:fadein .2s ease}
 @keyframes fadein{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
-.card{cursor:pointer;content-visibility:auto;contain-intrinsic-size:180px 320px;outline:none}
+.card{cursor:pointer;content-visibility:auto;contain-intrinsic-size:180px 320px;outline:none;scroll-margin:24px 0}
+.card:focus-visible .pw{transform:translateY(-6px) scale(1.035)}
+.card:focus-visible .meta .t{color:var(--acc)}
 .card[hidden]{display:none}
 .pw{position:relative;aspect-ratio:2/3;border-radius:12px;overflow:hidden;background:var(--surf);box-shadow:0 10px 24px rgba(0,0,0,.4);transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s}
 .card:hover .pw,.card:focus-visible .pw{transform:translateY(-5px);box-shadow:0 20px 40px rgba(0,0,0,.6),0 0 0 3px var(--acc)}
@@ -319,6 +321,8 @@ h2:hover .renbtn,.renbtn:focus-visible{opacity:1}
 .ep.lastw .pl{background:var(--acc);color:#111}
 .ep.lastw::after{content:"";position:absolute;inset:-1px;border-radius:inherit;border:2px solid var(--acc);opacity:0;animation:lastpulse 1.6s ease-out 2;pointer-events:none}
 .ep{position:relative}
+.ep.kbsel{background:var(--surf2);box-shadow:0 0 0 2px var(--text),0 8px 24px -10px rgba(0,0,0,.7)}
+.ep.kbsel .num{color:var(--text)}
 @keyframes lastpulse{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.03)}}
 .lasttag{display:inline-flex;align-items:center;gap:4px;margin-right:8px;padding:1px 8px 1px 6px;border-radius:20px;background:var(--acc);color:#111;font-size:11px;font-weight:800;vertical-align:1px}
 .lasttag svg{width:9px;height:9px}
@@ -1419,7 +1423,7 @@ function ensureGrid() {
     const u = posterURL(S.lib.views.get(c.dataset.id)?.data, true); if (u) { const i = new Image(); i.src = u; }
   });
   grid.addEventListener("contextmenu", e => { const c = e.target.closest(".card"); if (!c) return; e.preventDefault(); cardMenu(e.clientX, e.clientY, c.dataset.id); });
-  grid.addEventListener("keydown", e => { if (e.key === "Enter") { const c = e.target.closest(".card"); if (c) openDetail(c.dataset.id); } });
+  grid.addEventListener("keydown", e => { if (e.key === "Enter" && !S.detailId) { const c = e.target.closest(".card"); if (c) { e.stopPropagation(); openDetail(c.dataset.id); } } });
   $("#scroller").appendChild(grid); S.lib.grid = grid;
 }
 function setFolders(f) { S.folders = f || []; S.mixed = S.folders.filter(x => x.kind === "mixed").map(x => x.path.toLowerCase().replace(/[\\/]+$/, "")); }
@@ -1470,7 +1474,7 @@ function welcomeHTML() { return `<div class="empty"><h2>Welcome to Movie Guide</
 /* ---------------- detail ---------------- */
 function curItem(id) { return S.lib.views.get(id); }
 function selCopy(v) { return (v.copies || [v]).find(c => c.id === S.copyId) || (v.copies || [v])[0]; }
-function openDetail(id) { const it = curItem(id); if (!it) return; S.detailId = id; S.copyId = null; $("#detail").classList.add("on"); renderDetail(it, true); }
+function openDetail(id) { const it = curItem(id); if (!it) return; S.detailId = id; S.copyId = null; S.epKbPath = null; document.activeElement?.closest?.(".card")?.blur(); $("#detail").classList.add("on"); renderDetail(it, true); }
 function closeDetail() { $("#detail").classList.remove("on"); S.detailId = null; }
 function stepDetail(dir) {
   if (!S.detailId) return;
@@ -1683,6 +1687,10 @@ function renderEpisodes() {
   // bring the last watched episode into view
   const lw = host.querySelector(".eplist .ep.lastw");
   if (lw && ep._scrolledTo !== lastP) { ep._scrolledTo = lastP; lw.scrollIntoView({block: "nearest"}); }
+  if (S.epKbPath) {                                               // keep the arrow-key pick after a re-draw
+    const r = [...host.querySelectorAll(".ep")].find(x => x.title === S.epKbPath);
+    if (r) r.classList.add("kbsel");
+  }
 }
 
 /* fill each column top to bottom of the screen, then carry on in the next column */
@@ -1969,9 +1977,14 @@ $("#sort").onchange = e => { S.sort = e.target.value; save(); applyView(); $("#s
 document.addEventListener("click", e => { if (e.target.closest("[data-close]")) { if (e.target.closest("#modal")) closeModal(); else closeDetail(); } });
 /* one step back: menu > dialog > title page > open playlist > search box */
 function goBack() {
+  S.epKbPath = null;
   if ($("#ctx")) hideCtx();
   else if ($("#modal").classList.contains("on")) closeModal();
-  else if (S.detailId) closeDetail();
+  else if (S.detailId) {
+    const id = S.detailId; closeDetail();
+    const c = S.kbCard && S.lib.grid?.querySelector(`.card[data-id="${CSS.escape(id)}"]`);
+    if (c) setTimeout(() => c.focus({preventScroll: true}), 30);
+  }
   else if (S.tab === "playlists" && S.plOpen) { S.plOpen = false; applyView(); }
   else if (document.activeElement === $("#q") || S.q) { $("#q").value = ""; S.q = ""; applyView(); $("#q").blur(); }
 }
@@ -1984,7 +1997,78 @@ document.addEventListener("keydown", e => {
   const typing = document.activeElement.tagName === "INPUT";
   if (!typing && !S.detailId && (e.key === "1" || e.key === "2")) return setTab(e.key === "1" ? "movie" : "series");
   if ((e.key === "/" || (e.ctrlKey && e.key.toLowerCase() === "f")) && !typing) { e.preventDefault(); $("#q").focus(); $("#q").select(); }
+  if (e.key.startsWith("Arrow") && !e.ctrlKey && !e.altKey && !e.metaKey) gridArrow(e, typing);
+  if (e.key === "Enter" && !typing && S.detailId) {
+    const r = document.querySelector("#detail .ep.kbsel");
+    if (r) { e.preventDefault(); r.click(); }
+  }
 });
+
+/* arrow keys move around the Movies / Shows grid; Enter opens, Esc / Back returns to the same card */
+function gridCards() {
+  const g = S.tab === "movie" || S.tab === "series" ? S.lib.grid : null;
+  return g ? [...g.querySelectorAll(".card:not([hidden])")].filter(c => c.offsetParent) : [];
+}
+function gridArrow(e, typing) {
+  if ($("#ctx")) return;
+  if (S.detailId) { if (!typing) epArrow(e); return; }
+  const cards = gridCards(); if (!cards.length) return;
+  const cur = document.activeElement?.closest?.(".card");
+  if (typing) {                                                     // in the search box: Down jumps into the results
+    if (e.key !== "ArrowDown") return;
+    e.preventDefault(); $("#q").blur(); focusCard(cards[0]); return;
+  }
+  e.preventDefault();
+  const i = cur ? cards.indexOf(cur) : -1;
+  if (i < 0) {                                                      // nothing picked yet: start with the first card you can see
+    const top = S.lib.grid.closest("#scroller")?.getBoundingClientRect().top ?? 0;
+    focusCard(cards.find(c => c.getBoundingClientRect().bottom > top + 40) || cards[0]); return;
+  }
+  if (e.key === "ArrowLeft") return focusCard(cards[Math.max(0, i - 1)]);
+  if (e.key === "ArrowRight") return focusCard(cards[Math.min(cards.length - 1, i + 1)]);
+  // up / down: the card in the row above / below that lines up best with this one
+  const r = cur.getBoundingClientRect(), cx = r.left + r.width / 2, down = e.key === "ArrowDown";
+  let best = null, bestScore = Infinity;
+  for (const c of cards) {
+    const q = c.getBoundingClientRect();
+    if (down ? q.top < r.bottom - 4 : q.bottom > r.top + 4) continue;
+    const dy = Math.abs(q.top - r.top), dx = Math.abs(q.left + q.width / 2 - cx);
+    const score = dy * 1000 + dx;
+    if (score < bestScore) { bestScore = score; best = c; }
+  }
+  if (best) focusCard(best);
+  else if (!down) { focusCard(cards[0]); $("#scroller").scrollTo({top: 0, behavior: "smooth"}); }
+}
+/* show page: up / down through the episodes, left / right through the seasons, Enter plays */
+function epRows() { return [...document.querySelectorAll("#detail .ep")].filter(r => r.offsetParent); }
+function pickEp(r) {
+  if (!r) return;
+  epRows().forEach(x => x.classList.remove("kbsel"));
+  r.classList.add("kbsel"); S.epKbPath = r.title;
+  r.scrollIntoView({block: "nearest", behavior: "smooth"});
+}
+function epArrow(e) {
+  if (!S.ep || !document.querySelector("#detail .ep")) return;   // movie pages: nothing to move through
+  e.preventDefault();
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+    const btns = [...document.querySelectorAll("#detail .sbtn")], i = btns.findIndex(b => b.classList.contains("on"));
+    const t = btns[i + (e.key === "ArrowRight" ? 1 : -1)];
+    if (t) { S.epKbPath = null; t.click(); pickEp(document.querySelector("#detail .eplist .ep")); }
+    return;
+  }
+  const rows = epRows(), cur = rows.findIndex(r => r.classList.contains("kbsel"));
+  if (cur < 0) {                                                  // first press: start on the last watched episode
+    const lw = rows.findIndex(r => r.classList.contains("lastw") && !r.classList.contains("pinned"));
+    return pickEp(rows[lw >= 0 ? lw : 0]);
+  }
+  pickEp(rows[Math.max(0, Math.min(rows.length - 1, cur + (e.key === "ArrowDown" ? 1 : -1)))]);
+}
+function focusCard(c) {
+  if (!c) return;
+  S.kbCard = c.dataset.id;
+  c.focus({preventScroll: true});
+  c.scrollIntoView({block: "nearest", behavior: Math.abs(c.getBoundingClientRect().top) > innerHeight * 2 ? "auto" : "smooth"});
+}
 
 (async function init() {
   setTab(S.tab);
