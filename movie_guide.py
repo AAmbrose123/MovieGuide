@@ -27,7 +27,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = "Movie Guide"
-VERSION = "1.0.12"                       # set automatically by the GitHub build from the release tag
+VERSION = "1.0.13"                       # set automatically by the GitHub build from the release tag
 GITHUB_REPO = "AAmbrose123/MovieGuide"  # where updates are published
 FROZEN = getattr(sys, "frozen", False)  # True when running as the built MovieGuide.exe
 HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
@@ -2509,12 +2509,32 @@ class Updater:
         self._cleanup()
 
     def _cleanup(self):
-        if FROZEN:
-            for f in (Path(sys.executable).with_suffix(".old"), Path(sys.executable).with_suffix(".new")):
-                try:
-                    f.unlink()
-                except OSError:
-                    pass
+        """Remove what earlier updates left behind. The old exe can stay locked for a few seconds after a
+        restart, so keep trying in the background for a while instead of giving up at once."""
+        if not FROZEN:
+            return
+        exe = Path(sys.executable)
+        started = time.time()
+
+        def sweep():
+            for _ in range(12):
+                left = False
+                junk = list(exe.parent.glob(exe.stem + "*.old")) + [exe.with_suffix(".new")]
+                junk += list((DATA_DIR / "update").glob("*")) if (DATA_DIR / "update").exists() else []
+                for f in junk:
+                    try:
+                        if f.exists() and not self.busy and f.stat().st_mtime < started:   # never a fresh download
+                            try:
+                                os.chmod(f, 0o666)
+                            except OSError:
+                                pass
+                            f.unlink()
+                    except OSError:
+                        left = True
+                if not left:
+                    return
+                time.sleep(3)
+        threading.Thread(target=sweep, daemon=True).start()
 
     def start(self):
         def loop():
@@ -2544,7 +2564,10 @@ class Updater:
         return info
 
     def install(self):
-        """Download the new exe, rename the running one aside, put the new one in place, relaunch."""
+        """Download the new exe and swap it in for the running one, then restart.
+        Normal case: rename the running exe aside (Windows allows that) and move the new one in.
+        If the app's folder is protected (e.g. Program Files), Windows asks for permission and a
+        tiny helper does the swap as soon as Movie Guide has closed."""
         info = self.info
         if not info.get("available"):
             return {"error": "No update available."}
@@ -2554,39 +2577,61 @@ class Updater:
         if self.busy:
             return {"error": "Already updating."}
         self.busy = True
+        import shutil
         exe = Path(sys.executable)
-        new, old = exe.with_suffix(".new"), exe.with_suffix(".old")
+        upd = DATA_DIR / "update"
+        dl = upd / "MovieGuide.exe.download"
         try:
+            upd.mkdir(parents=True, exist_ok=True)
             req = urllib.request.Request(info["url"], headers={"User-Agent": f"MovieGuide/{VERSION}"})
-            with urllib.request.urlopen(req, timeout=60) as r, open(new, "wb") as f:
+            with urllib.request.urlopen(req, timeout=60) as r, open(dl, "wb") as f:
                 while True:
                     chunk = r.read(1 << 20)
                     if not chunk:
                         break
                     f.write(chunk)
-            if info.get("size") and new.stat().st_size != info["size"]:
-                raise IOError("download was incomplete")
-            if old.exists():
-                old.unlink()
-            exe.rename(old)            # Windows lets a running exe be renamed, just not overwritten
-            new.rename(exe)
+            if info.get("size") and dl.stat().st_size != info["size"]:
+                raise IOError("the download was incomplete")
+            with open(dl, "rb") as f:
+                if f.read(2) != b"MZ":
+                    raise IOError("the download isn't a program file")
         except Exception as e:
             self.busy = False
+            return {"error": f"Update failed while downloading: {e}"}
+
+        mode = "direct"
+        try:
+            old = exe.with_suffix(".old")
+            if old.exists():
+                try:
+                    os.chmod(old, 0o666)
+                    old.unlink()
+                except OSError:                      # still locked from last time: just use another name
+                    old = exe.parent / f"{exe.stem}.{int(time.time())}.old"
+            exe.rename(old)                          # a running exe can be renamed, just not overwritten
             try:
-                if not exe.exists() and old.exists():
-                    old.rename(exe)
-                new.unlink()
-            except OSError:
-                pass
-            return {"error": f"Update failed: {e}"}
+                shutil.move(str(dl), str(exe))
+            except Exception:
+                old.rename(exe)                      # put the working one back
+                raise
+        except OSError as e:
+            if os.name != "nt":
+                self.busy = False
+                return {"error": f"Update failed: {e}"}
+            r = self._elevated_swap(exe, dl, upd)
+            if r is not True:
+                self.busy = False
+                return {"error": r}
+            mode = "elevated"
 
         def relaunch():
             time.sleep(0.5)
-            env = {k: v for k, v in os.environ.items() if not k.startswith(("_MEI", "_PYI"))}
-            env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
-            subprocess.Popen([str(exe)], cwd=str(exe.parent), env=env, close_fds=True,
-                             creationflags=getattr(subprocess, "DETACHED_PROCESS", 0)
-                             | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0))
+            if mode == "direct":
+                env = {k: v for k, v in os.environ.items() if not k.startswith(("_MEI", "_PYI"))}
+                env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+                subprocess.Popen([str(exe)], cwd=str(exe.parent), env=env, close_fds=True,
+                                 creationflags=getattr(subprocess, "DETACHED_PROCESS", 0)
+                                 | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0))
             try:
                 App.store_ref.dirty = True
                 App.store_ref.flush()
@@ -2595,6 +2640,25 @@ class Updater:
             os._exit(0)
         threading.Thread(target=relaunch, daemon=True).start()
         return {"ok": True, "restarting": True}
+
+    def _elevated_swap(self, exe, dl, upd):
+        """The app's folder needs admin rights: ask Windows (UAC), then swap the files once we've exited."""
+        import ctypes
+        pids = sorted({os.getpid(), os.getppid()})           # the exe runs as two processes (launcher + app)
+        waits = "\r\n".join(f'tasklist /FI "PID eq {p}" 2>nul | find " {p} " >nul && (ping -n 2 127.0.0.1 >nul & goto wait)'
+                             for p in pids)
+        script = upd / "apply_update.cmd"
+        with open(script, "w", encoding="utf-8", newline="") as fh:
+            fh.write(
+            "@echo off\r\nchcp 65001 >nul\r\nset /a N=0\r\n:wait\r\nset /a N+=1\r\nif %N% gtr 60 goto go\r\n" + waits + "\r\n"
+            ":go\r\n"
+            f'move /y "{dl}" "{exe}" >nul || (ping -n 3 127.0.0.1 >nul & move /y "{dl}" "{exe}" >nul)\r\n'
+            f'explorer.exe "{exe}"\r\n')                    # start it as you again, not as admin
+        rc = ctypes.windll.shell32.ShellExecuteW(None, "runas", "cmd.exe", f'/c ""{script}""', None, 0)
+        if rc <= 32:
+            return ("Update needs permission to change files in " + str(exe.parent) +
+                    ". Click Yes on the Windows prompt, or move MovieGuide.exe to a normal folder (like Documents) and try again.")
+        return True
 
 
 UPDATER = Updater()
