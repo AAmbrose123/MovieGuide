@@ -27,7 +27,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = "Movie Guide"
-VERSION = "1.0.11"                       # set automatically by the GitHub build from the release tag
+VERSION = "1.0.12"                       # set automatically by the GitHub build from the release tag
 GITHUB_REPO = "AAmbrose123/MovieGuide"  # where updates are published
 FROZEN = getattr(sys, "frozen", False)  # True when running as the built MovieGuide.exe
 HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
@@ -2870,6 +2870,124 @@ def _quit(self, a=None):
 
 
 App.quit = _quit
+
+
+# ---------------------------------------------------------------- delete movies / shows from disk
+def _norm(p):
+    return os.path.normcase(os.path.abspath(p)).rstrip("\\/")
+
+
+def _is_network(p):
+    """Network shares (\\\\server\\share or a mapped drive) have no Recycle Bin: deleting there is permanent."""
+    if p.startswith("\\\\") or p.startswith("//"):
+        return True
+    if os.name == "nt":
+        try:
+            import ctypes
+            drive = os.path.splitdrive(os.path.abspath(p))[0] + "\\"
+            return ctypes.windll.kernel32.GetDriveTypeW(drive) == 4          # DRIVE_REMOTE
+        except Exception:
+            return False
+    return False
+
+
+def _to_recycle_bin(p):
+    """Move a file or folder to the Recycle Bin (Windows). Returns True if it went there."""
+    if os.name != "nt":
+        return False
+    import ctypes
+    from ctypes import wintypes
+
+    class SHFILEOPSTRUCTW(ctypes.Structure):
+        _fields_ = [("hwnd", wintypes.HWND), ("wFunc", wintypes.UINT), ("pFrom", wintypes.LPCWSTR),
+                    ("pTo", wintypes.LPCWSTR), ("fFlags", ctypes.c_uint16), ("fAnyOperationsAborted", wintypes.BOOL),
+                    ("hNameMappings", ctypes.c_void_p), ("lpszProgressTitle", wintypes.LPCWSTR)]
+    FO_DELETE, FOF_SILENT, FOF_NOCONFIRMATION, FOF_ALLOWUNDO, FOF_NOERRORUI = 3, 0x4, 0x10, 0x40, 0x400
+    op = SHFILEOPSTRUCTW(None, FO_DELETE, os.path.abspath(p) + "\0\0", None,
+                         FOF_SILENT | FOF_NOCONFIRMATION | FOF_ALLOWUNDO | FOF_NOERRORUI, False, None, None)
+    return ctypes.windll.shell32.SHFileOperationW(ctypes.byref(op)) == 0 and not op.fAnyOperationsAborted
+
+
+def _size_of(p):
+    total, n = 0, 0
+    try:
+        if os.path.isfile(p):
+            return os.path.getsize(p), 1
+        for root, _, files in os.walk(p):
+            for f in files:
+                try:
+                    total += os.path.getsize(os.path.join(root, f)); n += 1
+                except OSError:
+                    pass
+    except OSError:
+        pass
+    return total, n
+
+
+def _check_delete(self, paths):
+    """Only things inside one of your library folders - never a library folder itself, and never a
+    folder that also holds another title you're keeping."""
+    roots = [_norm(f["path"]) for f in self.folders()]
+    want = {_norm(p) for p in paths}
+    every = [_norm(it["path"]) for items in self.store.cache["scans"].values() for it in items or []]
+    out = []
+    for p in paths:
+        n = _norm(p)
+        if not os.path.exists(p):
+            return None, f"Not found: {p}"
+        if n in roots or not any(n.startswith(r + os.sep) for r in roots) or n not in every:
+            return None, f"Won't delete {p} - it isn't a title inside one of your library folders."
+        if os.path.isdir(p) and any(o != n and o.startswith(n + os.sep) and o not in want for o in every):
+            return None, f"Won't delete {p} - that folder also holds other movies or shows."
+        out.append(p)
+    return out, None
+
+
+def _delete_info(self, a):
+    """What a delete would do, for the confirmation box."""
+    paths, err = _check_delete(self, [p for p in (a.get("paths") or []) if isinstance(p, str)])
+    if err:
+        return {"error": err}
+    items = []
+    for p in paths:
+        size, n = _size_of(p)
+        items.append({"path": p, "folder": os.path.isdir(p), "size": size, "files": n, "permanent": _is_network(p) or os.name != "nt"})
+    return {"items": items}
+
+
+def _delete_paths(self, a):
+    paths, err = _check_delete(self, [p for p in (a.get("paths") or []) if isinstance(p, str)])
+    if err:
+        return {"error": err}
+    import shutil
+    done, binned, fails = [], [], []
+    for p in paths:
+        try:
+            if not _is_network(p) and _to_recycle_bin(p):
+                binned.append(p)
+            elif os.path.isdir(p):
+                shutil.rmtree(p)
+            else:
+                os.remove(p)
+            if os.path.exists(p):
+                raise OSError("it's still there (maybe open in another program)")
+            done.append(p)
+        except Exception as e:
+            fails.append(f"{os.path.basename(p)}: {e}")
+    gone = {_norm(p) for p in done}
+    with self.lib.lock:
+        for k, items in list(self.store.cache["scans"].items()):
+            self.store.cache["scans"][k] = [it for it in items or []
+                                            if not any(_norm(it["path"]) == g or _norm(it["path"]).startswith(g + os.sep) for g in gone)]
+    self.store.touch()
+    res = {"ok": not fails, "deleted": done, "recycled": binned}
+    if fails:
+        res["error"] = "Couldn't delete " + "; ".join(fails)
+    return res
+
+
+App.delete_info = _delete_info
+App.delete_paths = _delete_paths
 
 
 def make_handler(app):

@@ -337,6 +337,19 @@ h2:hover .renbtn,.renbtn:focus-visible{opacity:1}
 #appclose:hover{background:#e5484d;color:#fff}
 body.fs #appclose{display:grid}
 body.fs .top{padding-right:76px}
+/* delete */
+.linky.delx{display:inline-flex;align-items:center;gap:4px;color:#ff8a8a}
+.linky.delx svg{width:13px;height:13px}
+.linky.delx:hover{color:#ff5c5c}
+.dellist{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto;margin-bottom:14px}
+.dellist div{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;background:var(--surf2);border:1px solid var(--line)}
+.dellist code{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+.dellist small{color:var(--mute);white-space:nowrap}
+.delwarn{padding:12px 14px;border-radius:12px;background:rgba(229,72,77,.12);border:1px solid rgba(229,72,77,.45);color:#ffb3b3;font-size:13.5px;line-height:1.5;margin-bottom:12px}
+.delwarn b{color:#ff7a7a}
+.btn.delbtn{background:#e5484d;border-color:#e5484d;color:#fff;display:inline-flex;align-items:center;gap:7px}
+.btn.delbtn svg{width:15px;height:15px}
+.btn.delbtn:disabled{opacity:.45;cursor:not-allowed}
 /* cover picker */
 .covpick{display:grid;grid-template-columns:200px 1fr;gap:22px;align-items:start}
 .covprev{width:200px;aspect-ratio:2/3;border-radius:14px;overflow:hidden;background:var(--surf2);display:grid;place-items:center;color:var(--dim);box-shadow:0 14px 34px rgba(0,0,0,.45)}
@@ -1240,6 +1253,11 @@ function cardMenu(x, y, key, inPlaylist) {
   items.push({sep: 1}, {label: "Rename…", icon: ICON_FIX, run: () => { openDetail(key); setTimeout(openRename, 60); }});
   items.push({label: "Fix match…", icon: ICON_FIX, run: () => { openDetail(key); setTimeout(openFix, 60); }});
   if (v.data?.imdbID) items.push({label: "Change cover…", icon: ICON_IMG, run: () => { openDetail(key); setTimeout(openCover, 60); }});
+  items.push({sep: 1});
+  if (v.copies.length > 1) items.push({label: "Delete", icon: ICON_TRASH, danger: 1, sub: [
+    {label: `All ${v.copies.length} copies…`, icon: ICON_TRASH, danger: 1, run: () => confirmDelete(v, v.copies)},
+    {sep: 1}, ...v.copies.map((c, i) => ({label: `Copy ${i + 1} · ${copyDesc(c)}…`, icon: ICON_TRASH, danger: 1, run: () => confirmDelete(v, [c])}))]});
+  else items.push({label: "Delete…", icon: ICON_TRASH, danger: 1, run: () => confirmDelete(v, v.copies)});
   showCtx(x, y, items);
 }
 
@@ -1514,6 +1532,7 @@ function renderDetail(it, fresh) {
         ${d.rtUrl ? ` &nbsp;·&nbsp; <button class="linky" data-url="${esc(d.rtUrl)}" onclick="api('open_url',{url:this.dataset.url})">Rotten Tomatoes</button>` : ""}
         ${d.mcUrl ? ` &nbsp;·&nbsp; <button class="linky" data-url="${esc(d.mcUrl)}" onclick="api('open_url',{url:this.dataset.url})">Metacritic</button>` : ""}
         ${it.data ? ` &nbsp;·&nbsp; <button class="linky" onclick="refetchItem()">Refresh scores</button>` : ""}
+        &nbsp;·&nbsp; <button class="linky delx" onclick="deleteCurrent()">${ICON_TRASH}Delete</button>
       </div>`;
   const bg = `<div class="bg" style="${small ? `background-image:url('${small}')` : ""}"></div><div class="shade"></div>`;
 
@@ -1540,7 +1559,19 @@ function renderDetail(it, fresh) {
         ${castHTML}${awardsHTML}${factsHTML}${fileHTML}
       </div>
     </div>`;
-  box.querySelectorAll(".copy").forEach(b => b.onclick = () => { S.copyId = b.dataset.copy; renderDetail(it); });
+  box.querySelectorAll(".copy").forEach(b => {
+    b.onclick = () => { S.copyId = b.dataset.copy; renderDetail(it); };
+    b.oncontextmenu = e => {
+      e.preventDefault();
+      const c = it.copies.find(x => x.id === b.dataset.copy), n = it.copies.indexOf(c) + 1; if (!c) return;
+      showCtx(e.clientX, e.clientY, [
+        {head: {title: `Copy ${n}`, sub: [copyDesc(c)]}},
+        ...(show ? [] : [{label: "Play this copy", icon: PLAY, tone: "#4ade80", run: () => api("play", {play: c.play, path: c.path}).then(r => r.ok === false ? toast(r.error) : r.english && toast(ENG_MSG))}]),
+        {label: show ? "Open folder" : "Show file", icon: ICON_REVEAL, run: () => api("reveal", {path: c.play || c.path})},
+        {sep: 1},
+        {label: "Delete this copy…", icon: ICON_TRASH, danger: 1, run: () => confirmDelete(it, [c])}]);
+    };
+  });
   bindMyRate(box, it);
   if (show) loadEpisodes(it, cp);
   if (big) { const hi = new Image(); hi.decoding = "async"; hi.onload = () => { if (S.detailId !== it.id) return; const im = $(".post img", box); if (im) im.src = big; }; hi.src = big; }
@@ -1726,6 +1757,51 @@ async function bindPlayPrefs() {
   cb.onchange = () => api("play_prefs", {englishVLC: cb.checked});
   if (!r.vlc) $("#engvlcnote").innerHTML = "<b>VLC wasn't found on this PC</b>, so videos open in your normal player. Install VLC from videolan.org to use this.";
 }
+
+/* ---------------- delete from disk (always asks first) ---------------- */
+const ICON_TRASH = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>`;
+function copyDesc(c) { const q = quality(c), sz = fmtSize(c.size); return [q[0], sz].filter(Boolean).join(" · ") || c.path.split(/[\\/]/).pop(); }
+function deleteCurrent() {
+  const v = curItem(S.detailId); if (!v) return;
+  if (v.copies.length > 1) {
+    const r = $(".delx").getBoundingClientRect();
+    showCtx(r.left, r.bottom + 6, [{label: `All ${v.copies.length} copies…`, icon: ICON_TRASH, danger: 1, run: () => confirmDelete(v, v.copies)}, {sep: 1},
+      ...v.copies.map((c, i) => ({label: `Copy ${i + 1} · ${copyDesc(c)}…`, icon: ICON_TRASH, danger: 1, run: () => confirmDelete(v, [c])}))]);
+  } else confirmDelete(v, v.copies);
+}
+async function confirmDelete(v, copies) {
+  const show = v.type === "series", name = v.data?.Title || v.title;
+  const info = await api("delete_info", {paths: copies.map(c => c.path)});
+  if (info.error) { toast(info.error); return; }
+  const perm = info.items.some(x => x.permanent);
+  const total = info.items.reduce((a, x) => a + x.size, 0), files = info.items.reduce((a, x) => a + x.files, 0);
+  const what = copies.length === v.copies.length ? (show ? "this show" : "this movie") : copies.length === 1 ? "this copy" : "these copies";
+  openModal(`<div class="modal delmodal" style="width:min(560px,94vw)"><header><h3>Delete ${esc(name)}?</h3>
+      <p>This deletes ${what} from your drive: ${files} file${files === 1 ? "" : "s"}${total ? ", " + fmtSize(total) : ""}.</p></header>
+    <div class="mb">
+      <div class="dellist">${info.items.map(x => `<div><code title="${esc(x.path)}">${esc(x.path)}</code><small>${x.folder ? "folder · " : ""}${fmtSize(x.size) || "0 MB"}</small></div>`).join("")}</div>
+      ${perm ? `<div class="delwarn"><b>This can't be undone.</b> ${info.items.every(x => x.permanent) ? "It's" : "Some of it is"} on a network drive, which has no Recycle Bin — it will be deleted permanently.</div>
+        <label class="fsopt delok"><input type="checkbox" id="delsure"> Yes, delete it permanently</label>`
+      : `<p class="note">It goes to the Recycle Bin, so you can still get it back from there.</p>`}
+    </div>
+    <footer><button class="btn sec" data-close>Cancel</button><button class="btn delbtn" id="delgo" ${perm ? "disabled" : ""}>${ICON_TRASH}Delete</button></footer></div>`);
+  if (perm) $("#delsure").onchange = e => $("#delgo").disabled = !e.target.checked;
+  $("#delgo").onclick = async () => {
+    const b = $("#delgo"); b.disabled = true; b.innerHTML = `<span class="spin"></span> Deleting…`;
+    const r = await api("delete_paths", {paths: copies.map(c => c.path)});
+    const gone = new Set(r.deleted || []);
+    for (const c of copies) if (gone.has(c.path)) S.lib.items.delete(c.id);
+    if (gone.size) {
+      S.lib.dirty = true; regroup(); closeModal();
+      const still = S.lib.views.get(v.id);
+      if (!still) closeDetail(); else if (S.detailId) { S.copyId = still.copies[0].id; renderDetail(still, false); }
+      applyView();
+    }
+    if (r.error) { if (!gone.size) { b.disabled = false; b.innerHTML = `${ICON_TRASH}Delete`; } toast(r.error); }
+    else toast(`Deleted ${name}${copies.length < v.copies.length ? " (" + (copies.length === 1 ? "1 copy" : copies.length + " copies") + ")" : ""}` + ((r.recycled || []).length ? " · in the Recycle Bin" : ""));
+  };
+}
+
 /* ---------------- your own title ---------------- */
 function openRename() {
   const v = curItem(S.detailId); if (!v) return;
