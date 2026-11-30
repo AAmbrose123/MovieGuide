@@ -27,7 +27,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = "Movie Guide"
-VERSION = "1.0.16"                       # set automatically by the GitHub build from the release tag
+VERSION = "1.0.17"                       # set automatically by the GitHub build from the release tag
 GITHUB_REPO = "AAmbrose123/MovieGuide"  # where updates are published
 FROZEN = getattr(sys, "frozen", False)  # True when running as the built MovieGuide.exe
 HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
@@ -3310,19 +3310,47 @@ import socket
 import base64
 
 REMOTE_PORT, REMOTE_UDP, VLC_HTTP_PORT = 47800, 47801, 47802
+REMOTE_SHELL_REV = 0                       # when the Android app itself last changed - set by the GitHub build
 REMOTE_UI_FILE = BUNDLE / "remote_ui.html"
 APK_URL = f"https://github.com/{GITHUB_REPO}/releases/latest/download/MovieGuideRemote.apk"
-VLC_PW = secrets.token_hex(8)              # password for VLC's own remote-control page (this run only)
+VLC_PW = secrets.token_hex(8)              # password for VLC's own remote-control page (replaced by the saved one at start)
 
 
 class Relay:
-    """Hands phone commands to the TV screen (which long-polls /api/remote_events) and gets its answers back."""
+    """Hands phone commands to the TV screen and gets its answers back.
+    In the app window they go straight into the page (evaluate_js) - instant, and never stuck in line behind
+    the page's own poster downloads. In a plain browser (testing) the page long-polls /api/remote_events."""
     def __init__(self):
         self.cv = threading.Condition()
         self.q, self.seq, self.replies = [], 0, {}
         self.waiting, self.last_poll = 0, 0.0
+        self.js_lock = threading.Lock()
+        self.outbox = None
+
+    @staticmethod
+    def native():
+        return App.window is not None
+
+    def _js(self, script):
+        with self.js_lock:
+            return App.window.evaluate_js(script)
+
+    def _sender(self):
+        while True:
+            ev = self.outbox.get()
+            try:
+                self._js("window.__mgRemote && window.__mgRemote(%s)" % json.dumps(ev))
+            except Exception:
+                pass
 
     def push(self, ev):
+        if self.native():
+            if self.outbox is None:
+                import queue
+                self.outbox = queue.Queue()
+                threading.Thread(target=self._sender, daemon=True).start()
+            self.outbox.put(ev)                       # one at a time, in order
+            return
         with self.cv:
             self.seq += 1
             self.q.append((self.seq, ev))
@@ -3330,6 +3358,8 @@ class Relay:
             self.cv.notify_all()
 
     def wait(self, since, timeout=20):
+        if self.native():
+            return {"native": True, "seq": 0, "events": []}      # the page stops polling
         with self.cv:
             self.last_poll = time.time()
             if since is None or since < 0 or since > self.seq:       # a fresh screen: start from now
@@ -3343,9 +3373,12 @@ class Relay:
             return {"seq": self.seq, "events": [e for s, e in self.q if s > since]}
 
     def tv_on(self):
-        return self.waiting > 0 or time.time() - self.last_poll < 25
+        return self.native() or self.waiting > 0 or time.time() - self.last_poll < 25
 
     def ask(self, ev, timeout=8):
+        if self.native() and ev.get("type") == "export":
+            r = self._js("window.__mgExport ? JSON.stringify(window.__mgExport()) : null")
+            return json.loads(r) if isinstance(r, str) else r
         rid = secrets.token_hex(6)
         self.push(dict(ev, rid=rid))
         with self.cv:
@@ -3380,6 +3413,16 @@ def _local_ips():
 
 
 # ---- VLC: started with its built-in web remote switched on (this PC only, random password), so the phone can drive it
+def _vlc_load_pw(app):
+    """Use the same VLC password every run, so a VLC left playing stays controllable after Movie Guide restarts."""
+    global VLC_PW
+    c = app.store.config
+    if not c.get("vlcPw"):
+        c["vlcPw"] = VLC_PW
+        app.store.touch()
+    VLC_PW = c["vlcPw"]
+
+
 def _vlc_req(params, timeout=2.5):
     url = f"http://127.0.0.1:{VLC_HTTP_PORT}/requests/status.json"
     if params:
@@ -3431,8 +3474,94 @@ def _vlc_play(vlc, target, english):
     args = [vlc, *_vlc_args(), "--no-one-instance"]
     if english:
         args += ["--audio-language=en,eng", "--no-spu"]
-    subprocess.Popen(args + [target], close_fds=True, creationflags=getattr(subprocess, "DETACHED_PROCESS", 0))
+    App._vlc_proc = subprocess.Popen(args + [target], close_fds=True, creationflags=getattr(subprocess, "DETACHED_PROCESS", 0))
     return True
+
+
+def _vlc_pids():
+    """The VLC that Movie Guide started (the one with our remote-control port open)."""
+    pids = set()
+    p = getattr(App, "_vlc_proc", None)
+    if p is not None and p.poll() is None:
+        pids.add(p.pid)
+    if os.name == "nt":                               # also one started before Movie Guide was restarted
+        try:
+            out = subprocess.run(["netstat", "-ano", "-p", "TCP"], capture_output=True, text=True, timeout=6,
+                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
+            for line in out.splitlines():
+                f = line.split()
+                if len(f) >= 5 and f[1].endswith(f":{VLC_HTTP_PORT}") and f[4].isdigit() and f[4] != "0" \
+                        and not f[2].endswith(f":{VLC_HTTP_PORT}"):
+                    if f[2] in ("0.0.0.0:0", "[::]:0", "*:*") or "LISTEN" in f[3].upper():
+                        pids.add(int(f[4]))
+        except Exception:
+            pass
+    return pids
+
+
+def _vlc_close():
+    """Stop playback and close that VLC window: politely first (so VLC saves its settings), forced if it hangs on."""
+    try:
+        _vlc_req({"command": "pl_stop"}, timeout=1)
+    except Exception:
+        pass
+    pids = _vlc_pids()
+    nw = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    if not pids and os.name == "nt":                  # not one we can identify: close every VLC window instead
+        try:
+            out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq vlc.exe", "/FO", "CSV", "/NH"], capture_output=True,
+                                 text=True, timeout=6, creationflags=nw).stdout
+            for line in out.splitlines():
+                f = [x.strip('"') for x in line.split('","')]
+                if len(f) > 1 and f[0].lower().strip('"') == "vlc.exe" and f[1].isdigit():
+                    pids.add(int(f[1]))
+        except Exception:
+            pass
+    for pid in pids:
+        try:
+            if os.name == "nt":
+                subprocess.run(["taskkill", "/PID", str(pid), "/T"], capture_output=True, timeout=6, creationflags=nw)
+            else:
+                os.kill(pid, 15)
+        except Exception:
+            pass
+    def alive(pid):
+        if os.name != "nt":
+            try:
+                os.kill(pid, 0)
+                return True
+            except OSError:
+                return False
+        try:
+            out = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH"], capture_output=True, text=True,
+                                 timeout=5, creationflags=nw).stdout
+            return str(pid) in out
+        except Exception:
+            return False
+    deadline = time.time() + 3
+    while pids and time.time() < deadline:
+        time.sleep(0.3)
+        p0 = getattr(App, "_vlc_proc", None)
+        if p0 is not None:
+            p0.poll()
+        if not any(alive(pid) for pid in pids):
+            break                                     # all closed
+    else:
+        for pid in pids:
+            try:
+                if os.name == "nt":
+                    subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True, timeout=6, creationflags=nw)
+                else:
+                    os.kill(pid, 9)
+            except Exception:
+                pass
+    p = getattr(App, "_vlc_proc", None)
+    if p is not None:
+        try:
+            p.wait(timeout=2)
+        except Exception:
+            pass
+    return bool(pids)
 
 
 def _play(self, a):
@@ -3447,6 +3576,7 @@ def _play(self, a):
                 pass
             try:
                 _vlc_play(vlc, target, english)
+                threading.Thread(target=lambda: (time.sleep(0.8), _front_vlc(_vlc_pids())), daemon=True).start()
                 return {"ok": True, "english": english}
             except Exception:
                 pass                                   # anything odd: just open it the normal way
@@ -3468,6 +3598,11 @@ def _vlc(self, a):
         p = {"command": "pl_play"}
     elif cmd == "stop":
         p = {"command": "pl_stop"}
+    elif cmd == "close":
+        closed = _vlc_close()
+        if getattr(App, "_title", None):
+            threading.Thread(target=_force_front, args=(App._title, 4), daemon=True).start()
+        return {"vlc": False, "closed": closed}
     elif cmd == "next":
         p = {"command": "pl_next"}
     elif cmd == "prev":
@@ -3536,6 +3671,7 @@ def _remote_info(self, a=None):
     devs = [{"id": hashlib.sha1(t.encode()).hexdigest()[:10], "device": v.get("device"), "t": v.get("t")}
             for t, v in (self.store.config.get("remoteTokens") or {}).items()]
     return {"on": bool(self.store.config.get("remote")), "running": bool(srv), "port": srv.server_address[1] if srv else REMOTE_PORT,
+            "launcher": bool(self.store.config.get("launcher")), "launcherRunning": bool(_launcher_hello(0.4)),
             "ips": _local_ips(), "devices": devs, "apk": APK_URL, "error": getattr(App, "_remote_err", None)}
 
 
@@ -3545,6 +3681,8 @@ def _remote_set(self, a):
         self.store.config["remote"] = bool(a["on"])
         self.store.touch()
         _remote_start(self) if a["on"] else _remote_stop()
+        if getattr(App, "_local_port", None):
+            _write_running(App._local_port)
     if a.get("forget"):
         with self.store.lock:
             toks = _tokens(self)
@@ -3695,9 +3833,13 @@ def make_remote_handler(app):
         def _cmd(self, name, a):
             tv = RELAY.tv_on()
             if name == "ping":
-                return {"ok": True, "tv": tv, "name": socket.gethostname(), "version": VERSION}
+                return {"ok": True, "tv": tv, "name": socket.gethostname(), "version": VERSION,
+                        "shellRev": REMOTE_SHELL_REV, "apk": APK_URL}
             if name == "key":
-                RELAY.push({"type": "key", "k": str(a.get("k") or "")[:200]})
+                keys = a.get("keys") if isinstance(a.get("keys"), list) else [a.get("k")]
+                for k in keys[:30]:
+                    if k:
+                        RELAY.push({"type": "key", "k": str(k)[:200]})
                 return {"ok": True, "tv": tv}
             if name in ("open", "trailer"):
                 RELAY.push({"type": name, "id": a.get("id")})
@@ -3740,6 +3882,301 @@ def _known_path(app, target):
     t = os.path.normcase(os.path.abspath(target))
     roots = [os.path.normcase(os.path.abspath(p)) for lib in app.libs() for p in lib.get("paths", [])]
     return any(t == r or t.startswith(r.rstrip("\\/") + os.sep) for r in roots)
+
+
+
+# ---------------------------------------------------------------- phone launcher: start Movie Guide from the phone
+# A tiny background copy of this program ("MovieGuide.exe --launcher", started with Windows when switched on in
+# Settings). While Movie Guide is closed it answers the phone and starts it on request; while Movie Guide is open
+# it stays quiet and just points the phone at the real remote.
+LAUNCHER_PORT = 47803
+RUN_FILE = DATA_DIR / "running.json"
+RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
+RUN_NAME = "MovieGuidePhoneLauncher"
+
+
+def _self_cmd(*extra):
+    """The command that starts this program (the exe, or Python + this script when run from source)."""
+    if FROZEN:
+        return [sys.executable, *extra]
+    py = Path(sys.executable)
+    if os.name == "nt" and py.with_name("pythonw.exe").exists():
+        py = py.with_name("pythonw.exe")                        # no console window
+    return [str(py), str(Path(__file__).resolve()), *extra]
+
+
+def _spawn(cmd):
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("_MEI", "_PYI"))}
+    env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"                  # a fresh copy of the exe, not a child of this one
+    return subprocess.Popen(cmd, cwd=str(HERE), env=env, close_fds=True,
+                            creationflags=getattr(subprocess, "DETACHED_PROCESS", 0)
+                            | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0))
+
+
+def _build_id():
+    """Changes whenever the program itself changes (a new exe, or edited source files)."""
+    try:
+        f = sys.executable if FROZEN else __file__
+        return str(int(os.path.getmtime(f)))
+    except OSError:
+        return ""
+
+
+def _write_running(local_port):
+    """Tell the launcher that Movie Guide is open (and where its phone remote is)."""
+    srv = getattr(App, "_remote_srv", None)
+    try:
+        save_json(RUN_FILE, {"pid": os.getpid(), "port": local_port, "remotePort": srv.server_address[1] if srv else None})
+    except Exception:
+        pass
+
+
+def _main_status():
+    try:
+        d = json.loads(RUN_FILE.read_text(encoding="utf-8"))
+        socket.create_connection(("127.0.0.1", int(d["port"])), timeout=0.6).close()
+    except Exception:
+        return {"running": False}
+    return {"running": True, "remotePort": d.get("remotePort")}
+
+
+def _launcher_hello(timeout=0.8):
+    try:
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open(f"http://127.0.0.1:{LAUNCHER_PORT}/remote/hello", timeout=timeout) as r:
+            d = json.loads(r.read().decode())
+            return d if d.get("launcher") else None
+    except Exception:
+        return None
+
+
+def _launcher_quit():
+    try:
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        opener.open(urllib.request.Request(f"http://127.0.0.1:{LAUNCHER_PORT}/remote/quit_launcher", data=b"{}",
+                                           method="POST"), timeout=2).read()
+    except Exception:
+        pass
+
+
+def _launcher_autostart(on):
+    """Start the launcher with Windows (or stop doing so)."""
+    if os.name != "nt":
+        return
+    import winreg
+    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as k:
+        if on:
+            winreg.SetValueEx(k, RUN_NAME, 0, winreg.REG_SZ, subprocess.list2cmdline(_self_cmd("--launcher")))
+        else:
+            try:
+                winreg.DeleteValue(k, RUN_NAME)
+            except OSError:
+                pass
+
+
+def _launcher_ensure(app):
+    """Called when Movie Guide starts: keep the launcher running, and replace one left over from an older version."""
+    if not app.store.config.get("launcher"):
+        return
+    def go():
+        h = _launcher_hello()
+        if h and h.get("version") == VERSION and h.get("build") == _build_id():
+            return
+        if h:
+            _launcher_quit()
+            time.sleep(1.0)
+        try:
+            _launcher_autostart(True)                          # the exe may have moved/updated: keep the entry current
+        except Exception:
+            pass
+        try:
+            _spawn(_self_cmd("--launcher"))
+        except Exception:
+            pass
+    threading.Thread(target=go, daemon=True).start()
+
+
+def _launcher_set(self, a):
+    a = a or {}
+    if "on" in a:
+        on = bool(a["on"])
+        self.store.config["launcher"] = on
+        self.store.touch()
+        err = None
+        try:
+            _launcher_autostart(on)
+        except Exception as e:
+            err = f"Couldn't set it to start with Windows: {e}"
+        if on:
+            if not _launcher_hello():
+                _spawn(_self_cmd("--launcher"))
+        else:
+            _launcher_quit()
+        out = _remote_info(self)
+        if err:
+            out["launcherError"] = err
+        return out
+    return _remote_info(self)
+
+
+App.launcher_set = _launcher_set
+
+
+LAUNCH_PAGE = r"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"><title>Movie Guide</title>
+<style>
+:root{--bg:#0a0b10;--surf:#12141b;--surf2:#1a1d27;--line:rgba(255,255,255,.08);--text:#f1f2f6;--mute:#a2a7b6;--dim:#6c7284;--acc:#ff7a45}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,Roboto,sans-serif}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center;user-select:none}
+.logo{width:96px;height:96px;border-radius:28px;background:linear-gradient(135deg,#ff7a45,#ff4f7a);display:grid;place-items:center;box-shadow:0 24px 60px -16px #ff7a45;margin-bottom:22px}
+body.go .logo{animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.08);box-shadow:0 30px 70px -12px #ff7a45}}
+h1{margin:0 0 6px;font-size:24px}
+p{color:var(--mute);margin:0 0 28px;max-width:340px}
+button{font:inherit;border:0;border-radius:16px;padding:17px 30px;font-size:17px;font-weight:800;background:var(--acc);color:#111;min-width:240px;transition:transform .15s}
+button:active{transform:scale(.95)}button:disabled{opacity:.55}
+.sub{margin-top:18px;color:var(--dim);font-size:13px;min-height:20px}
+.alt{margin-top:26px;background:none;color:var(--mute);font-size:14px;font-weight:600;padding:8px;min-width:0}
+</style></head><body>
+<div class="logo"><svg width="44" height="44" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></div>
+<h1 id="h">Movie Guide is closed</h1>
+<p id="p">Your PC <b id="pc"></b> is on. Start Movie Guide on it from here.</p>
+<button id="go">Start Movie Guide</button>
+<div class="sub" id="sub"></div>
+<button class="alt" id="other">Pick another PC</button>
+<script>
+const $ = s => document.querySelector(s), MG = window.MG || null;
+let name = "", token = "";
+const get = k => { try { return (MG && MG.get(k)) || localStorage.getItem(k) || ""; } catch (_) { return ""; } };
+async function post(n, body) { const r = await fetch("/remote/" + n, {method: "POST", headers: {"Content-Type": "application/json", "X-MG-Token": token}, body: JSON.stringify(body || {})}); return [r.status, await r.json().catch(() => ({}))]; }
+function open(rp) { location.href = `http://${location.hostname}:${rp}/remote/ui`; }
+async function check() { const [, s] = await post("status"); return s; }
+$("#go").onclick = async () => {
+  try { MG && MG.vibrate && MG.vibrate(25); } catch (_) {}
+  $("#go").disabled = true; $("#sub").textContent = "";
+  const [code, r] = await post("launch").catch(() => [0, {}]);
+  if (code === 401) { $("#go").disabled = false; $("#sub").textContent = "This phone isn't paired yet: open Movie Guide on the PC once, connect, and type the code from the TV."; return; }
+  if (!r.ok) { $("#go").disabled = false; $("#sub").textContent = r.error || "Couldn't reach the PC."; return; }
+  document.body.classList.add("go"); $("#h").textContent = "Starting Movie Guide…"; $("#p").textContent = "It'll open on the TV in a few seconds."; $("#go").textContent = "Starting…";
+  const t0 = Date.now();
+  const wait = async () => {
+    const s = await check().catch(() => ({}));
+    if (s.running && s.remotePort) return open(s.remotePort);
+    if (s.running && !s.remotePort) { $("#sub").textContent = "Movie Guide is open, but its phone remote is switched off in Settings."; document.body.classList.remove("go"); return; }
+    if (Date.now() - t0 > 90000) { $("#sub").textContent = "It's taking a while - check the PC."; $("#go").disabled = false; $("#go").textContent = "Try again"; document.body.classList.remove("go"); return; }
+    setTimeout(wait, 700);
+  };
+  wait();
+};
+$("#other").onclick = () => { if (MG && MG.home) MG.home(); };
+if (!MG) $("#other").style.display = "none";
+(async () => {
+  try { const h = await (await fetch("/remote/hello")).json(); name = h.name || ""; $("#pc").textContent = "(" + name + ")"; } catch (_) {}
+  token = get("mgtoken:" + name);
+  const s = await check().catch(() => ({}));
+  if (s.running && s.remotePort) open(s.remotePort);
+  if (s.running && !s.remotePort) { $("#h").textContent = "Movie Guide is open"; $("#p").textContent = "But its phone remote is switched off: turn it on in Settings on the PC."; $("#go").style.display = "none"; }
+})();
+</script></body></html>"""
+
+
+def make_launcher_handler(stop):
+    class L(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def log_message(self, *a):
+            pass
+
+        def _send(self, code, body, ctype="application/json", extra=None):
+            if isinstance(body, (dict, list)):
+                body = json.dumps(body).encode()
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            for k, v in (extra or {}).items():
+                self.send_header(k, v)
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self):
+            u = urllib.parse.urlparse(self.path)
+            if u.path == "/remote/hello":
+                return self._send(200, {"app": "MovieGuide", "name": socket.gethostname(), "version": VERSION,
+                                        "port": LAUNCHER_PORT, "launcher": True, "build": BUILD_ID},
+                                  extra={"Access-Control-Allow-Origin": "*"})
+            if u.path in ("/", "/remote", "/remote/", "/remote/ui"):
+                st = _main_status()
+                if st.get("running") and st.get("remotePort"):          # already open: go to the real remote
+                    host = (self.headers.get("Host") or "").rsplit(":", 1)[0] or "127.0.0.1"
+                    return self._send(302, b"", "text/plain", {"Location": f"http://{host}:{st['remotePort']}/remote/ui"})
+                return self._send(200, LAUNCH_PAGE.encode("utf-8"), "text/html; charset=utf-8")
+            self._send(404, b"", "text/plain")
+
+        def do_POST(self):
+            n = int(self.headers.get("Content-Length") or 0)
+            if n:
+                self.rfile.read(min(n, 65536))
+            name = urllib.parse.urlparse(self.path).path.rsplit("/", 1)[-1]
+            if name == "quit_launcher":
+                if self.client_address[0] != "127.0.0.1":
+                    return self._send(403, {})
+                self._send(200, {"ok": True})
+                return stop()
+            if name == "status":
+                return self._send(200, _main_status())
+            if name == "launch":
+                tok = self.headers.get("X-MG-Token") or ""
+                toks = (load_json(CONFIG_FILE, {}) or {}).get("remoteTokens") or {}
+                if not tok or tok not in toks:
+                    return self._send(401, {"error": "not paired", "unpaired": True})
+                if _main_status().get("running"):
+                    return self._send(200, {"ok": True, "already": True})
+                try:
+                    _spawn(_self_cmd("--from-phone"))
+                    return self._send(200, {"ok": True})
+                except Exception as e:
+                    return self._send(200, {"ok": False, "error": f"Couldn't start Movie Guide: {e}"})
+            self._send(404, {})
+    return L
+
+
+BUILD_ID = _build_id()                     # what this running copy was started from
+
+
+def run_launcher():
+    """The background launcher (no window). Exits if another one is already running."""
+    done = threading.Event()
+    try:
+        srv = ThreadingHTTPServer(("0.0.0.0", LAUNCHER_PORT), make_launcher_handler(lambda: threading.Thread(target=done.set).start()))
+    except OSError:
+        return                                                  # already running
+    srv.daemon_threads = True
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+    def udp():
+        try:
+            u = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            u.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            u.bind(("", REMOTE_UDP))
+        except OSError:
+            return
+        while not done.is_set():
+            try:
+                data, addr = u.recvfrom(512)
+            except OSError:
+                return
+            # only while Movie Guide itself is closed (when it's open, it answers the phone itself)
+            if data.startswith(b"MOVIEGUIDE?") and not _main_status().get("running"):
+                msg = {"app": "MovieGuide", "name": socket.gethostname(), "port": LAUNCHER_PORT, "version": VERSION, "launcher": True}
+                try:
+                    u.sendto(b"MOVIEGUIDE " + json.dumps(msg).encode(), addr)
+                except OSError:
+                    pass
+    threading.Thread(target=udp, daemon=True).start()
+    done.wait()
+    srv.shutdown()
 
 
 
@@ -3872,7 +4309,111 @@ def _win_icon_apply(title):
         pass
 
 
+def _win32():
+    """user32 / kernel32 with the argument types set once."""
+    import ctypes
+    from ctypes import wintypes
+    u, k = ctypes.windll.user32, ctypes.windll.kernel32
+    if not getattr(u, "_mg_ready", False):
+        u.FindWindowW.restype = wintypes.HWND
+        u.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
+        u.GetForegroundWindow.restype = wintypes.HWND
+        u.GetWindowThreadProcessId.restype = wintypes.DWORD
+        u.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+        u.AttachThreadInput.argtypes = [wintypes.DWORD, wintypes.DWORD, wintypes.BOOL]
+        u.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
+        u.BringWindowToTop.argtypes = [wintypes.HWND]
+        u.SetForegroundWindow.argtypes = [wintypes.HWND]
+        u.IsWindowVisible.argtypes = [wintypes.HWND]
+        u.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+        u.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.UINT]
+        u.keybd_event.argtypes = [wintypes.BYTE, wintypes.BYTE, wintypes.DWORD, ctypes.c_size_t]
+        u._mg_ready = True
+    return ctypes, wintypes, u, k
+
+
+def _activate(hwnd):
+    """Make a window the active one, even when Movie Guide isn't (Windows normally refuses that to background
+    programs - and only hides the taskbar for the ACTIVE full-screen window)."""
+    ctypes, wintypes, u, k = _win32()
+    fg = u.GetForegroundWindow()
+    if fg == hwnd:
+        return True
+    me = k.GetCurrentThreadId()
+    fgt = u.GetWindowThreadProcessId(fg, None) if fg else 0
+    u.keybd_event(0x12, 0, 0, 0)                                 # a tap of Alt: Windows then lets us take the foreground
+    u.keybd_event(0x12, 0, 2, 0)
+    attached = bool(fgt and fgt != me and u.AttachThreadInput(fgt, me, True))
+    flags = 0x0001 | 0x0002 | 0x0040                             # no size, no move, show
+    u.ShowWindow(hwnd, 5)
+    u.SetWindowPos(hwnd, wintypes.HWND(-1), 0, 0, 0, 0, flags)    # on top for a moment...
+    u.SetWindowPos(hwnd, wintypes.HWND(-2), 0, 0, 0, 0, flags)    # ...then normal again
+    u.BringWindowToTop(hwnd)
+    u.SetForegroundWindow(hwnd)
+    if attached:
+        u.AttachThreadInput(fgt, me, False)
+    return u.GetForegroundWindow() == hwnd
+
+
+def _force_front(title, tries=12):
+    """Bring the Movie Guide window to the front (when the phone started it, or after VLC closes)."""
+    if os.name != "nt":
+        return False
+    try:
+        ctypes, wintypes, u, k = _win32()
+        for _ in range(tries):
+            hwnd = u.FindWindowW(None, title)
+            if hwnd and _activate(hwnd):
+                return True
+            time.sleep(0.5)
+    except Exception:
+        pass
+    return False
+
+
+def _front_vlc(pids, seconds=8):
+    """After starting a video: make VLC's biggest window (its full-screen picture) the active one, so the taskbar
+    hides. Keeps at it for a few seconds because VLC opens its window first and goes full screen a moment later."""
+    if os.name != "nt" or not pids:
+        return
+    try:
+        ctypes, wintypes, u, k = _win32()
+        cb_t = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+        end, done = time.time() + seconds, 0
+        while time.time() < end and done < 3:
+            wins = []
+
+            def cb(h, _l):
+                if u.IsWindowVisible(h):
+                    pid = wintypes.DWORD()
+                    u.GetWindowThreadProcessId(h, ctypes.byref(pid))
+                    if pid.value in pids:
+                        r = wintypes.RECT()
+                        u.GetWindowRect(h, ctypes.byref(r))
+                        wins.append(((r.right - r.left) * (r.bottom - r.top), h))
+                return True
+            u.EnumWindows(cb_t(cb), 0)
+            if wins:
+                big = max(wins)[1]
+                if u.GetForegroundWindow() == big:
+                    done += 1                                   # stayed in front: settle after a couple of checks
+                else:
+                    _activate(big)
+            time.sleep(0.6)
+    except Exception:
+        pass
+
+
+def _on_window_start(title):
+    _win_icon_apply(title)
+    if "--from-phone" in sys.argv:
+        time.sleep(0.8)                                         # let it finish going full screen first
+        _force_front(title)
+
+
 def main():
+    if "--launcher" in sys.argv:                 # the background phone launcher: no window
+        return run_launcher()
     app = App()
     App.store_ref = app.store
     UPDATER.start()
@@ -3881,8 +4422,12 @@ def main():
     server.daemon_threads = True
     url = f"http://127.0.0.1:{server.server_address[1]}/"
     threading.Thread(target=server.serve_forever, daemon=True).start()
+    _vlc_load_pw(app)
     if app.store.config.get("remote") or os.environ.get("MOVIEGUIDE_REMOTE"):
         _remote_start(app)
+    App._local_port = server.server_address[1]
+    _write_running(App._local_port)
+    _launcher_ensure(app)
 
     if os.environ.get("MOVIEGUIDE_HEADLESS"):
         print(url, flush=True)
@@ -3911,9 +4456,14 @@ def main():
     fs = bool(app.store.config.get("fullscreen", True))
     App.window = webview.create_window(title, url, width=1440, height=920, maximized=not fs, fullscreen=fs,
                                        min_size=(960, 620), background_color="#0a0b10")
-    webview.start(_win_icon_apply, (title,))
+    App._title = title
+    webview.start(_on_window_start, (title,))
     app.store.dirty = True
     app.store.flush()
+    try:
+        RUN_FILE.unlink()                        # Movie Guide is closed now (the phone launcher can offer to start it)
+    except OSError:
+        pass
 
 
 if __name__ == "__main__":

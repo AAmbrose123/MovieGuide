@@ -14,3 +14,4 @@ List RiffTrax folder.bat
 # Android build output, and the remote app's signing key (kept on this PC only)
 android/build/
 remote-signing/
+android/assets/shell_rev.txt

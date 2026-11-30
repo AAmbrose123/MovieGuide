@@ -6,14 +6,16 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 VER="${1:-0.0.0}"
+REV="${2:-0}"                       # when the android/ folder last changed (git commit time) - see release workflow
 IFS=. read -r A B C _ <<< "${VER}.0.0.0"
 CODE=$(( ${A:-0} * 10000 + ${B:-0} * 100 + ${C:-0} ))
 [ "$CODE" -gt 0 ] || CODE=1
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 PLAT=$(ls -d "$SDK"/platforms/android-*/ | grep -E '/android-[0-9]+/$' | sort -V | tail -1)android.jar
 BT=$(ls -d "$SDK"/build-tools/*/ | grep -E '/[0-9.]+/$' | sort -V | tail -1)
-echo "version $VER (code $CODE) - build tools $BT - platform $PLAT"
+echo "version $VER (code $CODE, shell rev $REV) - build tools $BT - platform $PLAT"
 rm -rf build && mkdir -p build/gen build/classes build/dex
+echo "$REV" > assets/shell_rev.txt   # the remote page compares this with the PC's copy to offer updates
 "$BT/aapt2" compile --dir res -o build/res.zip
 "$BT/aapt2" link -o build/base.apk -I "$PLAT" --manifest AndroidManifest.xml -A assets --java build/gen \
   --min-sdk-version 21 --target-sdk-version 34 --version-code "$CODE" --version-name "$VER" build/res.zip

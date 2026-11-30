@@ -320,11 +320,11 @@ h2:hover .renbtn,.renbtn:focus-visible{opacity:1}
 .ep.lastw::after{content:"";position:absolute;inset:-1px;border-radius:inherit;border:2px solid var(--acc);opacity:0;animation:lastpulse 1.6s ease-out 2;pointer-events:none}
 .ep{position:relative}
 /* arrow-key selection: unmistakable - white + orange ring, glow, a little pop, and everything else dimmed */
-#scroller .card:focus-visible{position:relative;z-index:3;content-visibility:visible;contain:none}
-body.kbnav #scroller .card:focus-visible .pw{transform:translateY(-10px) scale(1.08);
+#scroller .card:is(:focus-visible,.kbcur){position:relative;z-index:3;content-visibility:visible;contain:none}
+body.kbnav #scroller .card:is(:focus-visible,.kbcur) .pw{transform:translateY(-10px) scale(1.08);
     box-shadow:0 0 0 4px #fff,0 0 0 9px var(--acc);animation:kbpop .3s cubic-bezier(.2,1.4,.4,1)}
-body.kbnav #scroller .card:focus-visible .meta .t{color:#fff}
-body.kbnav #scroller .card:focus-visible .meta{text-shadow:0 0 18px var(--acc)}
+body.kbnav #scroller .card:is(:focus-visible,.kbcur) .meta .t{color:#fff}
+body.kbnav #scroller .card:is(:focus-visible,.kbcur) .meta{text-shadow:0 0 18px var(--acc)}
 @keyframes kbpop{0%{transform:translateY(-2px) scale(1)}60%{transform:translateY(-12px) scale(1.11)}100%{transform:translateY(-10px) scale(1.08)}}
 #scroller .card .pw,#scroller .card .meta{transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 /* when the arrows go quiet, the plain focus look is just the normal card (no ring) */
@@ -487,11 +487,11 @@ body.motion .pvcard{transition:opacity .2s,transform .3s var(--spring)}
 body.motion .pvcard:hover{transform:translateY(-4px)}
 /* ---- motion pack, round three ---- */
 /* (no build-up inside title pages: everything appears at once) */
+#scroller.scrolling .card{pointer-events:none}
 /* the poster you came from bounces as the page lands back in it */
 body.motion #scroller .card.land .pw{animation:land .6s var(--spring)}
 @keyframes land{0%{transform:scale(.9)}100%{transform:none}}
 /* posters rise in as you scroll down to them */
-body.motion .card.sin{animation:sin .45s var(--ease-out) both;animation-delay:var(--d,0ms)}
 @keyframes sin{from{opacity:0;transform:translateY(38px) scale(.94)}to{opacity:1;transform:none}}
 /* hover: the poster art slides the other way inside its frame (parallax), and the card gives when clicked */
 body.motion #scroller .card .pw img{will-change:auto}
@@ -2419,7 +2419,7 @@ function gridArrow(e, typing) {
   if ($("#ctx") || $("#trailer").classList.contains("on")) return;
   if (S.detailId) { if (!typing) epArrow(e); return; }
   const cards = gridCards(); if (!cards.length) return;
-  const cur = document.activeElement?.closest?.(".card");
+  const cur = document.activeElement?.closest?.(".card") || S.lib.grid?.querySelector(".card.kbcur:not([hidden])");
   if (typing) {                                                     // in the search box: Down jumps into the results
     if (e.key !== "ArrowDown") return;
     e.preventDefault(); $("#q").blur(); focusCard(cards[0]); return;
@@ -2479,8 +2479,13 @@ function focusCard(c) {
   if (!c) return;
   kbOn();
   S.kbCard = c.dataset.id;
+  // our own marker drives the highlight: the browser's focus ring isn't drawn while the Movie Guide window
+  // isn't the active window (e.g. when the phone remote is used before anything on the PC was touched)
+  document.querySelectorAll("#scroller .card.kbcur").forEach(x => x !== c && x.classList.remove("kbcur"));
+  c.classList.add("kbcur");
   c.focus({preventScroll: true});
-  c.scrollIntoView({block: "nearest", behavior: Math.abs(c.getBoundingClientRect().top) > innerHeight * 2 ? "auto" : "smooth"});
+  const quick = Date.now() - (S.lastFocusAt || 0) < 220; S.lastFocusAt = Date.now();
+  c.scrollIntoView({block: "nearest", behavior: quick || Math.abs(c.getBoundingClientRect().top) > innerHeight * 2 ? "auto" : "smooth"});
 }
 
 (async function init() {
@@ -2878,23 +2883,10 @@ const UIScale = (() => {
     return _st.apply(this, arguments);
   };
 
-  /* posters rise in as you scroll to them (only while actually scrolling - not on redraws) */
-  const sc = $("#scroller");
-  let lastScroll = 0, batch = 0, batchT = 0;
-  sc && sc.addEventListener("scroll", () => { lastScroll = performance.now(); }, {passive: true});
-  const io = sc && new IntersectionObserver(es => {
-    if (!on() || performance.now() - lastScroll > 200) return;
-    for (const e of es) {
-      if (!e.isIntersecting || e.target.classList.contains("cin")) continue;
-      const c = e.target;
-      c.style.setProperty("--d", Math.min(batch++, 12) * 30 + "ms");
-      c.classList.remove("sin"); void c.offsetWidth; c.classList.add("sin");
-      c.addEventListener("animationend", () => c.classList.remove("sin"), {once: true});
-    }
-    clearTimeout(batchT); batchT = setTimeout(() => batch = 0, 120);
-  }, {root: sc, rootMargin: "0px 0px -2% 0px"});
-  const watch = () => S.lib.grid?.querySelectorAll(".card:not([data-io])").forEach(c => { c.dataset.io = 1; io.observe(c); });
-  if (io) { new MutationObserver(watch).observe(sc, {childList: true, subtree: true}); setTimeout(watch, 500); }
+  /* (no rise-in while scrolling: it hid posters and cost frames when scrolling fast) */
+  /* while the list is moving, posters gliding under the mouse don't trigger their hover effects (that halved the frame rate) */
+  const scr = $("#scroller");
+  if (scr) { let st = 0; scr.addEventListener("scroll", () => { if (!st) scr.classList.add("scrolling"); clearTimeout(st); st = setTimeout(() => { st = 0; scr.classList.remove("scrolling"); }, 160); }, {passive: true}); }
 
   /* hover parallax: the art drifts opposite to the tilt */
   let pRaf = 0, pEv = null;
@@ -2979,7 +2971,8 @@ body.motion #pairov.on .digits b:nth-child(2){animation-delay:.05s}body.motion #
         if (!S.ep) return playItem();
         return press("ArrowDown");                           // show page: first OK picks an episode
       }
-      const c = document.activeElement?.closest?.(".card"); if (c) return openDetail(c.dataset.id);
+      const c = document.activeElement?.closest?.(".card") || S.lib.grid?.querySelector(".card.kbcur:not([hidden])");
+      if (c) return openDetail(c.dataset.id);
       return press("ArrowRight");                            // nothing picked yet: pick the first poster
     }
   }
@@ -3034,11 +3027,14 @@ body.motion #pairov.on .digits b:nth-child(2){animation-delay:.05s}body.motion #
       if (e.who) toast(+e.rating ? `★ ${e.who} rated ${v.data?.Title || v.title} ${rLabel(+e.rating)} (phone)` : `${e.who}'s rating cleared`);
     }
   }
+  window.__mgRemote = e => { try { handle(e); } catch (err) { console.error(err); } };     // the app window calls this directly
+  window.__mgExport = exportLib;
   (async () => {
     let since = -1;
     for (;;) {
       try {
         const r = await api("remote_events", {since});
+        if (r.native) return;                          // app window: commands arrive through __mgRemote instead
         for (const e of r.events || []) { try { handle(e); } catch (err) { console.error(err); } }
         since = r.seq;
       } catch (_) { await sleep(3000); }
@@ -3059,9 +3055,13 @@ body.motion #pairov.on .digits b:nth-child(2){animation-delay:.05s}body.motion #
           <li>On your phone, scan the code or open <b>${esc(info.apk.replace("https://", ""))}</b></li>
           <li>Install it (allow installs from your browser when Android asks)</li>
           <li>Open it: it finds this PC on your Wi-Fi by itself, and a code to type in pops up on this screen</li></ol></div>
+        <div class="row" style="margin-top:12px"><label class="fsopt"><input type="checkbox" id="remlaunch" ${info.launcher ? "checked" : ""}> Let my phone start Movie Guide when it's closed</label></div>
+        <p class="note">Keeps a tiny helper running in the background (it starts with Windows, has no window and uses almost nothing). When Movie Guide is closed, the phone app shows a <b>Start Movie Guide</b> button. The PC has to be on and awake.${info.launcher ? (info.launcherRunning ? ` <span style="color:var(--green,#4ade80)">● Running</span>` : ` <span style="color:#ff8a8a">● Not running yet</span>`) : ""}</p>
+        ${info.launcherError ? `<div class="msg err">${esc(info.launcherError)}</div>` : ""}
         <p class="note">This PC: <b>${esc((info.ips || []).join(", ") || "?")}</b>, port ${info.port}. If the phone can't find it, Windows may have blocked it: allow Movie Guide on <b>private networks</b> when Windows asks.</p>
         ${devs.length ? devs.map(d => `<div class="remdev"><b>📱 ${esc(d.device || "Phone")}</b><span>paired ${d.t ? new Date(d.t * 1000).toLocaleDateString() : ""}</span><button class="btn sec" data-forget="${esc(d.id)}">Remove</button></div>`).join("") : ""}`;
       host.querySelectorAll("[data-forget]").forEach(b => b.onclick = async () => draw(await api("remote_set", {forget: b.dataset.forget})));
+      const rl = $("#remlaunch"); if (rl) rl.onchange = async () => { rl.disabled = true; draw(await api("launcher_set", {on: rl.checked})); setTimeout(async () => draw(await api("remote_info")), 1500); };
       loadQR().then(qr => { const q = qr(0, "M"); q.addData(info.apk); q.make(); const el = $("#remqr"); if (el) el.innerHTML = q.createSvgTag({cellSize: 4, margin: 2, scalable: true}); }).catch(() => {});
     };
     box.onchange = async () => draw(await api("remote_set", {on: box.checked}));

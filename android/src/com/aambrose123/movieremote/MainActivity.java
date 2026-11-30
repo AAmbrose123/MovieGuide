@@ -1,7 +1,12 @@
 package com.aambrose123.movieremote;
 
 import android.app.Activity;
+import android.app.DownloadManager;
 import android.content.Context;
+import android.content.Intent;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.Environment;
 import android.content.SharedPreferences;
 import android.net.wifi.WifiManager;
 import android.os.Build;
@@ -19,7 +24,10 @@ import android.webkit.WebViewClient;
 
 import org.json.JSONObject;
 
+import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.InputStreamReader;
 import java.io.InputStream;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
@@ -279,6 +287,74 @@ public class MainActivity extends Activity {
         js("window.onDiscoverDone && onDiscoverDone()");
     }
 
+    /** When this app's own code last changed (stamped in by the GitHub build); 0 if unknown. */
+    String shellRev() {
+        try {
+            BufferedReader r = new BufferedReader(new InputStreamReader(getAssets().open("shell_rev.txt"), "UTF-8"));
+            String v = r.readLine();
+            r.close();
+            return v == null ? "0" : v.trim();
+        } catch (Exception e) {
+            return "0";
+        }
+    }
+
+    void openExternal(String url) {
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** Download the new APK with Android's download manager, then open the installer ("Install" is all that's left). */
+    void downloadAndInstall(String url) {
+        try {
+            DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+            File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+            if (dir != null) {
+                File old = new File(dir, "MovieGuideRemote.apk");
+                if (old.exists()) old.delete();
+            }
+            DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
+            req.setTitle("Movie Remote update");
+            req.setMimeType("application/vnd.android.package-archive");
+            req.setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, "MovieGuideRemote.apk");
+            req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE);
+            long id = dm.enqueue(req);
+            long end = System.currentTimeMillis() + 5 * 60 * 1000;
+            while (System.currentTimeMillis() < end) {
+                Thread.sleep(400);
+                Cursor c = dm.query(new DownloadManager.Query().setFilterById(id));
+                if (c == null) continue;
+                try {
+                    if (!c.moveToFirst()) continue;
+                    int status = c.getInt(c.getColumnIndex(DownloadManager.COLUMN_STATUS));
+                    long done = c.getLong(c.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+                    long total = c.getLong(c.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+                    if (status == DownloadManager.STATUS_SUCCESSFUL) {
+                        js("window.mgUpdate && mgUpdate('install', 100)");
+                        Intent i = new Intent(Intent.ACTION_VIEW);
+                        i.setDataAndType(dm.getUriForDownloadedFile(id), "application/vnd.android.package-archive");
+                        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(i);
+                        return;
+                    }
+                    if (status == DownloadManager.STATUS_FAILED) break;
+                    int pct = total > 0 ? (int) (done * 100 / total) : 0;
+                    js("window.mgUpdate && mgUpdate('progress', " + pct + ")");
+                } finally {
+                    c.close();
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        // something went wrong: let the browser fetch it instead
+        js("window.mgUpdate && mgUpdate('browser', 0)");
+        openExternal(url);
+    }
+
     /** What the web pages can call as window.MG.* */
     class Bridge {
         @JavascriptInterface
@@ -294,6 +370,27 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String version() {
             return MainActivity.this.version();
+        }
+
+        @JavascriptInterface
+        public String shellRev() {
+            return MainActivity.this.shellRev();
+        }
+
+        @JavascriptInterface
+        public void update(final String url) {
+            if (url == null || !url.startsWith("https://")) return;
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    downloadAndInstall(url);
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void openExternal(String url) {
+            if (url != null && url.startsWith("https://")) MainActivity.this.openExternal(url);
         }
 
         @JavascriptInterface
