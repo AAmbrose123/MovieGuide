@@ -377,13 +377,16 @@ function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("o
 async function post(name, body = {}) {
   const r = await fetch("/remote/" + name, {method: "POST", headers: {"Content-Type": "application/json", "X-MG-Token": S.token}, body: JSON.stringify({device: DEVICE, ...body})});
   const j = await r.json().catch(() => ({}));
-  if (r.status === 401 || j.unpaired) { showPair(); throw new Error("not paired"); }
+  if (r.status === 401 || j.unpaired) { if (S.token) { S.token = ""; store("mgtoken:" + S.name, ""); } showPair(); throw new Error("not paired"); }
   return j;
 }
 const posterSrc = p => p ? "/remote" + p + (p.includes("?") ? "&" : "?") + "t=" + encodeURIComponent(S.token) : "";
 
 /* ---------------- pairing ---------------- */
+const pairing = () => !$("#pair").classList.contains("hidden");
 function showPair(msg) {
+  // already on the pairing screen: never reset it (that hid the code boxes - and the keyboard - while typing)
+  if (pairing()) { if (msg) $("#perr").textContent = msg; return; }
   $("#pair").classList.remove("hidden"); $("#pcode").classList.add("hidden");
   $("#pairtitle").textContent = "Connect to " + (S.name || "your PC");
   $("#pairp").textContent = "Tap the button and a 4-digit code will pop up on the TV.";
@@ -778,6 +781,7 @@ window.mgUpdate = (state, pct) => {
 /* ---------------- Movie Guide closed on the PC: go to the "Start Movie Guide" screen ---------------- */
 let fails = 0, gone = false;
 async function ping() {
+  if (pairing()) return false;                     // nothing to check until this phone is paired
   try { const r = await post("ping"); fails = 0; setTv(r.tv); checkShell(r); return true; }
   catch (e) {
     if (e.message === "not paired") return false;
