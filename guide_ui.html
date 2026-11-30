@@ -21,7 +21,7 @@ body.pls{--acc:#b794ff; --accsoft:rgba(183,148,255,.14); --accline:rgba(183,148,
 body.pls .chips,body.pls #sort,body.pls .rail,body.pls #smart{display:none !important}
 body.pls .grid{display:none}
 /* right-click menu */
-.ctx{position:fixed;z-index:200;min-width:250px;max-width:370px;background:rgba(24,27,35,.96);backdrop-filter:blur(18px) saturate(1.3);
+.ctx{position:fixed;z-index:200;min-width:250px;max-width:370px;background:rgba(24,27,35,.98);
      border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:6px;
      box-shadow:0 24px 60px rgba(0,0,0,.65),0 0 0 1px rgba(0,0,0,.4);animation:ctxin .14s cubic-bezier(.2,1,.3,1);transform-origin:top left}
 @keyframes ctxin{from{opacity:0;transform:scale(.96) translateY(-4px)}to{opacity:1;transform:none}}
@@ -283,8 +283,6 @@ button,input,select{font:inherit;color:inherit}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--card),1fr));gap:28px 22px;padding:26px 28px 80px;animation:fadein .2s ease}
 @keyframes fadein{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 .card{cursor:pointer;content-visibility:auto;contain-intrinsic-size:180px 320px;outline:none;scroll-margin:24px 0}
-.card:focus-visible .pw{transform:translateY(-6px) scale(1.035)}
-.card:focus-visible .meta .t{color:var(--acc)}
 .card[hidden]{display:none}
 .pw{position:relative;aspect-ratio:2/3;border-radius:12px;overflow:hidden;background:var(--surf);box-shadow:0 10px 24px rgba(0,0,0,.4);transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s}
 .card:hover .pw,.card:focus-visible .pw{transform:translateY(-5px);box-shadow:0 20px 40px rgba(0,0,0,.6),0 0 0 3px var(--acc)}
@@ -321,8 +319,22 @@ h2:hover .renbtn,.renbtn:focus-visible{opacity:1}
 .ep.lastw .pl{background:var(--acc);color:#111}
 .ep.lastw::after{content:"";position:absolute;inset:-1px;border-radius:inherit;border:2px solid var(--acc);opacity:0;animation:lastpulse 1.6s ease-out 2;pointer-events:none}
 .ep{position:relative}
-.ep.kbsel{background:var(--surf2);box-shadow:0 0 0 2px var(--text),0 8px 24px -10px rgba(0,0,0,.7)}
-.ep.kbsel .num{color:var(--text)}
+/* arrow-key selection: unmistakable - white + orange ring, glow, a little pop, and everything else dimmed */
+#scroller .card:focus-visible{position:relative;z-index:3;content-visibility:visible;contain:none}
+body.kbnav #scroller .card:focus-visible .pw{transform:translateY(-10px) scale(1.08);
+    box-shadow:0 0 0 4px #fff,0 0 0 9px var(--acc);animation:kbpop .3s cubic-bezier(.2,1.4,.4,1)}
+body.kbnav #scroller .card:focus-visible .meta .t{color:#fff}
+body.kbnav #scroller .card:focus-visible .meta{text-shadow:0 0 18px var(--acc)}
+@keyframes kbpop{0%{transform:translateY(-2px) scale(1)}60%{transform:translateY(-12px) scale(1.11)}100%{transform:translateY(-10px) scale(1.08)}}
+#scroller .card .pw,#scroller .card .meta{transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+/* when the arrows go quiet, the plain focus look is just the normal card (no ring) */
+body:not(.kbnav) #scroller .card:focus-visible:not(:hover) .pw{transform:none;box-shadow:0 10px 24px rgba(0,0,0,.4)}
+body.kbnav .ep.kbsel{position:relative;z-index:2;background:linear-gradient(90deg,var(--accsoft),var(--surf2) 75%);
+    box-shadow:0 0 0 3px #fff,0 0 0 7px var(--acc),0 14px 34px -10px rgba(0,0,0,.8),0 0 44px -8px var(--acc);transform:scale(1.012);animation:eppop .25s ease-out}
+body.kbnav .ep.kbsel .num{color:#fff}
+body.kbnav .ep.kbsel .pl{background:var(--acc);color:#111}
+@keyframes eppop{0%{transform:scale(.995)}60%{transform:scale(1.02)}100%{transform:scale(1.012)}}
+#detail .ep{transition:transform .3s,box-shadow .5s,background .5s}
 @keyframes lastpulse{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.03)}}
 .lasttag{display:inline-flex;align-items:center;gap:4px;margin-right:8px;padding:1px 8px 1px 6px;border-radius:20px;background:var(--acc);color:#111;font-size:11px;font-weight:800;vertical-align:1px}
 .lasttag svg{width:9px;height:9px}
@@ -331,7 +343,7 @@ h2:hover .renbtn,.renbtn:focus-visible{opacity:1}
 .sbtn.haslast.on::after{background:#111;box-shadow:none}
 /* back arrow on title pages */
 .backb{position:absolute;z-index:3;top:16px;left:16px;display:flex;align-items:center;gap:8px;height:42px;padding:0 16px 0 12px;border-radius:12px;
-    border:1px solid var(--line);background:rgba(18,20,25,.8);backdrop-filter:blur(8px);color:var(--text);font:700 14px var(--font);cursor:pointer;transition:.15s}
+    border:1px solid var(--line);background:rgba(18,20,25,.92);color:var(--text);font:700 14px var(--font);cursor:pointer;transition:.15s}
 .backb:hover{background:var(--surf2);border-color:var(--line2)}
 .backb:hover svg{transform:translateX(-3px)}
 .backb svg{transition:transform .2s}
@@ -354,6 +366,194 @@ body.fs .top{padding-right:76px}
 .btn.delbtn{background:#e5484d;border-color:#e5484d;color:#fff;display:inline-flex;align-items:center;gap:7px}
 .btn.delbtn svg{width:15px;height:15px}
 .btn.delbtn:disabled{opacity:.45;cursor:not-allowed}
+/* folder preview */
+.pvtabs{display:flex;gap:10px;margin-bottom:18px;border-bottom:1px solid var(--line);padding-bottom:14px}
+.pvtab{display:flex;align-items:baseline;gap:8px;padding:10px 18px;border-radius:12px;border:1px solid var(--line);background:var(--surf);color:var(--mute);font:700 15px var(--font);cursor:pointer;transition:.15s}
+.pvtab b{font-size:13px;padding:1px 8px;border-radius:20px;background:var(--surf2);color:var(--text)}
+.pvtab small{font-size:12px;font-weight:600;color:var(--dim)}
+.pvtab:hover:not(:disabled){color:var(--text);border-color:var(--line2)}
+.pvtab.on{background:var(--acc);border-color:var(--acc);color:#111}
+.pvtab.on b{background:rgba(0,0,0,.18);color:#111}.pvtab.on small{color:rgba(0,0,0,.6)}
+.pvtab:disabled{opacity:.4;cursor:default}
+.modal.pvmodal{width:min(1120px,96vw);max-width:none}
+.pvbar>span:first-child{white-space:nowrap}
+.pvmodal h3 code{font-size:.7em;font-weight:600;color:var(--mute);word-break:break-all}
+.pvbar{align-items:center;gap:10px;margin-top:10px}.pvbar>span:first-child{color:var(--mute);font-size:13px}
+.pvsum{font-weight:750;margin-bottom:14px}
+.pvsec{margin-bottom:22px}
+.pvhead{display:flex;align-items:center;gap:14px;margin-bottom:10px}
+.pvhead h4{margin:0;margin-right:auto;font-size:15px}.pvhead h4 span{color:var(--mute);font-weight:600;margin-left:4px}
+.pvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
+.pvcard{display:flex;flex-direction:column;gap:3px;cursor:pointer;min-width:0;transition:opacity .15s}
+.pvcard.off{opacity:.35}
+.pvcard.off .pvpost{filter:grayscale(1)}
+.pvpost{position:relative;aspect-ratio:2/3;border-radius:12px;overflow:hidden;background:var(--surf2);display:grid;place-items:center;margin-bottom:5px}
+.pvpost img{width:100%;height:100%;object-fit:cover}
+.pvpost>span{font:800 42px var(--display,var(--font));color:var(--dim)}
+.pvpost input{position:absolute;opacity:0;pointer-events:none}
+.pvchk{position:absolute;top:8px;left:8px;width:24px;height:24px;border-radius:7px;background:rgba(10,11,16,.75);border:2px solid #fff;display:grid;place-items:center}
+.pvcard:not(.off) .pvchk{background:var(--acc);border-color:var(--acc)}
+.pvcard:not(.off) .pvchk::after{content:"";width:10px;height:6px;border:solid #111;border-width:0 0 3px 3px;transform:translate(0,-1px) rotate(-45deg)}
+.pvcard b{font-size:13.5px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.pvcard b em{font-style:normal;color:var(--mute);font-weight:600}
+.pvcard small{color:var(--mute);font-size:12px}
+.pvok,.pvno,.pvwait{font-size:11.5px;line-height:1.3}
+.pvok{color:#4ade80}.pvno{color:#fbbf24}.pvwait{color:var(--dim)}
+.pvskip summary{cursor:pointer;font-weight:700;color:var(--mute);margin-bottom:8px}
+.frow .rv{margin-left:6px}
+/* missing episodes */
+.ep.missing{cursor:default;opacity:.62;border-style:dashed;background:transparent}
+.ep.missing:hover{background:transparent}
+.ep.missing .num{color:var(--dim)}
+.ep.missing .pl{visibility:hidden}
+.misstag{display:inline-block;margin-right:8px;padding:1px 7px;border-radius:20px;background:rgba(229,72,77,.16);color:#ff8a8a;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;vertical-align:1px}
+.misscount{font-style:normal;color:#ff8a8a;font-weight:700}
+.sbtn.on .misscount{color:#111;opacity:.8}
+.sbtn.ghost{border-style:dashed;opacity:.7}
+.sbtn.ghost.on{opacity:1}
+.ephead{display:flex;align-items:center;gap:12px}
+.misschip{padding:3px 10px;border-radius:20px;background:rgba(229,72,77,.14);border:1px solid rgba(229,72,77,.4);color:#ff9a9a;font-size:12px;font-weight:750}
+/* ================= motion pack: everything moves (body.motion; off in Settings or with Windows "reduce animations") ================= */
+:root{--spring:cubic-bezier(.2,1.35,.35,1);--ease-out:cubic-bezier(.16,1,.3,1)}
+/* header drops in on start */
+body.motion.booting .top{animation:topin .7s var(--ease-out) both}
+@keyframes topin{from{opacity:0;transform:translateY(-24px)}to{opacity:1;transform:none}}
+/* tabs: a coloured pill slides between them */
+.tabs{position:relative}
+.tabpill{position:absolute;z-index:0;border-radius:12px;pointer-events:none;opacity:0;transition:left .45s var(--spring),width .45s var(--spring),background-color .35s,opacity .2s;box-shadow:0 6px 20px -6px currentColor}
+.tabpill[data-t=movie]{background:var(--movie);color:var(--movie)}.tabpill[data-t=series]{background:var(--show);color:var(--show)}.tabpill[data-t=playlists]{background:#b794ff;color:#b794ff}
+body.motion .tabpill{opacity:1}
+body.motion .tab{position:relative;z-index:1}
+body.motion .tab.on[data-t]{background:transparent}
+/* posters cascade in */
+body.motion .card.cin{animation:cardin .5s var(--ease-out) both;animation-delay:var(--d,0ms)}
+@keyframes cardin{from{opacity:0;transform:translateY(26px) scale(.96)}to{opacity:1;transform:none}}
+/* hover: 3D tilt toward the mouse + a light reflection that follows it */
+body.motion #scroller .card .pw::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .35s;
+    background:radial-gradient(circle at var(--gx,50%) var(--gy,30%),rgba(255,255,255,.16),rgba(255,255,255,.04) 28%,transparent 55%)}
+body.motion #scroller .card:hover .pw::after{opacity:1}
+body.motion #scroller .card:hover{position:relative;z-index:3;content-visibility:visible;contain:none}
+body.motion #scroller .card:hover .pw{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(-9px) scale(1.045);
+    box-shadow:0 0 0 3px var(--acc);transition:transform .15s ease-out}
+body.motion #scroller .card:hover .meta .t{color:var(--acc)}
+body.motion #scroller .card .meta .t{transition:color .25s}
+/* title page: zooms out of the poster you clicked; its contents slide in one after another */
+body.motion #detail.on .back{animation:fade .35s ease both}
+body.motion #detail.on .det{transform-origin:var(--ox,50%) var(--oy,50%);animation:detzoom .5s var(--ease-out) both}
+@keyframes detzoom{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+/* (no separate slide-ins inside the title page: animating inside the zoom halved the frame rate at 4K) */
+@keyframes slideup{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+@keyframes slideright{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:none}}
+@keyframes bgin{from{opacity:0;transform:scale(1.15)}to{opacity:.45;transform:none}}
+/* ...and shrinks away when closed */
+.ov.closing{display:block;pointer-events:none}
+body.motion #detail.closing .det{animation:detout .26s ease-in both}
+body.motion #detail.closing .back,body.motion #modal.closing .back{animation:fadeout .26s ease both}
+@keyframes detout{to{opacity:0;transform:scale(.96) translateY(12px)}}
+@keyframes fadeout{to{opacity:0}}
+/* episodes cascade in when you switch season */
+body.motion .eplist.epin>.ep{animation:epin .5s var(--ease-out) both;animation-delay:calc(var(--i,0) * 35ms)}
+@keyframes epin{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
+body.motion .sbtn{transition:background .25s,color .25s,transform .25s var(--spring)}
+body.motion .sbtn:hover{transform:translateY(-3px)}
+body.motion .sbtn.on{box-shadow:0 10px 26px -10px var(--acc)}
+/* dialogs spring open, fade away */
+body.motion #modal.fresh .back{animation:fade .3s ease both}
+body.motion #modal.fresh .modal{animation:modalin .45s var(--spring) both}
+@keyframes modalin{from{opacity:0;transform:translate(-50%,-44%) scale(.9)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+body.motion #modal.closing .modal{animation:modalout .2s ease-in both}
+@keyframes modalout{to{opacity:0;transform:translate(-50%,-48%) scale(.95)}}
+/* right-click menus burst out from the mouse */
+body.motion .ctx{animation:ctxpop .3s var(--spring) both;transform-origin:var(--cx,0) var(--cy,0)}
+@keyframes ctxpop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
+/* messages bounce up */
+body.motion .toast{transition:transform .5s var(--spring),opacity .25s}
+body.motion .toast{transform:translateX(-50%) translateY(40px) scale(.9)}
+body.motion .toast.on{transform:translateX(-50%) scale(1)}
+/* every button gives a little when pressed */
+body.motion :is(.btn,.sbtn,.tab,.linky,.backb,.pvtab,.navb,button.rm,button.rv,#appclose):active:not(:disabled){transform:scale(.94);transition:transform .08s}
+body.motion .btn{transition:background .2s,border-color .2s,transform .25s var(--spring)}
+body.motion .btn.pri:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 10px 24px -8px var(--acc)}
+/* rating stars: a burst of sparks */
+.spark{position:fixed;z-index:200;width:12px;height:12px;pointer-events:none;background:var(--acc);box-shadow:0 0 14px 3px var(--acc);
+    clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);animation:spark .9s var(--ease-out) forwards}
+@keyframes spark{0%{opacity:1;transform:translate(-50%,-50%) scale(.4) rotate(0)}30%{opacity:1;transform:translate(calc(-50% + var(--sx) * .6),calc(-50% + var(--sy) * .6)) scale(1.5) rotate(90deg)}
+    100%{opacity:0;transform:translate(calc(-50% + var(--sx)),calc(-50% + var(--sy) + 30px)) scale(.3) rotate(220deg)}}
+/* playlists & preview cards pop in too */
+body.motion .shelf .folder{animation:cardin .6s var(--ease-out) both}
+body.motion .shelf .folder:nth-child(2){animation-delay:.06s}body.motion .shelf .folder:nth-child(3){animation-delay:.12s}
+body.motion .shelf .folder:nth-child(4){animation-delay:.18s}body.motion .shelf .folder:nth-child(n+5){animation-delay:.24s}
+body.motion #modal.fresh .pvcard{animation:cardin .5s var(--ease-out) both}
+body.motion .pvcard{transition:opacity .2s,transform .3s var(--spring)}
+body.motion .pvcard:hover{transform:translateY(-4px)}
+@media (prefers-reduced-motion:reduce){body.motion *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+/* trailer player: a little cinema */
+.trov{z-index:90}
+.trov .back{position:absolute;inset:0;background:rgba(0,0,0,.92)}
+.tglow{position:absolute;left:50%;top:50%;width:min(1100px,80vw);height:min(620px,60vh);transform:translate(-50%,-50%);background-size:cover;background-position:center;
+    filter:blur(90px) saturate(1.6);opacity:.55;pointer-events:none}
+.tstage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1280px,92vw,calc((100vh - 140px) * 16 / 9));display:flex;flex-direction:column;gap:12px}
+.tbar{display:flex;align-items:center;gap:16px}
+.tname{display:flex;align-items:baseline;gap:12px;min-width:0;flex:1}
+.tname small{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--acc)}
+.tname b{font:800 22px var(--display,var(--font));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tname span{color:var(--mute);font-size:13px;white-space:nowrap}
+.tx{width:42px;height:42px;border-radius:12px;border:1px solid var(--line2);background:var(--surf2);color:var(--text);display:grid;place-items:center;cursor:pointer;transition:.2s}
+.tx:hover{background:#e5484d;border-color:#e5484d;transform:rotate(90deg)}
+.tscreen{position:relative;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#000;box-shadow:0 40px 120px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.08)}
+.tscreen video{width:100%;height:100%;display:block;background:#000;outline:none}
+.tmsg{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:10px;color:var(--mute);font-size:15px;text-align:center;padding:30px}
+.trbtn svg{margin-right:6px;vertical-align:-2px}
+/* opening: lights down, the screen opens up like curtains / letterbox bars sliding away */
+body.motion .trov.on .back{animation:fade .4s ease both}
+body.motion .trov.on .tglow{animation:glowin 1.2s ease both}
+@keyframes glowin{from{opacity:0}to{opacity:.55}}          /* fade only: growing a blurred layer is costly */
+body.motion .trov.on .tstage{animation:stagein .6s cubic-bezier(.16,1,.3,1) both}
+@keyframes stagein{from{transform:translate(-50%,-47%)}to{transform:translate(-50%,-50%)}}          /* slide only: fading the video box is costly at 4K */
+body.motion .trov.on .tscreen::before,body.motion .trov.on .tscreen::after{content:"";position:absolute;left:0;right:0;height:50%;background:#000;z-index:2;pointer-events:none;animation:barsopen .9s cubic-bezier(.7,0,.2,1) .25s both}
+body.motion .trov.on .tscreen::before{top:0}body.motion .trov.on .tscreen::after{bottom:0;animation-name:barsopen2}
+@keyframes barsopen{to{transform:translateY(-100%)}}@keyframes barsopen2{to{transform:translateY(100%)}}
+.trov.closing{display:block;pointer-events:none}
+body.motion .trov.closing .back,body.motion .trov.closing .tglow{animation:fadeout .35s ease both}
+body.motion .trov.closing .tstage{animation:stageout .3s ease-in both}
+@keyframes stageout{to{opacity:0;transform:translate(-50%,-48%)}}
+/* ---- motion pack, round two ---- */
+/* a slow, faint aurora behind everything, in the tab's colour */
+.aurora{position:fixed;inset:-20%;z-index:-1;pointer-events:none;opacity:0;transition:opacity 1s}
+body.motion .aurora{opacity:1}
+body.motion{background:transparent}            /* the page root has the same colour - this lets the aurora show through */
+.aurora i{position:absolute;width:60vmax;height:60vmax;border-radius:50%;background:radial-gradient(circle,var(--accsoft) 0,transparent 62%)}
+.aurora i:nth-child(1){left:-10%;top:-10%;}
+.aurora i:nth-child(2){right:-15%;top:20%;;opacity:.7}
+.aurora i:nth-child(3){left:25%;bottom:-25%;;opacity:.5}
+@keyframes drift1{to{transform:translate(28vw,22vh) scale(1.25)}}
+@keyframes drift2{to{transform:translate(-30vw,-12vh) scale(.85)}}
+@keyframes drift3{to{transform:translate(18vw,-26vh) scale(1.15)}}
+/* posters sharpen into focus as they load */
+body.motion .pw img{transition:opacity .45s ease,transform .6s var(--ease-out)}
+body.motion .pw img:not(.ok):not(.now){transform:scale(1.06)}
+/* tab numbers bounce when they change */
+body.motion .tab .n.bump{animation:bump .5s var(--spring)}
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.45)}100%{transform:scale(1)}}
+/* search box: widens and glows when you click in */
+body.motion .search{transition:max-width .45s var(--ease-out)}
+body.motion .search:focus-within{max-width:560px}
+body.motion .search input:focus{box-shadow:0 0 0 3px var(--accsoft),0 10px 34px -12px var(--acc)}
+/* title page background slowly drifts like a camera move */
+@keyframes kenburns{from{transform:scale(1) translate(0,0)}to{transform:scale(1.12) translate(-2%,1.5%)}}
+/* score cards rise in, with numbers counting up (see script) */
+body.motion .bs{transition:transform .3s var(--spring)}
+body.motion .bs:hover{transform:translateY(-4px)}
+/* poster flies from the grid into the title page (and back) */
+::view-transition-group(hero){animation-duration:.6s;animation-timing-function:cubic-bezier(.16,1,.3,1);z-index:60}
+::view-transition-image-pair(hero){isolation:isolate}
+::view-transition-old(hero),::view-transition-new(hero){animation-duration:.6s;mix-blend-mode:normal;height:100%;overflow:clip}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.45s}
+body.motion #detail.vt .det,body.motion #detail.vt .back{animation:none!important}
+/* cards: a soft shine sweeps across the poster on hover */
+body.motion #scroller .card .pw::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+    background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.22) 48%,transparent 60%);transform:translateX(-120%)}
+body.motion #scroller .card:hover .pw::before{transition:transform .9s var(--ease-out);transform:translateX(120%)}
 /* cover picker */
 .covpick{display:grid;grid-template-columns:200px 1fr;gap:22px;align-items:start}
 .covprev{width:200px;aspect-ratio:2/3;border-radius:14px;overflow:hidden;background:var(--surf2);display:grid;place-items:center;color:var(--dim);box-shadow:0 14px 34px rgba(0,0,0,.45)}
@@ -395,7 +595,7 @@ body.fs .top{padding-right:76px}
 /* ---------- detail ---------- */
 .ov{position:fixed;inset:0;z-index:50;display:none}
 .ov.on{display:block}
-.ov .back{position:absolute;inset:0;background:rgba(4,5,8,.75);backdrop-filter:blur(5px);animation:fade .2s}
+.ov .back{position:absolute;inset:0;background:rgba(4,5,8,.82);animation:fade .2s}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 .det{position:absolute;inset:0;border-radius:0;overflow:hidden;background:var(--bg2);box-shadow:0 40px 120px rgba(0,0,0,.7);border:1px solid var(--line);animation:pop .25s cubic-bezier(.2,.9,.25,1)}
 @keyframes pop{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
@@ -495,7 +695,7 @@ body.fs .top{padding-right:76px}
 .awards{display:flex;gap:10px;align-items:center;margin-top:18px;color:#ecd68d;font-size:13.5px;background:rgba(245,197,24,.07);border:1px solid rgba(245,197,24,.18);padding:10px 14px;border-radius:12px;max-width:780px}
 .filebox{margin-top:30px;padding-top:16px;border-top:1px solid var(--line);font-size:12px;color:var(--dim);word-break:break-all;line-height:1.7}
 .filebox code{color:var(--mute);font-family:Consolas,monospace;font-size:11.5px}
-.closex,.navb{position:absolute;z-index:3;border:1px solid var(--line);background:rgba(18,20,25,.8);backdrop-filter:blur(8px);color:var(--text);width:42px;height:42px;border-radius:12px;cursor:pointer;display:grid;place-items:center;transition:.15s}
+.closex,.navb{position:absolute;z-index:3;border:1px solid var(--line);background:rgba(18,20,25,.92);color:var(--text);width:42px;height:42px;border-radius:12px;cursor:pointer;display:grid;place-items:center;transition:.15s}
 .closex:hover,.navb:hover{background:var(--surf2)}
 .closex{top:16px;right:16px}
 .navb.p{top:16px;right:116px}.navb.n{top:16px;right:66px}
@@ -583,7 +783,8 @@ table.heat tfoot td{height:30px;font-size:12.5px;border-top:2px solid var(--line
 .frow{display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:7px}
 .frow code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:Consolas,monospace;font-size:12.5px;color:#dcdad4}
 .frow .sel{padding:6px 28px 6px 10px}
-.frow .rm{border:0;background:var(--surf2);color:var(--mute);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:12px}
+.frow .rm,.frow .rv{border:0;background:var(--surf2);color:var(--mute);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:12px}
+.frow .rv:hover{color:var(--text)}
 .frow .rm:hover{background:#c0392b;color:#fff}
 .lcf{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
 .lch{display:flex;justify-content:space-between;gap:10px;align-items:center}
@@ -646,6 +847,7 @@ table.heat tfoot td{height:30px;font-size:12.5px;border-top:2px solid var(--line
 
 <div class="ov" id="detail"><div class="back" data-close></div><div class="det" id="detBox"></div></div>
 <div class="ov" id="modal"><div class="back" data-close></div><div id="modalBox"></div></div>
+<div class="ov trov" id="trailer"></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -658,6 +860,7 @@ async function api(name, args = {}) {
 }
 const TOMATO = `<svg viewBox="0 0 24 24"><path fill="#fa320a" d="M12 6.2c4.9 0 8.6 3.2 8.6 7.4 0 4.3-3.9 7.4-8.6 7.4s-8.6-3.1-8.6-7.4c0-4.2 3.7-7.4 8.6-7.4z"/><path fill="#00912d" d="M12.3 7.3c-.2-1.4.3-2.6 1.6-3.4l.5.8c-.7.5-1 1.1-1 1.8 1-.8 2.4-.9 3.8-.3-1 .2-1.8.7-2.3 1.4 1.4.1 2.4.6 3 1.5-1.4-.4-2.6-.3-3.8.3.2.8 0 1.6-.6 2.2-.2-1-.8-1.7-1.6-2-1 .7-2.2.9-3.6.6.9-.6 1.5-1.2 1.8-2-1.1-.2-2-.8-2.6-1.7 1.5.2 2.8 0 3.8-.6z"/></svg>`;
 const SPLAT = `<svg viewBox="0 0 24 24"><path fill="#0ac855" d="M12.2 3.5c.9 1.7 1.6 2.6 3 2.4 1.4-.3 2.6-1.6 3.5-.9.9.8-.6 2.4-.3 3.5.3 1.2 2.6 1.4 2.6 2.9 0 1.4-2.3 1.3-2.4 2.6-.2 1.4 1.6 2.6.6 3.6-1 .9-2.4-.6-3.6-.1-1.3.5-1.1 2.9-2.6 3-1.5.1-1.6-2.3-3-2.6-1.3-.3-2.5 1.6-3.6.8-1-.8.5-2.4.1-3.6-.4-1.3-2.9-1-3-2.5 0-1.4 2.3-1.6 2.6-2.8.3-1.2-1.4-2.6-.5-3.5.9-.8 2.3.7 3.6.4 1.3-.3 1.4-3 2.9-3.1.1 0 .2 0 .1-.1z"/></svg>`;
+const ICON_FILM = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 9 5 3-5 3z" fill="currentColor"/></svg>`;
 const ICON_FOLDER = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>`;
 const PIN = `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M16 3a1 1 0 0 1 .7 1.7L15 6.4v4.2l2.7 2.7a1 1 0 0 1-.7 1.7h-4v6l-1 1-1-1v-6H7a1 1 0 0 1-.7-1.7L9 10.6V6.4L7.3 4.7A1 1 0 0 1 8 3z"/></svg>`;
 const PLAY = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>`;
@@ -1016,7 +1219,8 @@ $("#rail").onclick = e => {
   const b = $("#rail button.on") || e.target.closest("button"); if (!b || b.disabled) return;   // .on = the magnified letter
   const it = visibleList().find(x => letterOf(x) === b.dataset.l); if (!it) return;
   const c = S.lib.cards.get(it.id); const sc = $("#scroller");
-  sc.scrollTop = c.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 18;
+  sc.scrollTo({top: c.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 18,
+               behavior: document.body.classList.contains("motion") ? "smooth" : "auto"});
 };
 /* A-Z rail magnify: letters swell and slide out around the mouse, with a big letter bubble */
 (() => {
@@ -1426,7 +1630,8 @@ function ensureGrid() {
   grid.addEventListener("keydown", e => { if (e.key === "Enter" && !S.detailId) { const c = e.target.closest(".card"); if (c) { e.stopPropagation(); openDetail(c.dataset.id); } } });
   $("#scroller").appendChild(grid); S.lib.grid = grid;
 }
-function setFolders(f) { S.folders = f || []; S.mixed = S.folders.filter(x => x.kind === "mixed").map(x => x.path.toLowerCase().replace(/[\\/]+$/, "")); }
+// mixed folders hide titles IMDb couldn't identify (likely junk) - unless you picked them yourself in the preview
+function setFolders(f) { S.folders = f || []; S.mixed = S.folders.filter(x => x.kind === "mixed" && !x.reviewed).map(x => x.path.toLowerCase().replace(/[\\/]+$/, "")); }
 async function loadAll() {
   ensureGrid(); applyView();
   const r = await api("open_all");
@@ -1515,6 +1720,7 @@ function renderDetail(it, fresh) {
   const acts = `<div class="acts">
             ${show ? "" : `<button class="btn pri" onclick="playItem()">${PLAY}${cp.play ? "Play" : "Open"}</button>`}
             <button class="btn sec" onclick="revealItem()">${ICON_FOLDER} ${show ? "Open folder" : "Show file"}</button>
+            ${d.imdbID ? `<button class="btn sec trbtn" onclick="openTrailer()">${ICON_FILM}Trailer</button>` : ""}
           </div>`;
   const copyHTML = copies.length > 1 ? `<div class="copylist"><h4>Choose a copy</h4>${copies.map((c, i) => {
             const q = quality(c), sz = fmtSize(c.size);
@@ -1548,7 +1754,7 @@ function renderDetail(it, fresh) {
         <div class="sinfo">${heading}</div>
         ${top}${copyHTML}${castHTML}${awardsHTML}${factsHTML}${fileHTML}
       </div>
-      <div class="rcol" id="rightcol"><div id="epwrap"><div class="ephead"><h3>Episodes</h3></div><div id="epsec"><p class="note"><span class="spin"></span>&nbsp; Finding episodes…</p></div></div></div>
+      <div class="rcol" id="rightcol"><div id="epwrap"><div class="ephead"><h3>Episodes</h3><span id="epmiss"></span></div><div id="epsec"><p class="note"><span class="spin"></span>&nbsp; Finding episodes…</p></div></div></div>
     </div>`;
   else box.innerHTML = `${bg}${navs}
     <div class="in mov">
@@ -1629,13 +1835,19 @@ function imdbFor(ep, seasonNo, e) {
 function renderEpisodes() {
   const host = $("#epsec"), ep = S.ep; if (!host || !ep || !ep.seasons) return;
   if (!ep.seasons.length) { host.innerHTML = `<p class="note">${esc(ep.error || "No episode files found in this folder.")}</p>`; return; }
-  const sea = ep.seasons.find(x => x.season === ep.sel) || ep.seasons[0];
+  for (let n = 1; n <= (ep.total || 0); n++) loadSeason(ep, n);      // every season's IMDb list, to spot missing episodes
+  const ghosts = [];
+  for (let n = 1; n <= (ep.total || 0); n++)
+    if (!ep.seasons.some(x => x.season === n) && (missingIn(ep, n) || []).length) ghosts.push({season: n, episodes: [], ghost: true});
+  const sea = ep.seasons.find(x => x.season === ep.sel) || ghosts.find(x => x.season === ep.sel) || ep.seasons[0];
   const om = ep.omdb[sea.season] || {};
   loadSeason(ep, sea.season);
   if (ep.omdb[sea.season] && sea.episodes.some(e => !imdbFor(ep, sea.season, e).title)) { loadSeason(ep, sea.season + 1); loadSeason(ep, sea.season - 1); }
   const size = sea.episodes.reduce((n, e) => n + (e.size || 0), 0);
   const lastW = S.lastW?.[ep.path], lastP = lastW?.path;
-  const ordered = [...ep.seasons].sort((a, b) => (a.season === 0) - (b.season === 0) || a.season - b.season);
+  const ordered = [...ep.seasons, ...ghosts].sort((a, b) => (a.season === 0) - (b.season === 0) || a.season - b.season);
+  const missHere = sea.season > 0 ? (missingIn(ep, sea.season) || []) : [];
+  const missAll = ordered.reduce((n, x) => n + (x.season > 0 ? (missingIn(ep, x.season) || []).length : 0), 0);
   const pinned = Object.entries(S.pins).filter(([p, v]) => v.show === ep.path)
     .sort((a, b) => (a[1].season - b[1].season) || (a[1].episode - b[1].episode));
   const epFile = p => { for (const x of ep.seasons) for (const e of x.episodes) if (e.path === p) return [x.season, e]; return null; };
@@ -1646,14 +1858,18 @@ function renderEpisodes() {
   }).join("");
   pinned.forEach(([p, v]) => { if (v.season > 0) loadSeason(ep, v.season); });
   host.innerHTML = (pinRows ? `<div class="pinsec"><div class="pinhead">${PIN}<b>Pinned</b><span>${pinned.length}</span></div><div class="pinlist">${pinRows}</div></div>` : "") + `
-    ${ordered.length > 1 ? `<div class="seasonbar">${ordered.map(x => `<button class="sbtn ${x.season === sea.season ? "on" : ""} ${x.episodes.some(e => e.path === lastP) ? "haslast" : ""}" data-s="${x.season}"><b>${seasonName(x.season)}</b><small>${x.episodes.length} episode${x.episodes.length === 1 ? "" : "s"}</small></button>`).join("")}</div>` : ""}
-    <div class="seahead"><h4>${seasonName(sea.season)}</h4><span>${sea.episodes.length} episode${sea.episodes.length === 1 ? "" : "s"}${size ? " · " + fmtSize(size) : ""} · click one to play</span></div>
-    <div class="eplist">${sea.episodes.map((e, i) => {
+    ${ordered.length > 1 ? `<div class="seasonbar">${ordered.map(x => `<button class="sbtn ${x.season === sea.season ? "on" : ""} ${x.ghost ? "ghost" : ""} ${x.episodes.some(e => e.path === lastP) ? "haslast" : ""}" data-s="${x.season}"><b>${seasonName(x.season)}</b><small>${x.ghost ? "not in your folder" : `${x.episodes.length} episode${x.episodes.length === 1 ? "" : "s"}`}${missBadge(ep, x)}</small></button>`).join("")}</div>` : ""}
+    <div class="seahead"><h4>${seasonName(sea.season)}</h4><span>${sea.ghost ? `Not in your folder · ${missHere.length} episode${missHere.length === 1 ? "" : "s"} on IMDb`
+      : `${sea.episodes.length} episode${sea.episodes.length === 1 ? "" : "s"}${size ? " · " + fmtSize(size) : ""}${missHere.length ? ` · <i class="misscount">${missHere.length} missing</i>` : ""} · click one to play`}</span></div>
+    <div class="eplist">${[...sea.episodes.map((e, i) => {
       const o = imdbFor(ep, sea.season, e), num = e.episode ?? i + 1;
       const title = o.title || e.title || (sea.season === 0 ? e.name : `Episode ${num}`);   // IMDb's name first; the file itself is never renamed
       const sub = [o.released && o.released !== "N/A" ? o.released : "", fmtSize(e.size), e.name].filter(Boolean).join("  ·  ");
       return `<div class="ep ${S.pins[e.path] ? "ispin" : ""} ${e.path === lastP ? "lastw" : ""}" data-i="${i}" title="${esc(e.path)}"><span class="num">${String(num).padStart(2, "0")}${e.episode2 ? `<small style="font-size:12px">–${String(e.episode2).padStart(2, "0")}</small>` : ""}</span><span class="tt"><b>${esc(title)}</b><small>${e.path === lastP ? lastTag(lastW.t) : ""}${esc(sub)}</small></span><span class="rt">${o.imdb != null ? `<b class="hb" style="${heatStyle(o.imdb)}" title="IMDb ${o.imdb.toFixed(1)} · ${heat(o.imdb)[3]}">${o.imdb.toFixed(1)}</b>` : (o.title ? `<b class="hb nv" title="Not enough IMDb votes yet">–</b>` : "")}</span><span class="pl">${PLAY}</span><span class="pinmark">${S.pins[e.path] ? PIN : ""}</span></div>`;
-    }).join("")}</div>`;
+    }).map((html, i) => ({n: sea.episodes[i].episode ?? i + 1, html})), ...missHere.map(o => ({n: o.episode, html: missRow(o)}))]
+      .sort((a, b) => a.n - b.n).map(x => x.html).join("")}</div>`;
+  const em = $("#epmiss");
+  if (em) em.innerHTML = missAll ? `<span class="misschip" title="Aired on IMDb but not in your folder">${missAll} missing</span>` : "";
   layoutEps();
   host.querySelectorAll(".sbtn").forEach(b => b.onclick = () => { ep.sel = +b.dataset.s; renderEpisodes(); });
   const togglePin = async row => {
@@ -1664,7 +1880,7 @@ function renderEpisodes() {
     S.pins = r.pins || {}; renderEpisodes();
     toast(S.pins[path] ? "Pinned to the top" : "Unpinned");
   };
-  host.querySelectorAll(".ep").forEach(row => row.oncontextmenu = ev => {
+  host.querySelectorAll(".ep:not(.missing)").forEach(row => row.oncontextmenu = ev => {
     ev.preventDefault();
     const path = row.dataset.path || sea.episodes[+row.dataset.i].path, on = !!S.pins[path];
     const label = row.querySelector(".num").textContent.trim().replace(/\s+/g, " ");
@@ -1683,7 +1899,7 @@ function renderEpisodes() {
     if (s2.lastWatched) { S.lastW = s2.lastWatched; if (S.ep === ep) renderEpisodes(); }
   });
   host.querySelectorAll(".ep.pinned").forEach(row => row.onclick = () => playEp(row, row.dataset.path));
-  host.querySelectorAll(".eplist .ep").forEach(row => row.onclick = () => playEp(row, sea.episodes[+row.dataset.i].path));
+  host.querySelectorAll(".eplist .ep:not(.missing)").forEach(row => row.onclick = () => playEp(row, sea.episodes[+row.dataset.i].path));
   // bring the last watched episode into view
   const lw = host.querySelector(".eplist .ep.lastw");
   if (lw && ep._scrolledTo !== lastP) { ep._scrolledTo = lastP; lw.scrollIntoView({block: "nearest"}); }
@@ -1881,12 +2097,165 @@ function openCover() {
 }
 
 
+
+
+/* ---------------- trailers, played right here (no browser) ---------------- */
+async function openTrailer() {
+  const v = curItem(S.detailId), d = v?.data;
+  if (!d?.imdbID) { toast("Fix the match first to find a trailer"); return; }
+  const box = $("#trailer"), poster = posterURL(d, true);
+  box.classList.remove("closing"); box.classList.add("on");
+  box.innerHTML = `<div class="back" data-tclose></div>
+    <div class="tglow" style="${poster ? `background-image:url('${poster}')` : ""}"></div>
+    <div class="tstage"><div class="tbar"><div class="tname"><small>Trailer</small><b>${esc(d.Title || v.title)}</b><span id="tsub"></span></div>
+      <button class="tx" data-tclose title="Close (Esc)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+      <div class="tscreen" id="tscreen"><div class="tmsg"><span class="spin"></span> Finding the trailer on IMDb…</div></div></div>`;
+  box.querySelectorAll("[data-tclose]").forEach(b => b.onclick = closeTrailer);
+  const r = await api("trailer", {imdbID: d.imdbID});
+  if (!box.classList.contains("on") || !$("#tscreen")) return;              // closed while looking
+  const scr = $("#tscreen");
+  if (r.error) { scr.innerHTML = `<div class="tmsg">${esc(r.error)}</div>`; return; }
+  $("#tsub").textContent = [r.name, r.quality].filter(Boolean).join(" · ");
+  scr.innerHTML = `<video id="tvid" controls autoplay playsinline ${r.thumb ? `poster="${esc(r.thumb)}"` : ""}></video>`;
+  const vid = $("#tvid");
+  let proxied = false;
+  const setSrc = u => { vid.src = u; vid.play().catch(() => {}); };
+  vid.onerror = () => {
+    if (!proxied) { proxied = true; setSrc("/tproxy?u=" + encodeURIComponent(r.url)); return; }   // IMDb wouldn't play it here: go through the app
+    scr.innerHTML = `<div class="tmsg">The trailer wouldn't play. IMDb may have changed something — try again in a bit.</div>`;
+  };
+  if (r.hls && !vid.canPlayType("application/vnd.apple.mpegurl")) {
+    try {                                                                    // stream-only trailer: load a small player library for it
+      if (!window.Hls) await new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js"; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+      const h = new Hls(); h.loadSource(r.url); h.attachMedia(vid); vid.play().catch(() => {}); vid._hls = h;
+    } catch (e) { scr.innerHTML = `<div class="tmsg">This trailer only comes as a stream that can't play here.</div>`; }
+  } else setSrc(r.url);
+  vid.focus();
+}
+function closeTrailer() {
+  const box = $("#trailer"); if (!box.classList.contains("on")) return;
+  const vid = $("#tvid");
+  if (vid) { vid.pause(); vid._hls?.destroy(); vid.removeAttribute("src"); vid.load(); }
+  box.classList.remove("on"); box.classList.add("closing");
+  setTimeout(() => { if (!box.classList.contains("on")) { box.classList.remove("closing"); box.innerHTML = ""; } }, 380);
+}
+
+/* ---------------- missing episodes (aired on IMDb, not in your folder) ---------------- */
+function airedYet(o) {
+  const r = o && o.released; if (!r || r === "N/A") return false;      // no date: could be upcoming, so don't count it
+  if (/^\d{4}$/.test(r)) return +r < new Date().getFullYear();
+  const d = new Date(r); return !isNaN(d) && d <= new Date();
+}
+function missingIn(ep, n) {
+  const om = ep.omdb[n]; if (!om || n <= 0) return null;               // null: IMDb's list isn't loaded yet
+  const sea = ep.seasons.find(x => x.season === n), have = new Set();
+  for (const e of sea?.episodes || []) {
+    if (e.episode != null) for (let k = e.episode; k <= (e.episode2 || e.episode); k++) have.add(k);
+    const o = imdbFor(ep, n, e); if (o.episode != null) have.add(o.episode);   // matched by its name, even if numbered oddly
+  }
+  return Object.values(om).filter(o => !have.has(o.episode) && airedYet(o)).sort((a, b) => a.episode - b.episode);
+}
+function missBadge(ep, x) { const m = x.season > 0 && !x.ghost ? (missingIn(ep, x.season) || []).length : 0; return m ? ` · <i class="misscount">${m} missing</i>` : ""; }
+function missRow(o) {
+  return `<div class="ep missing" title="Aired, but not in your folder"><span class="num">${String(o.episode).padStart(2, "0")}</span><span class="tt"><b>${esc(o.title || "Episode " + o.episode)}</b><small><span class="misstag">Missing</span>${esc(o.released || "")}</small></span><span class="rt">${o.imdb != null ? `<b class="hb" style="${heatStyle(o.imdb)}">${o.imdb.toFixed(1)}</b>` : ""}</span><span class="pl"></span><span class="pinmark"></span></div>`;
+}
+
 /* ---------------- last watched episode ---------------- */
 function lastTag(t) {
   const s = Math.max(0, Date.now() / 1000 - (t || 0));
   const when = s < 90 ? "just now" : s < 3600 ? Math.round(s / 60) + " min ago" : s < 86400 ? Math.round(s / 3600) + " h ago"
     : s < 172800 ? "yesterday" : s < 30 * 86400 ? Math.round(s / 86400) + " days ago" : new Date(t * 1000).toLocaleDateString();
   return `<span class="lasttag"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Last watched · ${when}</span>`;
+}
+
+
+/* ---------------- preview a folder before adding it ---------------- */
+async function openPreview(args) {
+  openModal(`<div class="modal pvmodal"><header><h3>Preview</h3><p><span class="spin"></span> Looking through the folder… (network folders can take a while)</p></header></div>`);
+  const r = await api("preview_folder", args);
+  if (r.cancelled) { closeModal(); return; }
+  if (r.error) { openModal(`<div class="modal"><header><h3>Preview</h3><p class="msg bad">${esc(r.error)}</p></header><footer><button class="btn sec" data-close>Close</button></footer></div>`); return; }
+  const out = new Set(r.excluded || []);                 // ids left out
+  const matches = {};
+  const movies = r.items.filter(i => i.type === "movie"), shows = r.items.filter(i => i.type === "series");
+  const card = i => {
+    const m = matches[i.id], d = m && m.imdbID ? m : null, u = d ? posterURL(d) : null;
+    const what = i.type === "series" ? `${i.eps} episode${i.eps === 1 ? "" : "s"}${i.parts > 1 ? ` · from ${i.parts} places` : ""}` : fmtSize(i.size);
+    const imdb = m === undefined ? `<span class="pvwait"><span class="spin"></span> IMDb…</span>`
+      : d ? `<span class="pvok" title="${esc(d.imdbID)}">✓ ${esc(d.Title)}${d.Year ? ` (${esc(String(d.Year).slice(0, 4))})` : ""}${d.imdb ? ` · ★${d.imdb}` : ""}</span>`
+      : `<span class="pvno">Not found on IMDb — fix it after adding</span>`;
+    return `<label class="pvcard ${out.has(i.id) ? "off" : ""}" data-id="${esc(i.id)}" title="${esc(i.path)}">
+      <div class="pvpost">${u ? `<img src="${u}" alt="" loading="lazy">` : `<span>${esc((i.title || "?")[0])}</span>`}
+        <input type="checkbox" ${out.has(i.id) ? "" : "checked"}><i class="pvchk"></i></div>
+      <b>${esc(i.title)}${i.year ? ` <em>${esc(i.year)}</em>` : ""}</b><small>${what}</small>${imdb}</label>`;
+  };
+  const section = (name, list, key) => !list.length ? "" : `
+    <div class="pvsec"><div class="pvhead"><h4>${name} <span>${list.length}</span></h4>
+      <button class="linky" data-all="${key}">Tick all</button><button class="linky" data-none="${key}">Untick all</button></div>
+      <div class="pvgrid" data-sec="${key}">${list.map(card).join("")}</div></div>`;
+  const count = () => r.items.filter(i => !out.has(i.id)).length;
+  let tab = movies.length ? "movie" : shows.length ? "series" : "skip";      // which tab of the preview is open
+  const ticked = list => list.filter(i => !out.has(i.id)).length;
+  const tabsHTML = () => `<div class="pvtabs">
+      <button class="pvtab ${tab === "movie" ? "on" : ""}" data-tab="movie" ${movies.length ? "" : "disabled"}>Movies <b>${movies.length}</b>${movies.length ? `<small>${ticked(movies)} ticked</small>` : ""}</button>
+      <button class="pvtab ${tab === "series" ? "on" : ""}" data-tab="series" ${shows.length ? "" : "disabled"}>TV shows <b>${shows.length}</b>${shows.length ? `<small>${ticked(shows)} ticked</small>` : ""}</button>
+      <button class="pvtab ${tab === "skip" ? "on" : ""}" data-tab="skip" ${r.skipped.length ? "" : "disabled"}>Left out <b>${r.skipped.length}</b>${r.skipped.length ? `<small>games, clips…</small>` : ""}</button></div>`;
+  const draw = () => {
+    openModal(`<div class="modal pvmodal"><header><h3>${r.existing ? "Review" : "Preview"}: <code>${esc(r.path)}</code></h3>
+      <p>${r.existing ? "What's in this folder. Untick anything you don't want in Movie Guide." : "This is what would be added. Untick anything you don't want — nothing is added until you click Add."}</p>
+      <div class="row pvbar"><span>Read it as</span><select class="sel" id="pvkind">${Object.entries(KINDS).map(([k, l]) => `<option value="${k}" ${r.kind === k ? "selected" : ""}>${l}</option>`).join("")}</select>
+        ${r.switched ? `<span class="note" style="margin:0">Found movies, shows and other stuff mixed together, so it's read as a downloads folder.</span>` : ""}</div></header>
+      <div class="mb">
+        <div id="pvtabs">${tabsHTML()}</div>
+        ${!r.items.length ? `<p class="note">No movies or shows found in this folder.</p>` : ""}
+        ${tab === "movie" ? section("Movies", movies, "movie") : tab === "series" ? section("TV shows", shows, "series")
+          : `<div class="pvskip"><p class="note" style="margin-top:0">These won't be added to Movie Guide:</p>
+          ${r.skipped.map(k => `<div class="lci"><b>${esc(k.name)}</b><span>${esc(k.reason)}</span></div>`).join("")}</div>`}
+      </div>
+      <footer><button class="btn sec" data-close>Cancel</button><button class="btn pri" id="pvgo">${r.existing ? "Save" : `Add ${count()} title${count() === 1 ? "" : "s"}`}</button></footer></div>`);
+    const box = $("#modalBox");
+    box.querySelectorAll(".pvcard input").forEach(cb => cb.onchange = () => {
+      const c = cb.closest(".pvcard"); cb.checked ? out.delete(c.dataset.id) : out.add(c.dataset.id);
+      c.classList.toggle("off", !cb.checked); updBtn();
+    });
+    box.querySelectorAll("[data-all],[data-none]").forEach(b => b.onclick = () => {
+      const on = !!b.dataset.all, sec = b.dataset.all || b.dataset.none;
+      box.querySelectorAll(`.pvgrid[data-sec="${sec}"] .pvcard`).forEach(c => { on ? out.delete(c.dataset.id) : out.add(c.dataset.id); c.classList.toggle("off", !on); c.querySelector("input").checked = on; });
+      updBtn();
+    });
+    $("#pvkind").onchange = async () => { const k = $("#pvkind").value; openModal(`<div class="modal pvmodal"><header><h3>Preview</h3><p><span class="spin"></span> Looking again as ${esc(KINDS[k])}…</p></header></div>`);
+      Object.assign(r, await api("preview_folder", {path: r.path, kind: k}), {switched: false}); out.clear(); (r.excluded || []).forEach(x => out.add(x));
+      movies.splice(0, movies.length, ...r.items.filter(i => i.type === "movie")); shows.splice(0, shows.length, ...r.items.filter(i => i.type === "series"));
+      tab = movies.length ? "movie" : shows.length ? "series" : "skip"; draw(); matchAll(); };
+    $("#pvgo").onclick = go;
+    box.querySelectorAll(".pvtab").forEach(b => b.onclick = () => { if (b.disabled || b.dataset.tab === tab) return; tab = b.dataset.tab; draw(); });
+  };
+  const updBtn = () => { const t = $("#pvtabs"); if (t) t.innerHTML = tabsHTML(), t.querySelectorAll(".pvtab").forEach(b => b.onclick = () => { if (b.disabled || b.dataset.tab === tab) return; tab = b.dataset.tab; draw(); });
+    if (!r.existing) { const n = count(); $("#pvgo").textContent = `Add ${n} title${n === 1 ? "" : "s"}`; $("#pvgo").disabled = !n; } };
+  const redrawCard = i => { const el = $("#modalBox")?.querySelector(`.pvcard[data-id="${CSS.escape(i.id)}"]`); if (el) el.outerHTML = card(i); };
+  const go = async () => {
+    const b = $("#pvgo"); b.disabled = true; b.innerHTML = `<span class="spin"></span> ${r.existing ? "Saving" : "Adding"}…`;
+    const res = r.existing ? await api("set_excluded", {path: r.path, exclude: [...out]})
+                           : await api("add_folder", {path: r.path, kind: r.kind, library: null, exclude: [...out]});
+    if (res.error) { b.disabled = false; b.textContent = "Try again"; toast(res.error); return; }
+    if (!r.existing) setFolders((await api("folders")) || []);
+    S.onModalClose = null; closeModal(); S.lib.order = ""; loadAll();
+    toast(r.existing ? "Saved — updating the library" : `Added ${count()} title${count() === 1 ? "" : "s"} from ${base(r.path)}`);
+  };
+  let runId = 0;
+  const matchAll = async () => {                          // look everything up on IMDb, a few at a time
+    const me = ++runId, list = [...shows, ...movies];
+    for (let k = 0; k < list.length; k += 8) {
+      const batch = list.slice(k, k + 8);
+      let res = {};
+      try { res = (await api("preview_match", {items: batch})).matches || {}; } catch (e) {}
+      if (me !== runId || !$("#modalBox .pvmodal")) return;
+      batch.forEach(i => { matches[i.id] = res[i.id] || null; redrawCard(i); });
+      const reb = $("#modalBox"); reb.querySelectorAll(".pvcard input").forEach(cb => cb.onchange = () => {
+        const c = cb.closest(".pvcard"); cb.checked ? out.delete(c.dataset.id) : out.add(c.dataset.id); c.classList.toggle("off", !cb.checked); updBtn(); });
+    }
+  };
+  draw(); matchAll();
 }
 
 /* ---------------- settings: key + folders ---------------- */
@@ -1909,6 +2278,9 @@ function openSettings() {
     <h4>Playing videos</h4>
     <div class="row"><label class="fsopt"><input type="checkbox" id="engvlc"> English-language titles: play in VLC with English audio and no subtitles</label></div>
     <p class="note" id="engvlcnote">Uses each title's language from IMDb. Everything else opens in your normal player.</p>
+    <h4>Animations</h4>
+    <div class="row"><label class="fsopt"><input type="checkbox" id="motionopt"> Smooth animations everywhere</label></div>
+    <p class="note">Turn off if things feel slow on an older PC. Windows' "reduce animations" setting also turns them off.</p>
     <h4>Full screen</h4>
     <div class="row"><label class="fsopt"><input type="checkbox" id="fsstart"> Open in full screen</label><button class="btn sec" id="fsnow">Switch now (F11)</button></div>
     <p class="note">In full screen there's no title bar: press <b>F11</b> to go back to a window, or <b>Alt+F4</b> to close the app.</p>
@@ -1918,8 +2290,9 @@ function openSettings() {
    </div><footer><button class="btn sec" data-close>Done</button></footer></div>`);
   let changed = false;
   const draw = () => {
-    $("#flist").innerHTML = S.folders.map((f, i) => `<div class="frow"><code title="${esc(f.path)}">${esc(f.path)}</code><select class="sel" data-i="${i}">${Object.entries(KINDS).map(([k, l]) => `<option value="${k}" ${f.kind === k ? "selected" : ""}>${l}</option>`).join("")}</select><button class="rm" data-i="${i}">Remove</button></div>`).join("") || `<div class="note">No folders yet — add one below.</div>`;
+    $("#flist").innerHTML = S.folders.map((f, i) => `<div class="frow"><code title="${esc(f.path)}">${esc(f.path)}</code><select class="sel" data-i="${i}">${Object.entries(KINDS).map(([k, l]) => `<option value="${k}" ${f.kind === k ? "selected" : ""}>${l}</option>`).join("")}</select><button class="rv" data-i="${i}" title="See what's in this folder and choose what to leave out">Review</button><button class="rm" data-i="${i}">Remove</button></div>`).join("") || `<div class="note">No folders yet — add one below.</div>`;
     $("#flist").querySelectorAll("select").forEach(s => s.onchange = async () => { const r = await api("set_folder_kind", {path: S.folders[+s.dataset.i].path, kind: s.value}); setFolders(r.folders); changed = true; draw(); });
+    $("#flist").querySelectorAll(".rv").forEach(b => b.onclick = () => openPreview({path: S.folders[+b.dataset.i].path}));
     $("#flist").querySelectorAll(".rm").forEach(b => b.onclick = async () => {
       if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Sure?"; return; }
       const r = await api("remove_folder", {path: S.folders[+b.dataset.i].path}); setFolders(r.folders); changed = true; draw();
@@ -1930,14 +2303,13 @@ function openSettings() {
   bindUpdates();
   bindFullscreen();
   bindPlayPrefs();
+  const mo = $("#motionopt"); if (mo) { mo.checked = document.body.classList.contains("motion"); mo.onchange = () => setMotion(mo.checked); }
   $("#fp").oninput = () => { const v = $("#fp").value; if (/\b(downloads?|incoming|torrents?|completed?|unsorted)\b/i.test(v)) $("#fk").value = "mixed"; else if (/\b(tv|shows?|series)\b/i.test(v)) $("#fk").value = "tv"; };
   const add = async browse => {
     const v = $("#fp").value.trim(); if (!browse && !v) { $("#fp").focus(); return; }
-    $("#fmsg").className = "msg"; $("#fmsg").innerHTML = browse ? "" : `<span class="spin"></span> Checking folder… (network folders can take a few seconds)`;
-    const st = await api("add_folder", {...(browse ? {browse: true} : {path: v}), library: null, kind: $("#fk").value});
-    if (st.cancelled) { $("#fmsg").textContent = ""; return; }
-    if (st.error) { $("#fmsg").className = "msg bad"; $("#fmsg").textContent = st.error; return; }
-    setFolders((await api("folders")) || []); $("#fp").value = ""; $("#fmsg").className = "msg good"; $("#fmsg").textContent = "Added " + base(st.path); changed = true; draw();
+    // look before adding: show what would go in, and let you untick things
+    const k = $("#fk").value;
+    return openPreview({...(browse ? {browse: true} : {path: v}), ...(k !== "auto" ? {kind: k} : {})});
   };
   $("#lcgo").onclick = async () => {
     $("#lcheck").innerHTML = `<p class="note"><span class="spin"></span> Checking…</p>`;
@@ -1977,7 +2349,9 @@ $("#sort").onchange = e => { S.sort = e.target.value; save(); applyView(); $("#s
 document.addEventListener("click", e => { if (e.target.closest("[data-close]")) { if (e.target.closest("#modal")) closeModal(); else closeDetail(); } });
 /* one step back: menu > dialog > title page > open playlist > search box */
 function goBack() {
+  if ($("#trailer").classList.contains("on")) return closeTrailer();
   S.epKbPath = null;
+  if (!S.kbCard) document.body.classList.remove("kbnav");
   if ($("#ctx")) hideCtx();
   else if ($("#modal").classList.contains("on")) closeModal();
   else if (S.detailId) {
@@ -1998,7 +2372,7 @@ document.addEventListener("keydown", e => {
   if (!typing && !S.detailId && (e.key === "1" || e.key === "2")) return setTab(e.key === "1" ? "movie" : "series");
   if ((e.key === "/" || (e.ctrlKey && e.key.toLowerCase() === "f")) && !typing) { e.preventDefault(); $("#q").focus(); $("#q").select(); }
   if (e.key.startsWith("Arrow") && !e.ctrlKey && !e.altKey && !e.metaKey) gridArrow(e, typing);
-  if (e.key === "Enter" && !typing && S.detailId) {
+  if (e.key === "Enter" && !typing && S.detailId && !$("#trailer").classList.contains("on")) {
     const r = document.querySelector("#detail .ep.kbsel");
     if (r) { e.preventDefault(); r.click(); }
   }
@@ -2010,7 +2384,7 @@ function gridCards() {
   return g ? [...g.querySelectorAll(".card:not([hidden])")].filter(c => c.offsetParent) : [];
 }
 function gridArrow(e, typing) {
-  if ($("#ctx")) return;
+  if ($("#ctx") || $("#trailer").classList.contains("on")) return;
   if (S.detailId) { if (!typing) epArrow(e); return; }
   const cards = gridCards(); if (!cards.length) return;
   const cur = document.activeElement?.closest?.(".card");
@@ -2043,6 +2417,7 @@ function gridArrow(e, typing) {
 function epRows() { return [...document.querySelectorAll("#detail .ep")].filter(r => r.offsetParent); }
 function pickEp(r) {
   if (!r) return;
+  kbOn();
   epRows().forEach(x => x.classList.remove("kbsel"));
   r.classList.add("kbsel"); S.epKbPath = r.title;
   r.scrollIntoView({block: "nearest", behavior: "smooth"});
@@ -2063,8 +2438,14 @@ function epArrow(e) {
   }
   pickEp(rows[Math.max(0, Math.min(rows.length - 1, cur + (e.key === "ArrowDown" ? 1 : -1)))]);
 }
+function kbOn() {
+  document.body.classList.add("kbnav");
+  clearTimeout(kbOn.t); kbOn.t = setTimeout(() => document.body.classList.remove("kbnav"), 3500);
+}
+addEventListener("mousemove", e => { if ((Math.abs(e.movementX) + Math.abs(e.movementY)) > 2 && document.body.classList.contains("kbnav")) document.body.classList.remove("kbnav"); });
 function focusCard(c) {
   if (!c) return;
+  kbOn();
   S.kbCard = c.dataset.id;
   c.focus({preventScroll: true});
   c.scrollIntoView({block: "nearest", behavior: Math.abs(c.getBoundingClientRect().top) > innerHeight * 2 ? "auto" : "smooth"});
@@ -2239,6 +2620,200 @@ const UIScale = (() => {
 })();
 </script>
 <button id="appclose" title="Close Movie Guide (Alt+F4)" aria-label="Close Movie Guide"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+<script>
+/* ================= motion pack ================= */
+(() => {
+  const B = document.body;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const on = () => B.classList.contains("motion");
+  B.classList.add("booting"); setTimeout(() => B.classList.remove("booting"), 1200);
+  // on unless you've switched it off (Settings) or Windows asks for less motion
+  api("ui_prefs").then(r => B.classList.toggle("motion", !reduced && r.motion !== false)).catch(() => B.classList.toggle("motion", !reduced));
+
+  /* tabs: sliding pill */
+  const tabs = $("#tabs");
+  if (tabs) {
+    const pill = document.createElement("div"); pill.className = "tabpill"; tabs.prepend(pill);
+    const move = () => { const t = tabs.querySelector(".tab.on"); if (!t) return;
+      pill.style.left = t.offsetLeft + "px"; pill.style.top = t.offsetTop + "px"; pill.style.width = t.offsetWidth + "px"; pill.style.height = t.offsetHeight + "px"; pill.dataset.t = t.dataset.t; };
+    new MutationObserver(move).observe(tabs, {subtree: true, attributes: true, attributeFilter: ["class"], childList: true, characterData: true});
+    addEventListener("resize", move); setTimeout(move, 50); setTimeout(move, 600);
+  }
+
+  /* posters cascade in when the tab / sort / search changes (not on every score update) */
+  let lastKey = "";
+  const cascade = () => {
+    if (!on() || !S.lib.loaded) return;
+    const key = [S.tab, S.sort, S.q, JSON.stringify(S.genre || {})].join("|");
+    if (key === lastKey) return; lastKey = key;
+    const sc = $("#scroller"); if (!sc || S.tab === "playlists") return;
+    const top = sc.getBoundingClientRect().top, bot = innerHeight;
+    // measure first, then change: one layout pass instead of one per poster
+    const show = [];
+    for (const c of S.lib.grid.querySelectorAll(".card:not([hidden])")) {
+      const r = c.getBoundingClientRect();
+      if (r.bottom < top) continue; if (r.top > bot) break;
+      show.push(c);
+    }
+    S.lib.grid.querySelectorAll(".card.cin").forEach(c => c.classList.remove("cin"));
+    requestAnimationFrame(() => show.forEach((c, i) => { c.style.setProperty("--d", Math.min(i, 24) * 24 + "ms"); c.classList.add("cin"); }));
+    clearTimeout(cascade.t); cascade.t = setTimeout(() => S.lib.grid.querySelectorAll(".card.cin").forEach(c => c.classList.remove("cin")), 1600);
+  };
+  const _av = applyView;
+  applyView = function () { _av.apply(this, arguments); requestAnimationFrame(() => requestAnimationFrame(cascade)); };
+
+  /* hover tilt + light reflection */
+  let tiltRaf = 0, tiltEv = null;
+  document.addEventListener("mousemove", e => {
+    if (!on() || !e.target.closest) return;
+    tiltEv = e; if (tiltRaf) return;
+    tiltRaf = requestAnimationFrame(() => {
+      tiltRaf = 0; const c = tiltEv.target.closest("#scroller .card"); if (!c) return;
+      const pw = c.querySelector(".pw"); if (!pw) return;
+      const r = pw.getBoundingClientRect(), px = (tiltEv.clientX - r.left) / r.width, py = (tiltEv.clientY - r.top) / r.height;
+      pw.style.setProperty("--ry", ((px - .5) * 16).toFixed(1) + "deg"); pw.style.setProperty("--rx", ((.5 - py) * 12).toFixed(1) + "deg");
+      pw.style.setProperty("--gx", (px * 100).toFixed(0) + "%"); pw.style.setProperty("--gy", (py * 100).toFixed(0) + "%");
+    });
+  });
+  document.addEventListener("mouseout", e => { const c = e.target.closest?.("#scroller .card"); if (c && !c.contains(e.relatedTarget)) { const pw = c.querySelector(".pw"); pw && ["--rx", "--ry"].forEach(k => pw.style.removeProperty(k)); } });
+
+  /* title page: zoom out of the poster you clicked; slide its contents in; shrink away on close */
+  const det = $("#detail");
+  let detT = 0, introT = 0;
+  const _od = openDetail;
+  openDetail = function (id) {
+    clearTimeout(detT); det.classList.remove("closing");
+    const wasOpen = det.classList.contains("on");
+    const card = S.lib.grid?.querySelector(`.card[data-id="${CSS.escape(id)}"] .pw`);
+    if (card && !wasOpen) { const r = card.getBoundingClientRect(); det.style.setProperty("--ox", (r.left + r.width / 2) + "px"); det.style.setProperty("--oy", (r.top + r.height / 2) + "px"); }
+    else { det.style.setProperty("--ox", "50%"); det.style.setProperty("--oy", "50%"); }
+    if (!wasOpen && on()) { det.classList.add("intro"); clearTimeout(introT); introT = setTimeout(() => det.classList.remove("intro"), 1300); }
+    return _od.apply(this, arguments);
+  };
+  const _cd = closeDetail;
+  closeDetail = function () {
+    const was = det.classList.contains("on");
+    _cd.apply(this, arguments);
+    if (was && on()) { det.classList.add("closing"); clearTimeout(detT); detT = setTimeout(() => det.classList.remove("closing"), 270); }
+  };
+
+  /* episodes cascade in when you switch season */
+  const _re = renderEpisodes;
+  renderEpisodes = function () {
+    const r = _re.apply(this, arguments);
+    const key = S.ep ? S.ep.path + "|" + S.ep.sel : "";
+    if (on() && key && key !== renderEpisodes.last) {
+      const list = document.querySelector("#detail .eplist");
+      if (list) { list.querySelectorAll(".ep").forEach((row, i) => row.style.setProperty("--i", Math.min(i, 20)));
+        list.classList.add("epin"); setTimeout(() => list.classList.remove("epin"), 1500); }
+    }
+    renderEpisodes.last = key;
+    return r;
+  };
+
+  /* dialogs: spring open (first open only - not on every redraw), fade away */
+  const modal = $("#modal");
+  let mT = 0;
+  const _om = openModal;
+  openModal = function () {
+    clearTimeout(mT); modal.classList.remove("closing");
+    const fresh = !modal.classList.contains("on");
+    const r = _om.apply(this, arguments);
+    if (fresh && on()) { modal.classList.add("fresh"); setTimeout(() => modal.classList.remove("fresh"), 700); }
+    return r;
+  };
+  const _cm = closeModal;
+  closeModal = function () {
+    const was = modal.classList.contains("on");
+    _cm.apply(this, arguments);
+    if (was && on()) { modal.classList.add("closing"); clearTimeout(mT); mT = setTimeout(() => { modal.classList.remove("closing"); }, 220); }
+  };
+
+  /* right-click menus open from the mouse */
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => {
+    if (n.id === "ctx" && n.getBoundingClientRect) {
+      const r = n.getBoundingClientRect(), x = lastCtx[0] - r.left, y = lastCtx[1] - r.top;
+      n.style.setProperty("--cx", x + "px"); n.style.setProperty("--cy", y + "px");
+    }
+  }))).observe(B, {childList: true});
+  let lastCtx = [0, 0];
+  document.addEventListener("contextmenu", e => { lastCtx = [e.clientX, e.clientY]; }, true);
+
+  /* rating stars: sparks */
+  document.addEventListener("click", e => {
+    const st = e.target.closest?.(".stars .st"); if (!st || !on()) return;
+    for (let k = 0; k < 18; k++) {
+      const p = document.createElement("i"); p.className = "spark";
+      const a = Math.random() * Math.PI * 2, d = 40 + Math.random() * 70;
+      p.style.left = e.clientX + "px"; p.style.top = e.clientY + "px";
+      p.style.setProperty("--sx", Math.cos(a) * d + "px"); p.style.setProperty("--sy", Math.sin(a) * d + "px");
+      if (k % 3 === 0) p.style.background = "#ffd36b";
+      B.appendChild(p); setTimeout(() => p.remove(), 1000);
+    }
+  }, true);
+
+  window.setMotion = v => { B.classList.toggle("motion", !!v && !reduced); api("ui_prefs", {motion: !!v}); };
+})();
+</script>
+<script>
+/* ================= motion pack, round two ================= */
+(() => {
+  const B = document.body, on = () => B.classList.contains("motion");
+  // aurora
+  const au = document.createElement("div"); au.className = "aurora"; au.innerHTML = "<i></i><i></i><i></i>"; B.prepend(au);
+
+  // tab numbers bounce when they change
+  document.querySelectorAll(".tab .n").forEach(n => new MutationObserver(() => {
+    if (!on()) return; n.classList.remove("bump"); void n.offsetWidth; n.classList.add("bump");
+  }).observe(n, {childList: true, characterData: true, subtree: true}));
+
+  // scores count up when a title page opens
+  const countUp = () => {
+    if (!on()) return;
+    document.querySelectorAll("#detail .bs .v").forEach(el => {
+      const t = el.firstChild; if (!t || t.nodeType !== 3) return;
+      const m = /^(\d+(?:\.\d+)?)(.*)$/.exec(t.textContent); if (!m) return;
+      const end = parseFloat(m[1]), dec = (m[1].split(".")[1] || "").length, rest = m[2], t0 = performance.now(), dur = 1100;
+      const step = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 4);
+        t.textContent = (end * e).toFixed(dec) + rest; if (k < 1 && t.isConnected) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    });
+  };
+
+  // poster morph between the grid and the title page (View Transitions), with the old zoom as a fallback
+  const VT = false;   // the full-screen snapshot this needs made opening a title stutter at 4K - the zoom-from-poster is used instead
+  const det = $("#detail");
+  const heroOf = () => det.querySelector("#detBox .spost .pw, #detBox .mleft .pw, #detBox .pw");
+  const _od = openDetail;
+  openDetail = function (id) {
+    const card = S.lib.grid?.querySelector(`.card[data-id="${CSS.escape(id)}"]`);
+    const pw = card?.querySelector(".pw");
+    const visible = pw && (() => { const r = pw.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; })();
+    if (!(VT && on() && visible && !det.classList.contains("on"))) { const r = _od.apply(this, arguments); setTimeout(countUp, 250); return r; }
+    pw.style.viewTransitionName = "hero";
+    const vt = document.startViewTransition(() => {
+      pw.style.viewTransitionName = "";
+      _od(id); det.classList.add("vt");
+      const h = heroOf(); if (h) h.style.viewTransitionName = "hero";
+    });
+    vt.finished.finally(() => { const h = heroOf(); if (h) h.style.viewTransitionName = ""; det.classList.remove("vt"); });
+    setTimeout(countUp, 350);
+  };
+  const _cd = closeDetail;
+  closeDetail = function () {
+    const id = S.detailId, h = heroOf();
+    const card = id && S.lib.grid?.querySelector(`.card[data-id="${CSS.escape(id)}"] .pw`);
+    const visible = card && (() => { const r = card.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; })();
+    if (!(VT && on() && h && visible && det.classList.contains("on"))) return _cd.apply(this, arguments);
+    h.style.viewTransitionName = "hero"; det.classList.add("vt");
+    const vt = document.startViewTransition(() => {
+      h.style.viewTransitionName = ""; _cd(); det.classList.remove("closing");
+      card.style.viewTransitionName = "hero";
+    });
+    vt.finished.finally(() => { card.style.viewTransitionName = ""; det.classList.remove("vt"); });
+  };
+})();
+</script>
 <!-- auto-update banner -->
 <style>
 #updbar{position:fixed;right:22px;bottom:22px;z-index:9999;max-width:380px;background:var(--surf2);border:1px solid var(--line2);border-radius:16px;padding:16px 18px;box-shadow:0 18px 50px rgba(0,0,0,.55);display:none;font-family:var(--font);color:var(--text)}

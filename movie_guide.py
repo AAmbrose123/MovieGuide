@@ -27,7 +27,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = "Movie Guide"
-VERSION = "1.0.14"                       # set automatically by the GitHub build from the release tag
+VERSION = "1.0.15"                       # set automatically by the GitHub build from the release tag
 GITHUB_REPO = "AAmbrose123/MovieGuide"  # where updates are published
 FROZEN = getattr(sys, "frozen", False)  # True when running as the built MovieGuide.exe
 HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
@@ -296,6 +296,9 @@ def scan_folder(folder, kind="auto", skipped=None):
                 if looks_like_game(e.name):
                     skip(e.name, "looks like a game or program")
                     continue
+                if kind == "mixed" and e.name.lower().endswith((".iso", ".img")) and not parse_name(e.name, True)[1]:
+                    skip(e.name, "disc image without a movie name - probably software")
+                    continue
                 if kind == "mixed":
                     try:
                         if e.stat().st_size < MIN_VIDEO:
@@ -315,7 +318,7 @@ def scan_folder(folder, kind="auto", skipped=None):
                     size = 0
             else:
                 ext = os.path.splitext(e.name)[1].lower()
-                if ext in ARCHIVE_EXT and kind != "mixed":
+                if ext in ARCHIVE_EXT and not re.search(r"(?i)\.part(?!0*1\.)\d+\.rar$", e.name):
                     skip(e.name, "still packed (.rar/.zip) - unpack it to add it")
                 elif SKIP_WORDS.search(e.name) and os.path.splitext(e.name)[1].lower() in VIDEO_EXT:
                     skip(e.name, "sample / trailer / extra")
@@ -332,19 +335,39 @@ def scan_folder(folder, kind="auto", skipped=None):
             })
         except OSError:
             continue
-    # merge loose episode files of the same show into one entry
-    merged, shows = [], {}
+    # One show, one entry: loose episode files ("Show.S01E02.mkv") and single-episode release folders
+    # ("Show.S02E01.1080p-GRP\") join their show - its own folder if there is one, otherwise each other.
+    # Two real show folders are never merged (e.g. "The Office (US)" and "The Office (UK)").
+    def single(it):
+        return it["type"] == "series" and (os.path.isfile(it["path"]) or
+                                          (it.get("eps", 0) <= 1 and EPISODE_RE.search(it["name"])))
+    homes = {}
     for it in items:
-        if it["type"] == "series" and os.path.isfile(it["path"]):
-            key = norm(it["title"])
-            if key in shows:
-                shows[key]["eps"] += 1
-                shows[key]["size"] = shows[key].get("size", 0) + it.get("size", 0)
-                shows[key]["added"] = max(shows[key]["added"], it["added"])
-                continue
-            it = dict(it, id=item_id(folder + "|show|" + key), path=it["path"], play=None)
-            shows[key] = it
-        merged.append(it)
+        if it["type"] == "series" and not single(it):
+            homes.setdefault(norm(it["title"]), it)
+    merged, groups = [], {}
+    for it in items:
+        if not single(it):
+            merged.append(it)
+            continue
+        key = norm(it["title"])
+        home = homes.get(key) or groups.get(key)
+        if home is None:
+            home = dict(it, id=item_id(folder + "|show|" + key), play=None, eps=0, size=0, members=[])
+            groups[key] = home
+            merged.append(home)
+        if home.get("members") is None:
+            home["members"] = []
+        if home["path"] != it["path"]:
+            home["members"].append(it["path"])
+        home["eps"] = (home.get("eps") or 0) + max(1, it.get("eps") or 1)
+        home["size"] = (home.get("size") or 0) + (it.get("size") or 0)
+        home["added"] = max(home.get("added") or 0, it.get("added") or 0)
+        if not home.get("year") and it.get("year"):
+            home["year"] = it["year"]
+    for it in merged:
+        if not it.get("members"):
+            it.pop("members", None)
     return merged
 
 
@@ -1814,6 +1837,13 @@ class Library:
             return path, None                       # offline: keep last known list
         skipped = []
         scanned = scan_folder(path, kind, skipped)
+        excl = set((self.s.config.get("excluded") or {}).get(path) or [])
+        if excl:
+            for it in scanned:
+                if it["id"] in excl:
+                    skipped.append({"name": it["name"] + ("\\" if it["type"] == "series" and not os.path.isfile(it["path"]) else ""),
+                                    "reason": "left out by you (Settings - Review)"})
+            scanned = [it for it in scanned if it["id"] not in excl]
         for it in scanned:
             it["lib"] = kind
         with self.s.lock:
@@ -2089,6 +2119,11 @@ class App:
                 lib = {"id": "L" + hashlib.sha1((path + str(time.time())).encode()).hexdigest()[:8],
                        "name": name, "paths": [path], "kind": kind}
                 self.libs().append(lib)
+            if isinstance(a.get("exclude"), list):
+                self.store.config.setdefault("excluded", {})[path] = sorted(set(a["exclude"]))
+                rv = self.store.config.setdefault("reviewed", [])
+                if path not in rv:
+                    rv.append(path)
             self.store.config["current"] = lib["id"]
             self.store.touch()
         return dict(self.state(), added=lib["id"], path=path)
@@ -2155,7 +2190,8 @@ class App:
         return dict(self.lib.open_library(pairs), folders=self.folders())
 
     def folders(self, a=None):
-        return [{"path": p, "kind": l.get("kind", "auto"), "lib": l["id"]} for l in self.libs() for p in l["paths"]]
+        rv = set(self.store.config.get("reviewed") or [])     # added / reviewed with the preview: you picked what's in
+        return [{"path": p, "kind": l.get("kind", "auto"), "lib": l["id"], "reviewed": p in rv} for l in self.libs() for p in l["paths"]]
 
     def remove_folder(self, a):
         with self.store.lock:
@@ -2395,9 +2431,31 @@ class App:
             return {"seasons": hit[1]}
         if not os.path.exists(path):
             return {"seasons": [], "error": "Can't reach this show's folder right now."}
-        seasons = list_episodes(path, title)
+        # a show can be spread out: its folder plus loose episodes / single-episode folders elsewhere
+        parts = [path] + [m for m in self._members_of(path) if os.path.exists(m)]
+        if len(parts) == 1:
+            seasons = list_episodes(path, title)
+        else:
+            by_season, seen = {}, set()
+            for p in parts:
+                for sea in list_episodes(p, title):
+                    for e in sea["episodes"]:
+                        if e["path"] not in seen:
+                            seen.add(e["path"])
+                            by_season.setdefault(sea["season"], []).append(e)
+            for lst in by_season.values():
+                lst.sort(key=lambda x: (x["episode"] if x["episode"] is not None else 9999, collator_key(x["name"])))
+            seasons = [{"season": k, "episodes": v} for k, v in sorted(by_season.items(), key=lambda kv: (kv[0] == 0, kv[0]))]
         self._ep_cache[key] = (time.time(), seasons)
         return {"seasons": seasons}
+
+    def _members_of(self, path):
+        """The other places a show's episodes live (see scan_folder)."""
+        for items in self.store.cache["scans"].values():
+            for it in items or []:
+                if it["path"] == path:
+                    return list(it.get("members") or [])
+        return []
 
     def season(self, a):
         """Episode names and ratings for one season, from OMDb (cached)."""
@@ -3004,6 +3062,9 @@ def _check_delete(self, paths):
         if os.path.isdir(p) and any(o != n and o.startswith(n + os.sep) and o not in want for o in every):
             return None, f"Won't delete {p} - that folder also holds other movies or shows."
         out.append(p)
+        for m in self._members_of(p):                   # a show's loose episodes elsewhere in the folder
+            if os.path.exists(m) and any(_norm(m).startswith(r + os.sep) for r in roots) and m not in out:
+                out.append(m)
     return out, None
 
 
@@ -3054,6 +3115,192 @@ App.delete_info = _delete_info
 App.delete_paths = _delete_paths
 
 
+# ---------------------------------------------------------------- preview a folder before adding it
+def _preview_folder(self, a):
+    """Scan a folder without adding it: what would go in as movies / shows, and what would be left out."""
+    a = a or {}
+    path, err = self._resolve_path(a)
+    if err:
+        return {"error": err}
+    if not path:
+        return {"cancelled": True}
+    known = {f["path"]: f for f in self.folders()}
+    kind = a.get("kind") if a.get("kind") in ("auto", "tv", "mixed") else \
+        (known[path]["kind"] if path in known else default_kind(os.path.basename(path.rstrip("\\/"))))
+    skipped = []
+    try:
+        items = scan_folder(path, kind, skipped)
+    except OSError as e:
+        return {"error": f"Couldn't read {path}: {e}"}
+    switched = False
+    if kind == "auto" and not a.get("kind") and path not in known:
+        # movies and shows side by side, or games in there: treat it as a mixed downloads folder
+        types = {it["type"] for it in items}
+        if len(types) > 1 or any("game" in s_.get("reason", "") for s_ in skipped):
+            kind, skipped, switched = "mixed", [], True
+            items = scan_folder(path, kind, skipped)
+    out = [{"id": it["id"], "name": it["name"], "path": it["path"], "title": it["title"], "year": it.get("year"),
+            "type": it["type"], "eps": it.get("eps") or 0, "size": it.get("size") or 0,
+            "parts": 1 + len(it.get("members") or [])} for it in items]
+    return {"path": path, "kind": kind, "items": out, "skipped": skipped, "existing": path in known, "switched": switched,
+            "excluded": (self.store.config.get("excluded") or {}).get(path) or []}
+
+
+def _preview_match(self, a):
+    """Look titles up on IMDb for the preview (a few at a time). Results are cached, so adding is quicker."""
+    from concurrent.futures import ThreadPoolExecutor
+    todo = [x for x in (a or {}).get("items") or [] if isinstance(x, dict) and x.get("id") and x.get("title")][:16]
+
+    def one(x):
+        try:
+            d = self.store.match(x["title"], x.get("year"), "series" if x.get("type") == "series" else "movie")
+        except Exception:
+            d = None
+        if not d:
+            return x["id"], None
+        return x["id"], {k: d.get(k) for k in ("imdbID", "Title", "Year", "Type", "totalSeasons", "posterUrl", "imdb", "Genre")}
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        return {"matches": dict(ex.map(one, todo))}
+
+
+def _set_excluded(self, a):
+    """Change which titles of an already-added folder are left out (from the Review preview)."""
+    path = (a or {}).get("path")
+    if not path or path not in {f["path"] for f in self.folders()}:
+        return {"error": "That folder isn't in your library."}
+    self.store.config.setdefault("excluded", {})[path] = sorted(set(a.get("exclude") or []))
+    rv = self.store.config.setdefault("reviewed", [])
+    if path not in rv:
+        rv.append(path)
+    self.store.touch()
+    return {"ok": True}
+
+
+App.preview_folder = _preview_folder
+App.preview_match = _preview_match
+App.set_excluded = _set_excluded
+
+
+# ---------------------------------------------------------------- look & feel preferences
+def _ui_prefs(self, a=None):
+    """{"motion": bool} turns the animations on / off."""
+    a = a or {}
+    if "motion" in a:
+        self.store.config["motion"] = bool(a["motion"])
+        self.store.touch()
+    return {"motion": self.store.config.get("motion", True)}
+
+
+App.ui_prefs = _ui_prefs
+
+
+# ---------------------------------------------------------------- trailers (played inside the app)
+TRAILERS = {}                                          # imdbID -> (time, answer); IMDb's video links expire, so ~2 h
+
+
+def _pick_video(encodings):
+    """Best playable file from IMDb's list: MP4 first (plays everywhere), highest quality."""
+    best, best_rank = None, -1
+    for e in encodings or []:
+        url = e.get("url") or ""
+        if not url.startswith("http"):
+            continue
+        mime = str(e.get("mimeType") or e.get("videoMimeType") or "").lower()
+        label = ((e.get("displayName") or {}).get("value") if isinstance(e.get("displayName"), dict) else None) \
+            or e.get("definition") or e.get("videoDefinition") or ""
+        hls = "mpegurl" in mime or "m3u8" in mime or ".m3u8" in url.split("?")[0]
+        mp4 = "mp4" in mime or url.split("?")[0].lower().endswith(".mp4")
+        m = re.search(r"(\d{3,4})", str(label))
+        q = int(m.group(1)) if m else (240 if "SD" in str(label).upper() else 0)
+        rank = (2 if mp4 else 1 if hls else 0) * 10000 + q
+        if rank > best_rank:
+            best, best_rank = {"url": url, "hls": hls and not mp4,
+                               "quality": re.sub(r"(?i)^def_", "", str(label)) or None}, rank
+    return best
+
+
+def _legacy_encodings(vid):
+    """The endpoint IMDb's own video pages use (same as yt-dlp's IMDb support)."""
+    import base64
+    key = base64.b64encode(json.dumps({"type": "VIDEO_PLAYER", "subType": "FORCE_LEGACY", "id": vid}).encode()).decode()
+    raw = http_get("https://www.imdb.com/ve/data/VIDEO_PLAYBACK_DATA?key=" + urllib.parse.quote(key), BROWSER)
+    data = json.loads(raw) if raw else None
+    return (data[0] or {}).get("videoLegacyEncodings") or [] if isinstance(data, list) and data else []
+
+
+def _video_page_encodings(vid):
+    """Last resort: the playback list embedded in the video's own page."""
+    html = http_get(f"https://www.imdb.com/video/{vid}/", BROWSER) or ""
+    m = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', html, re.S)
+    if not m:
+        return []
+    try:
+        v = json.loads(m.group(1))["props"]["pageProps"]["videoPlaybackData"]["video"]
+    except Exception:
+        return []
+    return v.get("playbackURLs") or []
+
+
+def _find_trailer(iid):
+    vid = name = thumb = None
+    encodings = []
+    full = ("query T($id: ID!) { title(id: $id) { latestTrailer { id name { value } thumbnail { url } "
+            "playbackURLs { url mimeType displayName { value } } } } }")
+    light = "query T($id: ID!) { title(id: $id) { latestTrailer { id name { value } thumbnail { url } } } }"
+    reached = False
+    for q in (full, light):                             # if IMDb renamed a playback field, still get the trailer's id
+        try:
+            r = gql(q, {"id": iid})
+            reached = True
+        except Exception:
+            continue
+        t = (((r or {}).get("data") or {}).get("title") or {}).get("latestTrailer")
+        if t:
+            vid = t.get("id")
+            name = (t.get("name") or {}).get("value")
+            thumb = (t.get("thumbnail") or {}).get("url")
+            encodings = t.get("playbackURLs") or []
+            break
+        if r and r.get("data") and not r.get("errors"):
+            break                                        # IMDb answered: this title has no trailer
+    if not vid:
+        if not reached:
+            raise ConnectionError("no answer")
+        return None
+    pick = _pick_video(encodings)
+    for more in (_legacy_encodings, _video_page_encodings):
+        if pick and not pick["hls"]:
+            break
+        try:
+            alt = _pick_video(more(vid))
+        except Exception:
+            alt = None
+        if alt and (not pick or (pick["hls"] and not alt["hls"])):
+            pick = alt
+    if not pick:
+        return None
+    return dict(pick, id=vid, name=name, thumb=thumb)
+
+
+def _trailer(self, a):
+    iid = (a or {}).get("imdbID") or ""
+    if not re.match(r"^tt\d{5,}$", iid):
+        return {"error": "This title isn't matched to IMDb, so there's no trailer to find. Use Fix match first."}
+    hit = TRAILERS.get(iid)
+    if hit and time.time() - hit[0] < 7200 and not a.get("refresh"):
+        return hit[1]
+    try:
+        t = _find_trailer(iid)
+    except Exception as e:
+        return {"error": f"Couldn't reach IMDb: {e}"}
+    res = dict(ok=True, **t) if t else {"error": "IMDb doesn't have a trailer for this title."}
+    TRAILERS[iid] = (time.time(), res)
+    return res
+
+
+App.trailer = _trailer
+
+
 def make_handler(app):
     class H(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -3085,7 +3332,39 @@ def make_handler(app):
                         else "no-cache"            # a stand-in: ask again next time
                     return self._send(200, p.read_bytes(), mime, keep)
                 return self._send(404, b"", "text/plain")
+            if u.path == "/tproxy":
+                return self._video_proxy(urllib.parse.parse_qs(u.query).get("u", [""])[0])
             self._send(404, b"not found", "text/plain")
+
+        def _video_proxy(self, url):
+            host = (urllib.parse.urlparse(url).hostname or "").lower()
+            if not url.startswith("https://") or not (host.endswith(".media-imdb.com") or host.endswith(".imdb.com")
+                                                      or host.endswith(".cloudfront.net")):
+                return self._send(403, b"not allowed", "text/plain")
+            hdr = {"User-Agent": BROWSER["User-Agent"], "Referer": "https://www.imdb.com/"}
+            if self.headers.get("Range"):
+                hdr["Range"] = self.headers["Range"]
+            try:
+                r = urllib.request.urlopen(urllib.request.Request(url, headers=hdr), timeout=20)
+            except urllib.error.HTTPError as e:
+                r = e
+            except Exception:
+                return self._send(502, b"", "text/plain")
+            with r:
+                self.send_response(getattr(r, "status", None) or r.getcode())
+                for h in ("Content-Type", "Content-Length", "Content-Range", "Accept-Ranges"):
+                    if r.headers.get(h):
+                        self.send_header(h, r.headers[h])
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                try:
+                    while True:
+                        chunk = r.read(256 * 1024)
+                        if not chunk:
+                            break
+                        self.wfile.write(chunk)
+                except (BrokenPipeError, ConnectionResetError, OSError):
+                    pass                                 # the player jumped elsewhere / closed
 
         def do_POST(self):
             m = re.match(r"^/api/(\w+)$", self.path)
