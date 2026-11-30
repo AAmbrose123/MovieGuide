@@ -27,7 +27,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = "Movie Guide"
-VERSION = "1.0.18"                       # set automatically by the GitHub build from the release tag
+VERSION = "1.0.19"                       # set automatically by the GitHub build from the release tag
 GITHUB_REPO = "AAmbrose123/MovieGuide"  # where updates are published
 FROZEN = getattr(sys, "frozen", False)  # True when running as the built MovieGuide.exe
 HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
@@ -3759,6 +3759,10 @@ def _remote_stop():
         except OSError:
             pass
     if srv:
+        try:
+            srv.socket.close()                   # refuse new connections right away
+        except OSError:
+            pass
         threading.Thread(target=lambda: (srv.shutdown(), srv.server_close()), daemon=True).start()
 
 
@@ -4458,12 +4462,28 @@ def main():
                                        min_size=(960, 620), background_color="#0a0b10")
     App._title = title
     webview.start(_on_window_start, (title,))
-    app.store.dirty = True
-    app.store.flush()
+    _shutdown(app)
+
+
+def _shutdown(app):
+    """The window is closed: stop answering phones right away, save, and end the program now - without waiting
+    for queued poster downloads / score lookups (Python would otherwise finish every one of them first, and the
+    phone kept seeing Movie Guide as open for minutes)."""
+    App.window = None
+    try:
+        _remote_stop()
+    except Exception:
+        pass
     try:
         RUN_FILE.unlink()                        # Movie Guide is closed now (the phone launcher can offer to start it)
     except OSError:
         pass
+    try:
+        app.store.dirty = True
+        app.store.flush()
+    except Exception:
+        pass
+    os._exit(0)
 
 
 if __name__ == "__main__":
