@@ -374,8 +374,13 @@ function store(k, v) {
 let toastT = 0;
 function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2400); }
 
-async function post(name, body = {}) {
-  const r = await fetch("/remote/" + name, {method: "POST", headers: {"Content-Type": "application/json", "X-MG-Token": S.token}, body: JSON.stringify({device: DEVICE, ...body})});
+async function post(name, body = {}, timeoutMs = 0) {
+  // a time limit: when Movie Guide is closed, Windows Firewall silently ignores the phone instead of saying "nobody's
+  // here", so without one a request just hangs (for minutes) and the phone never noticed the PC was gone
+  const ctl = timeoutMs ? new AbortController() : null, tm = ctl && setTimeout(() => ctl.abort(), timeoutMs);
+  let r;
+  try { r = await fetch("/remote/" + name, {method: "POST", headers: {"Content-Type": "application/json", "X-MG-Token": S.token}, body: JSON.stringify({device: DEVICE, ...body}), signal: ctl ? ctl.signal : undefined}); }
+  finally { if (tm) clearTimeout(tm); }
   const j = await r.json().catch(() => ({}));
   if (r.status === 401 || j.unpaired) { if (S.token) { S.token = ""; store("mgtoken:" + S.name, ""); } showPair(); throw new Error("not paired"); }
   return j;
@@ -782,7 +787,7 @@ window.mgUpdate = (state, pct) => {
 let fails = 0, gone = false;
 async function ping() {
   if (pairing()) return false;                     // nothing to check until this phone is paired
-  try { const r = await post("ping"); fails = 0; setTv(r.tv); checkShell(r); return true; }
+  try { const r = await post("ping", {}, 3000); fails = 0; setTv(r.tv); checkShell(r); return true; }
   catch (e) {
     if (e.message === "not paired") return false;
     if (++fails >= 2) pcGone(); else setTimeout(ping, 1200);           // two misses in a row = it's really gone
@@ -793,13 +798,36 @@ async function pcGone() {
   if (gone) return; gone = true;
   const base = `http://${location.hostname}:47803`;
   try {
-    const h = await (await fetch(base + "/remote/hello", {cache: "no-store"})).json();
+    const ctl = new AbortController(); setTimeout(() => ctl.abort(), 3000);
+    const h = await (await fetch(base + "/remote/hello", {cache: "no-store", signal: ctl.signal})).json();
     if (h.launcher) { location.href = base + "/remote/ui"; return; }
   } catch (_) {}
   $("#gone").classList.remove("hidden");
 }
+// keep one request open to the PC: when Movie Guide closes, that connection breaks right away (firewalls don't hide
+// that), so the phone knows within a second instead of waiting for the next check
+let watching = false;
+async function watch() {
+  if (watching) return; watching = true;
+  while (!gone) {
+    if (pairing() || document.hidden) { await new Promise(r => setTimeout(r, 1500)); continue; }
+    const t0 = Date.now();
+    try {
+      const r = await post("watch", {}, 35000);
+      if (r && r.ok === false) { fails = Math.max(fails, 1); await ping(); }   // "I'm closing"
+    }
+    catch (e) {
+      if (e.message === "not paired") { await new Promise(r => setTimeout(r, 1500)); continue; }
+      if (e.name !== "AbortError" || Date.now() - t0 < 30000) {            // the line broke: is Movie Guide still there?
+        fails = Math.max(fails, 1); await ping();
+        if (!gone) await new Promise(r => setTimeout(r, 1000));
+      }
+    }
+  }
+  watching = false;
+}
 let started = false;
-function start() { segPill($("#tvtabs")); segPill($("#btabs")); ping(); if (started) return; started = true; setInterval(() => { if (!document.hidden && !gone) ping(); }, 4000); }
+function start() { segPill($("#tvtabs")); segPill($("#btabs")); ping(); watch(); if (started) return; started = true; setInterval(() => { if (!document.hidden && !gone) ping(); }, 4000); }
 (async () => {
   try { const h = await (await fetch("/remote/hello")).json(); S.name = h.name || ""; $("#pcname").firstChild.textContent = h.name || "Movie Guide"; } catch (_) {}
   S.token = store("mgtoken:" + S.name);

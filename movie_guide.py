@@ -27,7 +27,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = "Movie Guide"
-VERSION = "1.0.19"                       # set automatically by the GitHub build from the release tag
+VERSION = "1.0.20"                       # set automatically by the GitHub build from the release tag
 GITHUB_REPO = "AAmbrose123/MovieGuide"  # where updates are published
 FROZEN = getattr(sys, "frozen", False)  # True when running as the built MovieGuide.exe
 HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
@@ -3836,6 +3836,11 @@ def make_remote_handler(app):
 
         def _cmd(self, name, a):
             tv = RELAY.tv_on()
+            if name == "watch":
+                end = time.time() + 25
+                while time.time() < end and getattr(App, "_remote_srv", None) is not None:
+                    time.sleep(0.5)
+                return {"ok": getattr(App, "_remote_srv", None) is not None}
             if name == "ping":
                 return {"ok": True, "tv": tv, "name": socket.gethostname(), "version": VERSION,
                         "shellRev": REMOTE_SHELL_REV, "apk": APK_URL}
