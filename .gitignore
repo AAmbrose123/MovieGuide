@@ -11,3 +11,6 @@ riff_listing.txt
 List RiffTrax folder.bat
 *.old
 *.new
+# Android build output, and the remote app's signing key (kept on this PC only)
+android/build/
+remote-signing/

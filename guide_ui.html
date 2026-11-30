@@ -427,7 +427,7 @@ body.motion .tab{position:relative;z-index:1}
 body.motion .tab.on[data-t]{background:transparent}
 /* posters cascade in */
 body.motion .card.cin{animation:cardin .5s var(--ease-out) both;animation-delay:var(--d,0ms)}
-@keyframes cardin{from{opacity:0;transform:translateY(26px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes cardin{from{opacity:0;transform:translate(var(--dx,0px),26px) scale(.96)}to{opacity:1;transform:none}}
 /* hover: 3D tilt toward the mouse + a light reflection that follows it */
 body.motion #scroller .card .pw::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .35s;
     background:radial-gradient(circle at var(--gx,50%) var(--gy,30%),rgba(255,255,255,.16),rgba(255,255,255,.04) 28%,transparent 55%)}
@@ -438,8 +438,8 @@ body.motion #scroller .card:hover .pw{transform:perspective(900px) rotateX(var(-
 body.motion #scroller .card:hover .meta .t{color:var(--acc)}
 body.motion #scroller .card .meta .t{transition:color .25s}
 /* title page: zooms out of the poster you clicked; its contents slide in one after another */
-body.motion #detail.on .back{animation:fade .35s ease both}
-body.motion #detail.on .det{transform-origin:var(--ox,50%) var(--oy,50%);animation:detzoom .5s var(--ease-out) both}
+body.motion #detail.on .back{animation:fade .2s ease both}
+body.motion #detail.on .det{transform-origin:var(--ox,50%) var(--oy,50%);animation:detzoom .28s var(--ease-out) both}
 @keyframes detzoom{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
 /* (no separate slide-ins inside the title page: animating inside the zoom halved the frame rate at 4K) */
 @keyframes slideup{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
@@ -447,12 +447,11 @@ body.motion #detail.on .det{transform-origin:var(--ox,50%) var(--oy,50%);animati
 @keyframes bgin{from{opacity:0;transform:scale(1.15)}to{opacity:.45;transform:none}}
 /* ...and shrinks away when closed */
 .ov.closing{display:block;pointer-events:none}
-body.motion #detail.closing .det{animation:detout .26s ease-in both}
-body.motion #detail.closing .back,body.motion #modal.closing .back{animation:fadeout .26s ease both}
-@keyframes detout{to{opacity:0;transform:scale(.96) translateY(12px)}}
+body.motion #detail.closing .det{transform-origin:var(--ox,50%) var(--oy,50%);animation:detout .18s cubic-bezier(.55,0,.8,.2) both}
+body.motion #detail.closing .back,body.motion #modal.closing .back{animation:fadeout .18s ease both}
+@keyframes detout{to{opacity:0;transform:scale(.55)}}
 @keyframes fadeout{to{opacity:0}}
 /* episodes cascade in when you switch season */
-body.motion .eplist.epin>.ep{animation:epin .5s var(--ease-out) both;animation-delay:calc(var(--i,0) * 35ms)}
 @keyframes epin{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
 body.motion .sbtn{transition:background .25s,color .25s,transform .25s var(--spring)}
 body.motion .sbtn:hover{transform:translateY(-3px)}
@@ -486,6 +485,35 @@ body.motion .shelf .folder:nth-child(4){animation-delay:.18s}body.motion .shelf 
 body.motion #modal.fresh .pvcard{animation:cardin .5s var(--ease-out) both}
 body.motion .pvcard{transition:opacity .2s,transform .3s var(--spring)}
 body.motion .pvcard:hover{transform:translateY(-4px)}
+/* ---- motion pack, round three ---- */
+/* (no build-up inside title pages: everything appears at once) */
+/* the poster you came from bounces as the page lands back in it */
+body.motion #scroller .card.land .pw{animation:land .6s var(--spring)}
+@keyframes land{0%{transform:scale(.9)}100%{transform:none}}
+/* posters rise in as you scroll down to them */
+body.motion .card.sin{animation:sin .45s var(--ease-out) both;animation-delay:var(--d,0ms)}
+@keyframes sin{from{opacity:0;transform:translateY(38px) scale(.94)}to{opacity:1;transform:none}}
+/* hover: the poster art slides the other way inside its frame (parallax), and the card gives when clicked */
+body.motion #scroller .card .pw img{will-change:auto}
+body.motion #scroller .card:hover .pw img.ok{transform:translate(var(--mx,0px),var(--my,0px)) scale(1.08);transition:transform .2s ease-out,opacity .45s}
+body.motion #scroller .card:hover:active .pw{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(-4px) scale(.98);transition:transform .08s}
+/* click ripple on buttons */
+.ripc{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:0}
+.ripc i{position:absolute;left:var(--x);top:var(--y);width:var(--r);height:var(--r);border-radius:50%;background:currentColor;opacity:.28;transform:translate(-50%,-50%) scale(0);animation:rip .6s var(--ease-out) forwards}
+@keyframes rip{to{transform:translate(-50%,-50%) scale(1);opacity:0}}
+.riprel{position:relative}
+/* trailer button: a light sweeps across it */
+body.motion .trbtn{position:relative;overflow:hidden}
+body.motion .trbtn::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);transform:translateX(-110%)}
+body.motion .trbtn:hover::after{transform:translateX(110%);transition:transform .7s var(--ease-out)}
+/* episodes: the number nudges over and the play button pops when you point at one */
+body.motion .ep .num{transition:transform .3s var(--spring)}
+body.motion .ep .pl{transition:background .12s,color .12s,transform .3s var(--spring)}
+body.motion .ep:hover .num,body.kbnav.motion .ep.kbsel .num{transform:translateX(5px)}
+body.motion .ep:hover .pl,body.kbnav.motion .ep.kbsel .pl{transform:scale(1.18)}
+/* genre / filter chips spring when pointed at */
+body.motion .chip{transition:background .2s,color .2s,border-color .2s,transform .3s var(--spring)}
+body.motion .chip:hover{transform:translateY(-2px)}
 @media (prefers-reduced-motion:reduce){body.motion *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 /* trailer player: a little cinema */
 .trov{z-index:90}
@@ -2277,7 +2305,10 @@ function openSettings() {
     <p class="note">Auto keeps the same layout on any screen, from a laptop to a 4K TV. Shortcuts: <b>Ctrl +</b> bigger, <b>Ctrl −</b> smaller, <b>Ctrl 0</b> back to Auto.</p>
     <h4>Playing videos</h4>
     <div class="row"><label class="fsopt"><input type="checkbox" id="engvlc"> English-language titles: play in VLC with English audio and no subtitles</label></div>
-    <p class="note" id="engvlcnote">Uses each title's language from IMDb. Everything else opens in your normal player.</p>
+    <p class="note" id="engvlcnote">Uses each title's language from IMDb. Videos play in VLC whenever it's installed, so the phone remote can control them.</p>
+    <h4>Phone remote</h4>
+    <div class="row"><label class="fsopt"><input type="checkbox" id="remopt"> Let phones on my Wi-Fi control Movie Guide</label></div>
+    <div id="reminfo"></div>
     <h4>Animations</h4>
     <div class="row"><label class="fsopt"><input type="checkbox" id="motionopt"> Smooth animations everywhere</label></div>
     <p class="note">Turn off if things feel slow on an older PC. Windows' "reduce animations" setting also turns them off.</p>
@@ -2303,6 +2334,7 @@ function openSettings() {
   bindUpdates();
   bindFullscreen();
   bindPlayPrefs();
+  bindRemote();
   const mo = $("#motionopt"); if (mo) { mo.checked = document.body.classList.contains("motion"); mo.onchange = () => setMotion(mo.checked); }
   $("#fp").oninput = () => { const v = $("#fp").value; if (/\b(downloads?|incoming|torrents?|completed?|unsorted)\b/i.test(v)) $("#fk").value = "mixed"; else if (/\b(tv|shows?|series)\b/i.test(v)) $("#fk").value = "tv"; };
   const add = async browse => {
@@ -2694,7 +2726,7 @@ const UIScale = (() => {
   closeDetail = function () {
     const was = det.classList.contains("on");
     _cd.apply(this, arguments);
-    if (was && on()) { det.classList.add("closing"); clearTimeout(detT); detT = setTimeout(() => det.classList.remove("closing"), 270); }
+    if (was && on()) { det.classList.add("closing"); clearTimeout(detT); detT = setTimeout(() => det.classList.remove("closing"), 190); }
   };
 
   /* episodes cascade in when you switch season */
@@ -2705,7 +2737,7 @@ const UIScale = (() => {
     if (on() && key && key !== renderEpisodes.last) {
       const list = document.querySelector("#detail .eplist");
       if (list) { list.querySelectorAll(".ep").forEach((row, i) => row.style.setProperty("--i", Math.min(i, 20)));
-        list.classList.add("epin"); setTimeout(() => list.classList.remove("epin"), 1500); }
+        list.classList.add("epin"); setTimeout(() => list.classList.remove("epin"), 800); }
     }
     renderEpisodes.last = key;
     return r;
@@ -2773,7 +2805,7 @@ const UIScale = (() => {
     document.querySelectorAll("#detail .bs .v").forEach(el => {
       const t = el.firstChild; if (!t || t.nodeType !== 3) return;
       const m = /^(\d+(?:\.\d+)?)(.*)$/.exec(t.textContent); if (!m) return;
-      const end = parseFloat(m[1]), dec = (m[1].split(".")[1] || "").length, rest = m[2], t0 = performance.now(), dur = 1100;
+      const end = parseFloat(m[1]), dec = (m[1].split(".")[1] || "").length, rest = m[2], t0 = performance.now(), dur = 550;
       const step = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 4);
         t.textContent = (end * e).toFixed(dec) + rest; if (k < 1 && t.isConnected) requestAnimationFrame(step); };
       requestAnimationFrame(step);
@@ -2789,7 +2821,7 @@ const UIScale = (() => {
     const card = S.lib.grid?.querySelector(`.card[data-id="${CSS.escape(id)}"]`);
     const pw = card?.querySelector(".pw");
     const visible = pw && (() => { const r = pw.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; })();
-    if (!(VT && on() && visible && !det.classList.contains("on"))) { const r = _od.apply(this, arguments); setTimeout(countUp, 250); return r; }
+    if (!(VT && on() && visible && !det.classList.contains("on"))) { const r = _od.apply(this, arguments); return r; }
     pw.style.viewTransitionName = "hero";
     const vt = document.startViewTransition(() => {
       pw.style.viewTransitionName = "";
@@ -2811,6 +2843,229 @@ const UIScale = (() => {
       card.style.viewTransitionName = "hero";
     });
     vt.finished.finally(() => { card.style.viewTransitionName = ""; det.classList.remove("vt"); });
+  };
+})();
+</script>
+<script>
+/* ================= motion pack, round three ================= */
+(() => {
+  const B = document.body, on = () => B.classList.contains("motion"), det = $("#detail");
+  const BUILD = ".backb,.kick>*,.genres>span,.bs,.mrrow,.plot,.acts>.btn,.actor,.facts>*,.awards,.sbtn,.ephead";
+
+  let bT = 0, bT2 = 0;
+
+  /* closing: aim the shrink at the poster (if it's on screen), then bounce that poster */
+  const _cd = closeDetail;
+  closeDetail = function () {
+    const id = S.detailId, was = det.classList.contains("on");
+    clearTimeout(bT); clearTimeout(bT2); det.classList.remove("hold", "built");
+    const card = id && S.lib.grid?.querySelector(`.card[data-id="${CSS.escape(id)}"]`);
+    const r = card?.querySelector(".pw")?.getBoundingClientRect();
+    const vis = r && r.bottom > 0 && r.top < innerHeight;
+    if (was) { det.style.setProperty("--ox", vis ? (r.left + r.width / 2) + "px" : "50%"); det.style.setProperty("--oy", vis ? (r.top + r.height / 2) + "px" : "50%"); }
+    const out = _cd.apply(this, arguments);
+    if (was && vis && on()) setTimeout(() => { card.classList.remove("land"); void card.offsetWidth; card.classList.add("land"); setTimeout(() => card.classList.remove("land"), 700); }, 140);
+    return out;
+  };
+
+  /* switching tabs: posters slide in from the side you're moving toward */
+  const order = ["movie", "series", "playlists"];
+  const _st = setTab;
+  setTab = function (t) {
+    const from = order.indexOf(S.tab), to = order.indexOf(t);
+    const g = S.lib.grid;
+    if (g && from !== to) { g.style.setProperty("--dx", (to > from ? 60 : -60) + "px"); clearTimeout(setTab.t); setTab.t = setTimeout(() => g.style.removeProperty("--dx"), 1500); }
+    return _st.apply(this, arguments);
+  };
+
+  /* posters rise in as you scroll to them (only while actually scrolling - not on redraws) */
+  const sc = $("#scroller");
+  let lastScroll = 0, batch = 0, batchT = 0;
+  sc && sc.addEventListener("scroll", () => { lastScroll = performance.now(); }, {passive: true});
+  const io = sc && new IntersectionObserver(es => {
+    if (!on() || performance.now() - lastScroll > 200) return;
+    for (const e of es) {
+      if (!e.isIntersecting || e.target.classList.contains("cin")) continue;
+      const c = e.target;
+      c.style.setProperty("--d", Math.min(batch++, 12) * 30 + "ms");
+      c.classList.remove("sin"); void c.offsetWidth; c.classList.add("sin");
+      c.addEventListener("animationend", () => c.classList.remove("sin"), {once: true});
+    }
+    clearTimeout(batchT); batchT = setTimeout(() => batch = 0, 120);
+  }, {root: sc, rootMargin: "0px 0px -2% 0px"});
+  const watch = () => S.lib.grid?.querySelectorAll(".card:not([data-io])").forEach(c => { c.dataset.io = 1; io.observe(c); });
+  if (io) { new MutationObserver(watch).observe(sc, {childList: true, subtree: true}); setTimeout(watch, 500); }
+
+  /* hover parallax: the art drifts opposite to the tilt */
+  let pRaf = 0, pEv = null;
+  document.addEventListener("mousemove", e => {
+    if (!on()) return; pEv = e; if (pRaf) return;
+    pRaf = requestAnimationFrame(() => {
+      pRaf = 0; const pw = pEv.target.closest?.("#scroller .card .pw"); if (!pw) return;
+      const r = pw.getBoundingClientRect(), px = (pEv.clientX - r.left) / r.width - .5, py = (pEv.clientY - r.top) / r.height - .5;
+      pw.style.setProperty("--mx", (-px * 10).toFixed(1) + "px"); pw.style.setProperty("--my", (-py * 10).toFixed(1) + "px");
+    });
+  });
+
+  /* click ripple */
+  document.addEventListener("pointerdown", e => {
+    if (!on() || e.button !== 0) return;
+    const b = e.target.closest?.(".btn,.sbtn,.tab,.pvtab,.backb,.chip,.navb"); if (!b || b.disabled) return;
+    if (getComputedStyle(b).position === "static") b.classList.add("riprel");
+    const r = b.getBoundingClientRect(), c = document.createElement("span"); c.className = "ripc";
+    const i = document.createElement("i");
+    i.style.setProperty("--x", e.clientX - r.left + "px"); i.style.setProperty("--y", e.clientY - r.top + "px");
+    i.style.setProperty("--r", Math.hypot(r.width, r.height) * 2 + "px");
+    c.appendChild(i); b.appendChild(c); setTimeout(() => c.remove(), 650);
+  }, true);
+})();
+</script>
+<style>
+/* ---- phone remote: pairing code on the TV + Settings ---- */
+#pairov{position:fixed;inset:0;z-index:300;display:none;place-items:center;background:rgba(5,6,10,.9)}
+#pairov.on{display:grid}
+#pairov .pbox{text-align:center;padding:44px 60px;border-radius:26px;background:var(--surf2);border:1px solid var(--line2);box-shadow:0 30px 90px rgba(0,0,0,.6)}
+#pairov small{display:block;font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin-bottom:10px}
+#pairov h2{margin:0 0 6px;font:800 26px var(--display,var(--font))}
+#pairov p{margin:0 0 26px;color:var(--mute);font-size:15px}
+#pairov .digits{display:flex;gap:14px;justify-content:center}
+#pairov .digits b{width:84px;height:104px;display:grid;place-items:center;border-radius:18px;background:var(--bg);border:2px solid var(--accline);
+    font:800 60px var(--display,var(--font));color:var(--text);font-variant-numeric:tabular-nums}
+#pairov .exp{margin-top:22px;color:var(--dim);font-size:13px}
+body.motion #pairov.on .pbox{animation:modalin2 .4s var(--spring) both}
+body.motion #pairov.on .digits b{animation:pop .45s var(--spring) both}
+body.motion #pairov.on .digits b:nth-child(2){animation-delay:.05s}body.motion #pairov.on .digits b:nth-child(3){animation-delay:.1s}body.motion #pairov.on .digits b:nth-child(4){animation-delay:.15s}
+@keyframes modalin2{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:translateY(16px) scale(.82)}to{opacity:1;transform:none}}
+.remget{display:flex;gap:20px;align-items:center;margin:6px 0 4px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.remget .qr{flex:none;width:132px;height:132px;border-radius:10px;background:#fff;display:grid;place-items:center;overflow:hidden}
+.remget .qr svg{width:100%;height:100%;display:block}
+.remget ol{flex:1;min-width:0;margin:0;padding-left:18px;color:var(--mute);font-size:13.5px;line-height:1.6;overflow-wrap:anywhere}
+.remget ol b{color:var(--text)}
+.remdev{display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;margin-top:8px;font-size:13.5px}
+.remdev span{flex:1;color:var(--mute)}.remdev b{color:var(--text)}
+</style>
+<div id="pairov"><div class="pbox"><small>Phone remote</small><h2 id="pairdev">A phone wants to connect</h2><p>Type this code on your phone</p><div class="digits" id="pairdig"></div><div class="exp" id="pairexp"></div></div></div>
+<script>
+/* ================= phone remote: commands from the Movie Guide Remote app ================= */
+(() => {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const trOn = () => $("#trailer").classList.contains("on");
+  const press = k => {
+    const t = document.activeElement && document.activeElement !== document.body ? document.activeElement : document;
+    t.dispatchEvent(new KeyboardEvent("keydown", {key: k, bubbles: true, cancelable: true}));
+  };
+  const closeAll = () => {
+    if (trOn()) closeTrailer();
+    if ($("#ctx")) hideCtx();
+    if ($("#modal").classList.contains("on")) closeModal();
+    if (S.detailId) closeDetail();
+  };
+  function onKey(k) {
+    if (k === "back") return goBack();
+    if (trOn()) { if (k === "ok") { const v = $("#trailer video"); if (v) v.paused ? v.play() : v.pause(); } return; }
+    if (k.startsWith("tab:")) { closeAll(); return setTab(k.slice(4)); }
+    if (k.startsWith("search:")) {
+      closeAll(); if (S.tab === "playlists") setTab("movie");
+      const q = $("#q"); q.value = k.slice(7); q.dispatchEvent(new Event("input", {bubbles: true})); return;
+    }
+    if (k === "home") { closeAll(); $("#scroller").scrollTo({top: 0}); return; }
+    const arrows = {up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight"};
+    if (arrows[k]) { if (document.activeElement === $("#q")) $("#q").blur(); return press(arrows[k]); }
+    if (k === "ok") {
+      if ($("#modal").classList.contains("on")) return;
+      if (S.detailId) {
+        const r = document.querySelector("#detail .ep.kbsel"); if (r) return r.click();
+        if (!S.ep) return playItem();
+        return press("ArrowDown");                           // show page: first OK picks an episode
+      }
+      const c = document.activeElement?.closest?.(".card"); if (c) return openDetail(c.dataset.id);
+      return press("ArrowRight");                            // nothing picked yet: pick the first poster
+    }
+  }
+  function exportLib() {
+    const items = [];
+    for (const v of S.lib.views.values()) {
+      if (hiddenMixed(v) || (v.mixedOnly && (v.status === "missing" || v.status === "error"))) continue;
+      const d = v.data || {};
+      items.push({id: v.id, type: v.type === "series" ? "series" : "movie", title: d.Title || v.title, year: d.Year || v.year || "",
+        poster: posterURL(d), imdbID: d.imdbID || null, imdb: d.imdb ?? null, rt: d.rt ?? null, mc: d.mc ?? null,
+        genre: d.Genre && d.Genre !== "N/A" ? d.Genre : "", plot: d.Plot && d.Plot !== "N/A" ? d.Plot : "", rated: d.Rated && d.Rated !== "N/A" ? d.Rated : "",
+        runtime: d.Runtime && d.Runtime !== "N/A" ? d.Runtime : "", actors: d.Actors && d.Actors !== "N/A" ? d.Actors : "",
+        seasons: d.totalSeasons || null, added: v.added || 0, path: v.path,
+        copies: (v.copies || [v]).map(c => ({path: c.path, play: c.play, label: [...quality(c), fmtSize(c.size)].filter(Boolean).join(" · ")}))});
+    }
+    return {items, raters: S.raters, ratings: S.ratings, tab: S.tab};
+  }
+  /* pairing code */
+  let pairT = 0;
+  function showPair(code, device) {
+    $("#pairdev").textContent = (device ? device + " wants" : "A phone wants") + " to connect";
+    $("#pairdig").innerHTML = String(code).split("").map(c => `<b>${esc(c)}</b>`).join("");
+    const end = Date.now() + 180000, ov = $("#pairov");
+    ov.classList.remove("on"); void ov.offsetWidth; ov.classList.add("on");
+    clearInterval(pairT);
+    const tick = () => { const s = Math.max(0, Math.round((end - Date.now()) / 1000)); $("#pairexp").textContent = `Code works for ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}  ·  Esc to hide`; if (!s) hidePair(); };
+    tick(); pairT = setInterval(tick, 1000);
+  }
+  function hidePair() { clearInterval(pairT); $("#pairov").classList.remove("on"); }
+  addEventListener("keydown", e => { if (e.key === "Escape" && $("#pairov").classList.contains("on")) { e.stopImmediatePropagation(); hidePair(); } }, true);
+  $("#pairov").onclick = hidePair;
+
+  function handle(e) {
+    if (e.type === "key") return onKey(e.k);
+    if (e.type === "open" || e.type === "trailer") {
+      if (!S.lib.views.get(e.id)) return;
+      if (trOn()) closeTrailer(); if ($("#modal").classList.contains("on")) closeModal();
+      if (S.detailId !== e.id) { const v = S.lib.views.get(e.id); if (v.type === "series" && S.tab !== "series") setTab("series"); else if (v.type !== "series" && S.tab !== "movie") setTab("movie"); openDetail(e.id); }
+      if (e.type === "trailer") setTimeout(() => openTrailer(), 350);
+      return;
+    }
+    if (e.type === "export") return api("remote_reply", {rid: e.rid, data: exportLib()});
+    if (e.type === "pair") return showPair(e.code, e.device);
+    if (e.type === "pairdone") { hidePair(); if (e.ok) toast(`📱 ${e.device || "Phone"} is connected as a remote`); return; }
+    if (e.type === "lastw") { S.lastW = e.lastWatched || {}; if (S.detailId && S.ep) renderEpisodes(); return; }
+    if (e.type === "ratings") {
+      setRatings(e.data || {});
+      const v = S.lib.views.get(e.key); if (!v) return;
+      const c = S.lib.cards.get(e.key); if (c) fillCard(c, v);
+      if (S.detailId === e.key) { const w = $("#detBox .myrate"); if (w) { w.outerHTML = myRateHTML(v); bindMyRate($("#detBox"), v); } }
+      S.lib.order = ""; applyView();
+      if (e.who) toast(+e.rating ? `★ ${e.who} rated ${v.data?.Title || v.title} ${rLabel(+e.rating)} (phone)` : `${e.who}'s rating cleared`);
+    }
+  }
+  (async () => {
+    let since = -1;
+    for (;;) {
+      try {
+        const r = await api("remote_events", {since});
+        for (const e of r.events || []) { try { handle(e); } catch (err) { console.error(err); } }
+        since = r.seq;
+      } catch (_) { await sleep(3000); }
+    }
+  })();
+
+  /* Settings: switch it on, get the app, see / forget paired phones */
+  let qrLib = null;
+  const loadQR = () => qrLib || (qrLib = new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"; s.onload = () => ok(window.qrcode); s.onerror = no; document.head.appendChild(s); }));
+  window.bindRemote = async () => {
+    const box = $("#remopt"), host = $("#reminfo"); if (!box || !host) return;
+    const draw = info => {
+      box.checked = !!info.on;
+      if (!info.on) { host.innerHTML = `<p class="note">Turn this on, then install <b>Movie Guide Remote</b> on your Android phone to use it as a remote: arrows, OK and Back, browse your posters, play anything, control VLC and rate titles.</p>`; return; }
+      const devs = info.devices || [];
+      host.innerHTML = `${info.error ? `<div class="msg err">${esc(info.error)}</div>` : ""}
+        <div class="remget"><div class="qr" id="remqr"></div><ol>
+          <li>On your phone, scan the code or open <b>${esc(info.apk.replace("https://", ""))}</b></li>
+          <li>Install it (allow installs from your browser when Android asks)</li>
+          <li>Open it: it finds this PC on your Wi-Fi by itself, and a code to type in pops up on this screen</li></ol></div>
+        <p class="note">This PC: <b>${esc((info.ips || []).join(", ") || "?")}</b>, port ${info.port}. If the phone can't find it, Windows may have blocked it: allow Movie Guide on <b>private networks</b> when Windows asks.</p>
+        ${devs.length ? devs.map(d => `<div class="remdev"><b>📱 ${esc(d.device || "Phone")}</b><span>paired ${d.t ? new Date(d.t * 1000).toLocaleDateString() : ""}</span><button class="btn sec" data-forget="${esc(d.id)}">Remove</button></div>`).join("") : ""}`;
+      host.querySelectorAll("[data-forget]").forEach(b => b.onclick = async () => draw(await api("remote_set", {forget: b.dataset.forget})));
+      loadQR().then(qr => { const q = qr(0, "M"); q.addData(info.apk); q.make(); const el = $("#remqr"); if (el) el.innerHTML = q.createSvgTag({cellSize: 4, margin: 2, scalable: true}); }).catch(() => {});
+    };
+    box.onchange = async () => draw(await api("remote_set", {on: box.checked}));
+    try { draw(await api("remote_info")); } catch (_) {}
   };
 })();
 </script>

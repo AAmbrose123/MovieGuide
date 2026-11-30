@@ -27,7 +27,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = "Movie Guide"
-VERSION = "1.0.15"                       # set automatically by the GitHub build from the release tag
+VERSION = "1.0.16"                       # set automatically by the GitHub build from the release tag
 GITHUB_REPO = "AAmbrose123/MovieGuide"  # where updates are published
 FROZEN = getattr(sys, "frozen", False)  # True when running as the built MovieGuide.exe
 HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
@@ -3301,6 +3301,448 @@ def _trailer(self, a):
 App.trailer = _trailer
 
 
+# ---------------------------------------------------------------- phone remote (Movie Guide Remote app for Android)
+# The phone talks to a second, separate little web server that listens on your home Wi-Fi and only answers
+# /remote/... requests (the main one stays on this PC only). A phone has to be paired first with a code shown
+# on the TV; after that it sends its token with every request. Phones find the PC with a UDP "who's there?".
+import secrets
+import socket
+import base64
+
+REMOTE_PORT, REMOTE_UDP, VLC_HTTP_PORT = 47800, 47801, 47802
+REMOTE_UI_FILE = BUNDLE / "remote_ui.html"
+APK_URL = f"https://github.com/{GITHUB_REPO}/releases/latest/download/MovieGuideRemote.apk"
+VLC_PW = secrets.token_hex(8)              # password for VLC's own remote-control page (this run only)
+
+
+class Relay:
+    """Hands phone commands to the TV screen (which long-polls /api/remote_events) and gets its answers back."""
+    def __init__(self):
+        self.cv = threading.Condition()
+        self.q, self.seq, self.replies = [], 0, {}
+        self.waiting, self.last_poll = 0, 0.0
+
+    def push(self, ev):
+        with self.cv:
+            self.seq += 1
+            self.q.append((self.seq, ev))
+            del self.q[:-100]
+            self.cv.notify_all()
+
+    def wait(self, since, timeout=20):
+        with self.cv:
+            self.last_poll = time.time()
+            if since is None or since < 0 or since > self.seq:       # a fresh screen: start from now
+                return {"seq": self.seq, "events": []}
+            self.waiting += 1
+            try:
+                self.cv.wait_for(lambda: self.seq > since, timeout)
+            finally:
+                self.waiting -= 1
+                self.last_poll = time.time()
+            return {"seq": self.seq, "events": [e for s, e in self.q if s > since]}
+
+    def tv_on(self):
+        return self.waiting > 0 or time.time() - self.last_poll < 25
+
+    def ask(self, ev, timeout=8):
+        rid = secrets.token_hex(6)
+        self.push(dict(ev, rid=rid))
+        with self.cv:
+            self.cv.wait_for(lambda: rid in self.replies, timeout)
+            return self.replies.pop(rid, None)
+
+    def reply(self, rid, data):
+        with self.cv:
+            self.replies[rid] = data
+            self.cv.notify_all()
+
+
+RELAY = Relay()
+
+
+def _local_ips():
+    ips = []
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("10.255.255.255", 1))                    # no packet is sent - just picks the Wi-Fi/LAN address
+        ips.append(s.getsockname()[0])
+        s.close()
+    except OSError:
+        pass
+    try:
+        for ip in socket.gethostbyname_ex(socket.gethostname())[2]:
+            if ip not in ips and not ip.startswith("127.") and not ip.startswith("169.254."):
+                ips.append(ip)
+    except OSError:
+        pass
+    return ips
+
+
+# ---- VLC: started with its built-in web remote switched on (this PC only, random password), so the phone can drive it
+def _vlc_req(params, timeout=2.5):
+    url = f"http://127.0.0.1:{VLC_HTTP_PORT}/requests/status.json"
+    if params:
+        url += "?" + urllib.parse.urlencode(params, doseq=True)
+    req = urllib.request.Request(url, headers={"Authorization": "Basic " + base64.b64encode(f":{VLC_PW}".encode()).decode()})
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))     # never through a proxy
+    with opener.open(req, timeout=timeout) as r:
+        return json.loads(r.read().decode("utf-8", "replace") or "{}")
+
+
+def _vlc_args():
+    return ["--extraintf=http", "--http-host=127.0.0.1", f"--http-port={VLC_HTTP_PORT}", f"--http-password={VLC_PW}"]
+
+
+def _vlc_status(st):
+    """The bits of VLC's status the phone shows."""
+    if not st:
+        return {"vlc": False}
+    info = (st.get("information") or {}).get("category") or {}
+    meta = info.get("meta") or {}
+    audio, subs = [], []
+    for name, s in info.items():
+        m = re.match(r"^Stream (\d+)$", name)
+        if not m or not isinstance(s, dict):
+            continue
+        typ = (s.get("Type") or s.get("Typ") or "").lower()
+        lab = s.get("Language") or s.get("Description") or ""
+        lab = (lab + (" · " + s["Description"] if s.get("Description") and s.get("Language") else "")).strip() or f"Track {m.group(1)}"
+        if typ in ("audio",):
+            audio.append({"id": int(m.group(1)), "label": lab})
+        elif typ in ("subtitle", "subtitles"):
+            subs.append({"id": int(m.group(1)), "label": lab})
+    return {"vlc": True, "state": st.get("state"), "time": st.get("time") or 0, "length": st.get("length") or 0,
+            "position": st.get("position") or 0, "volume": st.get("volume") or 0, "fullscreen": bool(st.get("fullscreen")),
+            "title": meta.get("title") or meta.get("filename") or "", "file": meta.get("filename") or "",
+            "audio": sorted(audio, key=lambda x: x["id"]), "subs": sorted(subs, key=lambda x: x["id"]),
+            "audioId": st.get("audiotrack") if isinstance(st.get("audiotrack"), int) else None,
+            "subId": st.get("subtitletrack") if isinstance(st.get("subtitletrack"), int) else None}
+
+
+def _vlc_play(vlc, target, english):
+    """Play in VLC with remote control on. If our VLC is already open, hand it the file instead of opening another."""
+    opts = [":audio-language=en,eng", ":no-sub-autodetect-file", ":sub-track-id=-1"] if english else []
+    try:
+        _vlc_req({"command": "in_play", "input": target, **({"option": opts} if opts else {})})
+        return True
+    except Exception:
+        pass
+    args = [vlc, *_vlc_args(), "--no-one-instance"]
+    if english:
+        args += ["--audio-language=en,eng", "--no-spu"]
+    subprocess.Popen(args + [target], close_fds=True, creationflags=getattr(subprocess, "DETACHED_PROCESS", 0))
+    return True
+
+
+def _play(self, a):
+    target = a.get("play") or a.get("path")
+    if target and Path(target).suffix.lower() in VIDEO_EXT:
+        vlc = _find_vlc()
+        if vlc:
+            english = False
+            try:
+                english = self.store.config.get("englishVLC", True) and self._lang_of(target).lower() == "english"
+            except Exception:
+                pass
+            try:
+                _vlc_play(vlc, target, english)
+                return {"ok": True, "english": english}
+            except Exception:
+                pass                                   # anything odd: just open it the normal way
+    return self._open(target)
+
+
+App.play = _play
+
+
+def _vlc(self, a):
+    """Phone playback buttons -> VLC. cmd: status | pause | play | stop | seek (val "+10"/"-10"/"42%") |
+    volume (val "+20"/"-20"/0-320 for %) | fullscreen | audio (val id) | subs (val id, -1 = off) | next | prev"""
+    a = a or {}
+    cmd, val = a.get("cmd") or "status", a.get("val")
+    p = {}
+    if cmd == "pause":
+        p = {"command": "pl_pause"}
+    elif cmd == "play":
+        p = {"command": "pl_play"}
+    elif cmd == "stop":
+        p = {"command": "pl_stop"}
+    elif cmd == "next":
+        p = {"command": "pl_next"}
+    elif cmd == "prev":
+        p = {"command": "pl_previous"}
+    elif cmd == "seek" and val is not None:
+        p = {"command": "seek", "val": str(val)}
+    elif cmd == "volume" and val is not None:
+        v = str(val)
+        if not v.startswith(("+", "-")):
+            v = str(max(0, min(512, round(float(v) * 2.56))))       # percent -> VLC's 0-512
+        p = {"command": "volume", "val": v}
+    elif cmd == "fullscreen":
+        p = {"command": "fullscreen"}
+    elif cmd == "audio" and val is not None:
+        p = {"command": "audio_track", "val": str(int(val))}
+    elif cmd == "subs" and val is not None:
+        p = {"command": "subtitle_track", "val": str(int(val))}
+    try:
+        st = _vlc_req(p)
+        if p:
+            time.sleep(0.15)
+            st = _vlc_req({})
+        return _vlc_status(st)
+    except Exception:
+        return {"vlc": False}
+
+
+App.vlc = _vlc
+
+
+# ---- pairing
+def _tokens(self):
+    return self.store.config.setdefault("remoteTokens", {})
+
+
+def _remote_pair_start(self, device):
+    code = f"{secrets.randbelow(10000):04d}"
+    self._pair = {"code": code, "exp": time.time() + 180, "tries": 0, "device": device}
+    RELAY.push({"type": "pair", "code": code, "device": device})
+    return {"ok": True, "tv": RELAY.tv_on()}
+
+
+def _remote_pair(self, code, device):
+    p = getattr(self, "_pair", None)
+    if not p or time.time() > p["exp"]:
+        return {"error": "That code has expired - ask for a new one."}
+    if str(code).strip() != p["code"]:
+        p["tries"] += 1
+        if p["tries"] >= 5:
+            self._pair = None
+            RELAY.push({"type": "pairdone", "ok": False})
+            return {"error": "Too many wrong codes - ask for a new one."}
+        return {"error": "Wrong code - check the TV and try again."}
+    tok = secrets.token_urlsafe(24)
+    with self.store.lock:
+        _tokens(self)[tok] = {"device": (device or "Phone")[:60], "t": int(time.time())}
+        self.store.touch()
+    self._pair = None
+    RELAY.push({"type": "pairdone", "ok": True, "device": device})
+    return {"token": tok}
+
+
+def _remote_info(self, a=None):
+    """For Settings: is the phone remote on, where can phones reach it, which phones are paired."""
+    srv = getattr(App, "_remote_srv", None)
+    devs = [{"id": hashlib.sha1(t.encode()).hexdigest()[:10], "device": v.get("device"), "t": v.get("t")}
+            for t, v in (self.store.config.get("remoteTokens") or {}).items()]
+    return {"on": bool(self.store.config.get("remote")), "running": bool(srv), "port": srv.server_address[1] if srv else REMOTE_PORT,
+            "ips": _local_ips(), "devices": devs, "apk": APK_URL, "error": getattr(App, "_remote_err", None)}
+
+
+def _remote_set(self, a):
+    a = a or {}
+    if "on" in a:
+        self.store.config["remote"] = bool(a["on"])
+        self.store.touch()
+        _remote_start(self) if a["on"] else _remote_stop()
+    if a.get("forget"):
+        with self.store.lock:
+            toks = _tokens(self)
+            for t in [t for t in toks if hashlib.sha1(t.encode()).hexdigest()[:10] == a["forget"]]:
+                toks.pop(t, None)
+            self.store.touch()
+    return _remote_info(self)
+
+
+def _remote_events(self, a):
+    return RELAY.wait((a or {}).get("since"), 20)
+
+
+def _remote_reply(self, a):
+    RELAY.reply(a.get("rid"), a.get("data"))
+    return {"ok": True}
+
+
+App.remote_info = _remote_info
+App.remote_set = _remote_set
+App.remote_events = _remote_events
+App.remote_reply = _remote_reply
+
+
+def _udp_loop(sock):
+    while True:
+        try:
+            data, addr = sock.recvfrom(512)
+        except OSError:
+            return                                         # closed (remote switched off)
+        if data.startswith(b"MOVIEGUIDE?"):
+            srv = getattr(App, "_remote_srv", None)
+            if srv:
+                msg = json.dumps({"app": "MovieGuide", "name": socket.gethostname(), "port": srv.server_address[1], "version": VERSION})
+                try:
+                    sock.sendto(b"MOVIEGUIDE " + msg.encode(), addr)
+                except OSError:
+                    pass
+
+
+def _remote_start(app):
+    if getattr(App, "_remote_srv", None):
+        return
+    App._remote_err = None
+    srv = None
+    for port in range(REMOTE_PORT, REMOTE_PORT + 10):
+        try:
+            srv = ThreadingHTTPServer(("0.0.0.0", port), make_remote_handler(app))
+            break
+        except OSError:
+            continue
+    if not srv:
+        App._remote_err = "Couldn't open a network port for the phone remote."
+        return
+    srv.daemon_threads = True
+    App._remote_srv = srv
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        u = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        u.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        u.bind(("", REMOTE_UDP))
+        App._remote_udp = u
+        threading.Thread(target=_udp_loop, args=(u,), daemon=True).start()
+    except OSError:
+        App._remote_udp = None                             # phones can still find it by scanning the network
+
+
+def _remote_stop():
+    srv, u = getattr(App, "_remote_srv", None), getattr(App, "_remote_udp", None)
+    App._remote_srv = App._remote_udp = None
+    if u:
+        try:
+            u.close()
+        except OSError:
+            pass
+    if srv:
+        threading.Thread(target=lambda: (srv.shutdown(), srv.server_close()), daemon=True).start()
+
+
+def make_remote_handler(app):
+    class R(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def log_message(self, *a):
+            pass
+
+        def _send(self, code, body, ctype, cache="no-store"):
+            if isinstance(body, (dict, list)):
+                body, ctype = json.dumps(body).encode("utf-8"), "application/json"
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", cache)
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _authed(self, q=None):
+            tok = self.headers.get("X-MG-Token") or ((q or {}).get("t") or [""])[0]
+            return bool(tok) and tok in (app.store.config.get("remoteTokens") or {})
+
+        def do_GET(self):
+            u = urllib.parse.urlparse(self.path)
+            q = urllib.parse.parse_qs(u.query)
+            if u.path == "/remote/hello":
+                return self._send(200, {"app": "MovieGuide", "name": socket.gethostname(), "version": VERSION,
+                                        "port": self.server.server_address[1]}, "")
+            if u.path in ("/", "/remote", "/remote/", "/remote/ui"):
+                try:
+                    return self._send(200, REMOTE_UI_FILE.read_bytes(), "text/html; charset=utf-8")
+                except OSError:
+                    return self._send(500, b"remote_ui.html is missing", "text/plain")
+            m = re.match(r"^/remote/poster/(tt\d+|[\w-]+?)(?:_(M|H))?\.jpg$", u.path)
+            if m:
+                if not self._authed(q):
+                    return self._send(403, b"", "text/plain")
+                p = app.lib.ensure_poster(m.group(1), m.group(2) or "", quick=True)
+                if p:
+                    mime = {".png": "image/png", ".webp": "image/webp"}.get(p.suffix.lower(), "image/jpeg")
+                    return self._send(200, p.read_bytes(), mime, "private, max-age=86400")
+                return self._send(404, b"", "text/plain")
+            self._send(404, b"not found", "text/plain")
+
+        def do_POST(self):
+            u = urllib.parse.urlparse(self.path)
+            n = int(self.headers.get("Content-Length") or 0)
+            if n > 65536:
+                return self._send(413, {"error": "too big"}, "")
+            try:
+                a = json.loads(self.rfile.read(n) or b"{}")
+                if not isinstance(a, dict):
+                    a = {}
+            except ValueError:
+                a = {}
+            name = u.path.rsplit("/", 1)[-1]
+            dev = str(a.get("device") or "Phone")[:60]
+            if name == "pair_start":
+                return self._send(200, _remote_pair_start(app, dev), "")
+            if name == "pair":
+                return self._send(200, _remote_pair(app, a.get("code"), dev), "")
+            if not self._authed():
+                return self._send(401, {"error": "not paired", "unpaired": True}, "")
+            try:
+                out = self._cmd(name, a)
+            except Exception as e:
+                out = {"error": f"{type(e).__name__}: {e}"}
+            self._send(200, out, "")
+
+        def _cmd(self, name, a):
+            tv = RELAY.tv_on()
+            if name == "ping":
+                return {"ok": True, "tv": tv, "name": socket.gethostname(), "version": VERSION}
+            if name == "key":
+                RELAY.push({"type": "key", "k": str(a.get("k") or "")[:200]})
+                return {"ok": True, "tv": tv}
+            if name in ("open", "trailer"):
+                RELAY.push({"type": name, "id": a.get("id")})
+                return {"ok": True, "tv": tv}
+            if name == "library":
+                if not tv:
+                    return {"error": "Movie Guide isn't open on the PC.", "tv": False}
+                r = RELAY.ask({"type": "export"})
+                return r if r else {"error": "The TV didn't answer - is Movie Guide open?"}
+            if name == "episodes":
+                out = app.episodes({"path": a["path"], "title": a.get("title") or ""})
+                out["lastWatched"] = (app.store.config.get("lastWatched") or {}).get(a["path"])
+                return out
+            if name == "season":
+                return app.season({"imdbID": a["imdbID"], "season": a["season"]})
+            if name == "play":
+                target = a.get("play") or a.get("path")
+                if not target or not _known_path(app, target):
+                    return {"ok": False, "error": "That file isn't in your library."}
+                r = app.play({"play": target, "path": a.get("path") or target})
+                if a.get("show") and r.get("ok") is not False:
+                    app.set_last({"show": a["show"], "path": target})
+                    RELAY.push({"type": "lastw", "lastWatched": app.store.config.get("lastWatched", {})})
+                return r
+            if name == "rate":
+                out = app.rate({k: a.get(k) for k in ("key", "who", "rating", "imdbID", "title")})
+                RELAY.push({"type": "ratings", "data": out, "key": a.get("key"), "who": a.get("who"), "rating": a.get("rating")})
+                return out
+            if name == "ratings":
+                return app.ratings()
+            if name == "vlc":
+                return app.vlc(a)
+            return {"error": "unknown command"}
+
+    return R
+
+
+def _known_path(app, target):
+    """Only play files that live inside one of your library folders."""
+    t = os.path.normcase(os.path.abspath(target))
+    roots = [os.path.normcase(os.path.abspath(p)) for lib in app.libs() for p in lib.get("paths", [])]
+    return any(t == r or t.startswith(r.rstrip("\\/") + os.sep) for r in roots)
+
+
+
 def make_handler(app):
     class H(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -3439,6 +3881,8 @@ def main():
     server.daemon_threads = True
     url = f"http://127.0.0.1:{server.server_address[1]}/"
     threading.Thread(target=server.serve_forever, daemon=True).start()
+    if app.store.config.get("remote") or os.environ.get("MOVIEGUIDE_REMOTE"):
+        _remote_start(app)
 
     if os.environ.get("MOVIEGUIDE_HEADLESS"):
         print(url, flush=True)

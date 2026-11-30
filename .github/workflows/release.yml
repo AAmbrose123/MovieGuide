@@ -1,4 +1,4 @@
-name: Build & Release EXE
+name: Build & Release EXE + Android remote
 
 on:
   push:
@@ -35,7 +35,7 @@ jobs:
           Select-String -Path movie_guide.py -Pattern '^VERSION ='
 
       - name: Build MovieGuide.exe
-        run: pyinstaller --noconfirm --onefile --windowed --name MovieGuide --icon MovieGuide.ico --add-data "guide_ui.html;." --add-data "MovieGuide.ico;." --collect-all webview movie_guide.py
+        run: pyinstaller --noconfirm --onefile --windowed --name MovieGuide --icon MovieGuide.ico --add-data "guide_ui.html;." --add-data "remote_ui.html;." --add-data "MovieGuide.ico;." --collect-all webview movie_guide.py
 
       - name: Publish release
         if: github.ref_type == 'tag'
@@ -49,3 +49,36 @@ jobs:
         with:
           name: MovieGuide
           path: dist/MovieGuide.exe
+
+  # Movie Guide Remote for Android - built after the EXE so it lands on the same release
+  android:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Build MovieGuideRemote.apk
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KS_PASS: ${{ secrets.ANDROID_KS_PASS }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          [ "$GITHUB_REF_TYPE" = "tag" ] || tag="v0.0.0"
+          bash android/build.sh "${tag#v}"
+
+      - name: Add the APK to the release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          files: android/build/MovieGuideRemote.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MovieGuideRemote
+          path: android/build/MovieGuideRemote.apk

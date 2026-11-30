@@ -1,0 +1,359 @@
+package com.aambrose123.movieremote;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.net.wifi.WifiManager;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.view.KeyEvent;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.DatagramPacket;
+import java.net.DatagramSocket;
+import java.net.HttpURLConnection;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.InterfaceAddress;
+import java.net.NetworkInterface;
+import java.net.SocketTimeoutException;
+import java.net.URL;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * Movie Guide Remote: finds Movie Guide on the home Wi-Fi, then shows the remote page the PC serves.
+ * The connect screen lives in assets/connect.html; everything after that comes from the PC, so the
+ * remote gets new features whenever the PC app updates.
+ */
+public class MainActivity extends Activity {
+    static final String HOME = "file:///android_asset/connect.html";
+    static final int HTTP_PORT = 47800, UDP_PORT = 47801;
+
+    WebView web;
+    SharedPreferences prefs;
+    volatile boolean volumeKeys = false;
+    volatile boolean discovering = false;
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        prefs = getSharedPreferences("mg", MODE_PRIVATE);
+        web = new WebView(this);
+        web.setBackgroundColor(0xff0a0b10);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setUserAgentString(s.getUserAgentString() + " MovieGuideRemote/" + version());
+        web.addJavascriptInterface(new Bridge(), "MG");
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
+                if (Build.VERSION.SDK_INT >= 21 && req.isForMainFrame() && !HOME.equals(stripQuery(req.getUrl().toString())))
+                    v.loadUrl(HOME + "?lost=1");
+            }
+
+            @SuppressWarnings("deprecation")
+            @Override
+            public void onReceivedError(WebView v, int code, String desc, String url) {
+                if (url != null && url.startsWith("http")) v.loadUrl(HOME + "?lost=1");
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, String url) {
+                return false;                                   // everything stays inside the app
+            }
+        });
+        setContentView(web);
+        if (state != null && web.restoreState(state) != null) return;
+        web.loadUrl(HOME);
+    }
+
+    static String stripQuery(String u) {
+        int i = u.indexOf('?');
+        return i < 0 ? u : u.substring(0, i);
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        web.saveState(out);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        web.onResume();
+    }
+
+    @Override
+    protected void onPause() {
+        web.onPause();
+        super.onPause();
+    }
+
+    @SuppressWarnings("deprecation")
+    @Override
+    public void onBackPressed() {
+        web.evaluateJavascript("(window.mgBack && window.mgBack()) ? 1 : 0", new ValueCallback<String>() {
+            @Override
+            public void onReceiveValue(String v) {
+                if (!"1".equals(v)) finish();
+            }
+        });
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent e) {
+        int k = e.getKeyCode();
+        if (volumeKeys && (k == KeyEvent.KEYCODE_VOLUME_UP || k == KeyEvent.KEYCODE_VOLUME_DOWN)) {
+            if (e.getAction() == KeyEvent.ACTION_DOWN)
+                web.evaluateJavascript("window.mgVol && window.mgVol(" + (k == KeyEvent.KEYCODE_VOLUME_UP ? 1 : -1) + ")", null);
+            return true;                                        // the phone's own volume stays put
+        }
+        return super.dispatchKeyEvent(e);
+    }
+
+    String version() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "?";
+        }
+    }
+
+    void js(final String code) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                web.evaluateJavascript(code, null);
+            }
+        });
+    }
+
+    /** GET /remote/hello on a PC; its JSON if it's Movie Guide, else null. */
+    static String hello(String host, int port, int timeoutMs) {
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL("http://" + host + ":" + port + "/remote/hello").openConnection();
+            c.setConnectTimeout(timeoutMs);
+            c.setReadTimeout(timeoutMs + 700);
+            c.setUseCaches(false);
+            if (c.getResponseCode() != 200) return null;
+            InputStream in = c.getInputStream();
+            ByteArrayOutputStream bo = new ByteArrayOutputStream();
+            byte[] buf = new byte[2048];
+            int n;
+            while ((n = in.read(buf)) > 0 && bo.size() < 8192) bo.write(buf, 0, n);
+            JSONObject o = new JSONObject(bo.toString("UTF-8"));
+            if (!"MovieGuide".equals(o.optString("app"))) return null;
+            o.put("ip", host);
+            if (!o.has("port")) o.put("port", port);
+            return o.toString();
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (c != null) c.disconnect();
+        }
+    }
+
+    /** This phone's IPv4 addresses on Wi-Fi / Ethernet, with their broadcast addresses. */
+    static List<InterfaceAddress> lanAddrs() {
+        List<InterfaceAddress> out = new ArrayList<>();
+        try {
+            for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                if (!ni.isUp() || ni.isLoopback()) continue;
+                for (InterfaceAddress ia : ni.getInterfaceAddresses()) {
+                    InetAddress a = ia.getAddress();
+                    if (a instanceof Inet4Address && a.isSiteLocalAddress()) out.add(ia);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return out;
+    }
+
+    void discover() {
+        final Set<String> seen = Collections.synchronizedSet(new HashSet<String>());
+        WifiManager.MulticastLock lock = null;
+        try {
+            WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+            if (wm != null) {
+                lock = wm.createMulticastLock("movieremote");
+                lock.acquire();
+            }
+        } catch (Exception ignored) {
+        }
+        // 1) shout "who's there?" on the network - Movie Guide answers straight away
+        DatagramSocket sock = null;
+        try {
+            sock = new DatagramSocket();
+            sock.setBroadcast(true);
+            sock.setSoTimeout(250);
+            byte[] msg = "MOVIEGUIDE?".getBytes("UTF-8");
+            List<InetAddress> targets = new ArrayList<>();
+            for (InterfaceAddress ia : lanAddrs()) if (ia.getBroadcast() != null) targets.add(ia.getBroadcast());
+            targets.add(InetAddress.getByName("255.255.255.255"));
+            long end = System.currentTimeMillis() + 2200, next = 0;
+            int sends = 0;
+            byte[] buf = new byte[1024];
+            while (System.currentTimeMillis() < end) {
+                if (sends < 3 && System.currentTimeMillis() >= next) {
+                    for (InetAddress t : targets) {
+                        try {
+                            sock.send(new DatagramPacket(msg, msg.length, t, UDP_PORT));
+                        } catch (Exception ignored) {
+                        }
+                    }
+                    sends++;
+                    next = System.currentTimeMillis() + 700;
+                }
+                try {
+                    DatagramPacket pk = new DatagramPacket(buf, buf.length);
+                    sock.receive(pk);
+                    String s = new String(pk.getData(), 0, pk.getLength(), "UTF-8");
+                    if (!s.startsWith("MOVIEGUIDE ")) continue;
+                    JSONObject o = new JSONObject(s.substring(11));
+                    String ip = pk.getAddress().getHostAddress();
+                    o.put("ip", ip);
+                    if (seen.add(ip)) js("window.onFound && onFound(" + o.toString() + ")");
+                } catch (SocketTimeoutException ignored) {
+                } catch (Exception ignored) {
+                }
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (sock != null) sock.close();
+            if (lock != null) try {
+                lock.release();
+            } catch (Exception ignored) {
+            }
+        }
+        // 2) nobody answered (some routers block that): knock on every address on this network instead
+        if (seen.isEmpty()) {
+            ExecutorService ex = Executors.newFixedThreadPool(48);
+            Set<String> prefixes = new HashSet<>();
+            for (InterfaceAddress ia : lanAddrs()) {
+                if (ia.getNetworkPrefixLength() < 16) continue;
+                byte[] b = ia.getAddress().getAddress();
+                prefixes.add((b[0] & 255) + "." + (b[1] & 255) + "." + (b[2] & 255) + ".");
+            }
+            for (String pre : prefixes) {
+                for (int i = 1; i < 255; i++) {
+                    final String ip = pre + i;
+                    ex.submit(new Runnable() {
+                        @Override
+                        public void run() {
+                            String j = hello(ip, HTTP_PORT, 700);
+                            if (j != null && seen.add(ip)) js("window.onFound && onFound(" + j + ")");
+                        }
+                    });
+                }
+            }
+            ex.shutdown();
+            try {
+                ex.awaitTermination(30, TimeUnit.SECONDS);
+            } catch (InterruptedException ignored) {
+            }
+        }
+        discovering = false;
+        js("window.onDiscoverDone && onDiscoverDone()");
+    }
+
+    /** What the web pages can call as window.MG.* */
+    class Bridge {
+        @JavascriptInterface
+        public String get(String k) {
+            return prefs.getString(k, "");
+        }
+
+        @JavascriptInterface
+        public void set(String k, String v) {
+            prefs.edit().putString(k, v).apply();
+        }
+
+        @JavascriptInterface
+        public String version() {
+            return MainActivity.this.version();
+        }
+
+        @JavascriptInterface
+        public void volumeKeys(boolean on) {
+            volumeKeys = on;
+        }
+
+        @JavascriptInterface
+        public void vibrate(int ms) {
+            try {
+                Vibrator v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+                if (v == null) return;
+                if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createOneShot(Math.max(1, Math.min(ms, 200)), VibrationEffect.DEFAULT_AMPLITUDE));
+                else v.vibrate(Math.max(1, Math.min(ms, 200)));
+            } catch (Exception ignored) {
+            }
+        }
+
+        @JavascriptInterface
+        public void open(final String url) {
+            if (url == null || !url.startsWith("http://")) return;
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    web.loadUrl(url);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void home() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    web.loadUrl(HOME + "?pick=1");
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void discover() {
+            if (discovering) return;
+            discovering = true;
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    MainActivity.this.discover();
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void probe(final String host, final int port) {
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    String j = hello(host, port, 2500);
+                    js("window.onProbe && onProbe(" + (j == null ? "null" : j) + ", " + JSONObject.quote(host) + ")");
+                }
+            }).start();
+        }
+    }
+}
