@@ -420,6 +420,42 @@ public class MainActivity extends Activity {
             });
         }
 
+        // watching on the phone: hide the status + navigation bars (swipe from an edge brings them back for a moment),
+        // use the whole screen including the camera cut-out, and keep the screen on
+        @JavascriptInterface
+        public void immersive(final boolean on) {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    android.view.Window w = getWindow();
+                    if (on) {
+                        w.getDecorView().setSystemUiVisibility(android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                                | android.view.View.SYSTEM_UI_FLAG_FULLSCREEN | android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                                | android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE | android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                                | android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
+                        w.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    } else {
+                        w.getDecorView().setSystemUiVisibility(0);
+                        w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    }
+                    if (Build.VERSION.SDK_INT >= 28) {
+                        android.view.WindowManager.LayoutParams lp = w.getAttributes();
+                        lp.layoutInDisplayCutoutMode = on ? 1 : 0;      // SHORT_EDGES while watching, default otherwise
+                        w.setAttributes(lp);
+                    }
+                }
+            });
+        }
+
+        // "auto" | "landscape" | "portrait"
+        @JavascriptInterface
+        public void orientation(final String mode) {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    setRequestedOrientation("landscape".equals(mode) ? 6 : "portrait".equals(mode) ? 7 : -1);
+                }
+            });
+        }
+
         // watch on this phone: hand the stream from the PC to a video player app (VLC, the phone's own player...)
         @JavascriptInterface
         public boolean playVideo(final String url, final String title, final String mime) {

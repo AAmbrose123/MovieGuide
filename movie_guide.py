@@ -27,7 +27,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = "Movie Guide"
-VERSION = "1.0.22"                       # set automatically by the GitHub build from the release tag
+VERSION = "1.0.23"                       # set automatically by the GitHub build from the release tag
 GITHUB_REPO = "AAmbrose123/MovieGuide"  # where updates are published
 FROZEN = getattr(sys, "frozen", False)  # True when running as the built MovieGuide.exe
 HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
@@ -2101,6 +2101,7 @@ class App:
         libs = [dict(l, count=sum(len(scans.get(p) or []) for p in l["paths"])) for l in self.libs()]
         return {"libraries": libs, "current": c["current"], "hasKey": bool(c["apiKey"]),
                 "keyHint": (c["apiKey"][:2] + "•••••") if c["apiKey"] else "",
+                "testCopy": not FROZEN,
                 "native": App.window is not None, "titles": c.get("titles", {}),
                 "lastWatched": c.get("lastWatched", {}), **self._covers()}
 
@@ -2927,8 +2928,7 @@ App.set_title = _set_title
 
 # ---------------------------------------------------------------- full screen
 def _is_fs():
-    form = getattr(App.window, "native", None) if App.window is not None else None
-    return bool(getattr(form, "is_fullscreen", False))
+    return bool(getattr(App, "_fs", False))
 
 
 def _fullscreen(self, a=None):
@@ -2939,7 +2939,7 @@ def _fullscreen(self, a=None):
         self.store.touch()
     if a.get("toggle") and App.window is not None:
         try:
-            App.window.toggle_fullscreen()
+            _fs_set(not _is_fs())
             time.sleep(0.15)
         except Exception as e:
             return {"error": f"{type(e).__name__}: {e}"}
@@ -2947,6 +2947,139 @@ def _fullscreen(self, a=None):
 
 
 App.fullscreen = _fullscreen
+
+
+# ---------------------------------------------------------------- full screen that leaves the taskbar showing
+# Full screen = no title bar or frame, filling the screen *except the taskbar*, so the taskbar stays visible and
+# usable. (With an auto-hiding taskbar it's 1 px short of the bottom, which lets the taskbar still pop up.)
+def _form():
+    return getattr(App.window, "native", None) if App.window is not None else None
+
+
+def _hwnd():
+    f = _form()
+    try:
+        return int(f.Handle.ToInt64()) if f is not None else 0
+    except Exception:
+        return 0
+
+
+def _on_ui(fn):
+    """Run fn on the window's own (WinForms) thread."""
+    f = _form()
+    if f is None:
+        return
+    from System import Action
+    f.Invoke(Action(fn))
+
+
+_U32 = None
+
+
+def _u32():
+    global _U32
+    if _U32 is None:
+        import ctypes
+        _U32 = ctypes.WinDLL("user32")             # our own copy: argument types set here don't touch pywebview's calls
+    return _U32
+
+
+def _wrect(hwnd):
+    import ctypes
+    from ctypes import wintypes
+    r = wintypes.RECT()
+    _u32().GetWindowRect(wintypes.HWND(hwnd), ctypes.byref(r))
+    return [r.left, r.top, r.right - r.left, r.bottom - r.top]
+
+
+def _cursor():
+    import ctypes
+    from ctypes import wintypes
+    pt = wintypes.POINT()
+    _u32().GetCursorPos(ctypes.byref(pt))
+    return pt.x, pt.y
+
+
+def _workarea(hwnd, whole=False):
+    import ctypes
+    from ctypes import wintypes
+
+    class MONITORINFO(ctypes.Structure):
+        _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT), ("rcWork", wintypes.RECT), ("dwFlags", wintypes.DWORD)]
+    u = _u32()
+    mon = u.MonitorFromWindow(wintypes.HWND(hwnd), 2)
+    mi = MONITORINFO()
+    mi.cbSize = ctypes.sizeof(MONITORINFO)
+    u.GetMonitorInfoW(wintypes.HANDLE(mon), ctypes.byref(mi))
+    r = mi.rcMonitor if whole else mi.rcWork
+    return [r.left, r.top, r.right - r.left, r.bottom - r.top]
+
+
+def _setpos(hwnd, x, y, w, h):
+    from ctypes import wintypes
+    _u32().SetWindowPos(wintypes.HWND(hwnd), None, int(x), int(y), int(w), int(h), 0x0014)   # no z-order change, no activate
+
+
+def _dwm(hwnd, attr, val):
+    try:
+        import ctypes
+        v = ctypes.c_int(val)
+        ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, attr, ctypes.byref(v), 4)
+    except Exception:
+        pass
+
+
+def _fs_rect(hwnd):
+    wa, full = _workarea(hwnd), _workarea(hwnd, whole=True)
+    if wa == full:                                       # taskbar set to auto-hide: leave it a pixel to pop up on
+        wa[3] -= 1
+    return wa
+
+
+def _fs_set(on):
+    """Go into / out of full screen (taskbar kept)."""
+    if App.window is None or os.name != "nt" or bool(on) == _is_fs():
+        return
+    import System.Windows.Forms as WinForms
+    f, hwnd = _form(), _hwnd()
+    if on:
+        App._fs_prev = (f.WindowState == WinForms.FormWindowState.Maximized, _wrect(hwnd))
+
+        def go():
+            f.WindowState = WinForms.FormWindowState.Normal
+            f.FormBorderStyle = getattr(WinForms.FormBorderStyle, "None")
+        _on_ui(go)
+        _dwm(hwnd, 33, 1)                                # square corners
+        _dwm(hwnd, 34, -2)                               # no border line (DWMWA_COLOR_NONE)
+        App._fs = True
+        _setpos(hwnd, *_fs_rect(hwnd))
+    else:
+        was_max, rect = getattr(App, "_fs_prev", (True, None))
+
+        def go():
+            f.FormBorderStyle = WinForms.FormBorderStyle.Sizable
+        _on_ui(go)
+        _dwm(hwnd, 33, 0)
+        _dwm(hwnd, 34, -1)                               # default border colour
+        App._fs = False
+        if rect:
+            _setpos(hwnd, *rect)
+        if was_max:
+            _on_ui(lambda: setattr(f, "WindowState", WinForms.FormWindowState.Maximized))
+
+
+def _fs_watch():
+    """Keep full screen fitted to the screen if the taskbar or the display changes (moved, resized, other monitor)."""
+    while App.window is not None:
+        time.sleep(2)
+        try:
+            if _is_fs():
+                hwnd = _hwnd()
+                want = _fs_rect(hwnd)
+                if _wrect(hwnd) != want:
+                    _setpos(hwnd, *want)
+        except Exception:
+            pass
 
 
 # ---------------------------------------------------------------- last watched episode per show
@@ -4230,6 +4363,28 @@ def _write_running(local_port):
         pass
 
 
+def _close_other_copy():
+    """--replace (used by "Movie Guide.bat"): close a Movie Guide that's already open, so the copy being tested is
+    the one you see (and the one the phone talks to)."""
+    try:
+        port = int(json.loads(RUN_FILE.read_text(encoding="utf-8"))["port"])
+        socket.create_connection(("127.0.0.1", port), timeout=0.6).close()
+    except Exception:
+        return
+    try:
+        req = urllib.request.Request(f"http://127.0.0.1:{port}/api/quit", data=b"{}", headers={"Content-Type": "application/json"})
+        urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=3).read()
+    except Exception:
+        pass
+    for _ in range(50):                                   # wait until it's gone (and has let go of the phone port)
+        try:
+            socket.create_connection(("127.0.0.1", port), timeout=0.3).close()
+            time.sleep(0.1)
+        except OSError:
+            break
+    time.sleep(0.6)
+
+
 def _main_status():
     try:
         d = json.loads(RUN_FILE.read_text(encoding="utf-8"))
@@ -4705,6 +4860,14 @@ def _front_vlc(pids, seconds=8):
 
 def _on_window_start(title):
     _win_icon_apply(title)
+    if App.store_ref.config.get("fullscreen", True) and os.name == "nt":
+        try:
+            App.window.events.shown.wait(8)
+            time.sleep(0.15)
+            _fs_set(True)
+        except Exception:
+            pass
+    threading.Thread(target=_fs_watch, daemon=True).start()
     if "--from-phone" in sys.argv:
         time.sleep(0.8)                                         # let it finish going full screen first
         _force_front(title)
@@ -4713,6 +4876,8 @@ def _on_window_start(title):
 def main():
     if "--launcher" in sys.argv:                 # the background phone launcher: no window
         return run_launcher()
+    if "--replace" in sys.argv:
+        _close_other_copy()
     app = App()
     App.store_ref = app.store
     UPDATER.start()
@@ -4751,9 +4916,9 @@ def main():
         return
 
     _win_icon_setup()
-    title = f"{APP_NAME} {VERSION}"
-    fs = bool(app.store.config.get("fullscreen", True))
-    App.window = webview.create_window(title, url, width=1440, height=920, maximized=not fs, fullscreen=fs,
+    title = f"{APP_NAME} {VERSION}" + ("" if FROZEN else " (test copy)")
+    # full screen is switched on once the window is up (see _on_window_start): it keeps the taskbar showing
+    App.window = webview.create_window(title, url, width=1440, height=920, maximized=True,
                                        min_size=(960, 620), background_color="#0a0b10")
     App._title = title
     webview.start(_on_window_start, (title,))

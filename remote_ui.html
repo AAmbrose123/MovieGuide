@@ -204,15 +204,89 @@ body.plmode #bsort{display:none}
 .where .wseg button{display:flex;align-items:center;gap:6px;padding:8px 13px;border-radius:9px;font-weight:800;font-size:13px;color:var(--mute)}
 .where .wseg button svg{width:16px;height:16px}
 .where .wseg button.on{background:var(--acc);color:#111}
-#vplay{position:fixed;inset:0;z-index:95;background:#000;display:flex;flex-direction:column}
+#vplay{position:fixed;inset:0;z-index:95;background:#000;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;color:#fff}
 #vplay.hidden{display:none}
-#vplay .vtop{display:flex;align-items:center;gap:10px;padding:10px 12px;color:#fff}
-#vplay .vtop button{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.1);display:grid;place-items:center}
-#vplay .vtop button svg{width:22px;height:22px}
-#vplay .vtop b{font-size:15px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#vplay video{flex:1;min-height:0;width:100%;background:#000}
-#vplay .vnote{padding:14px 16px calc(14px + var(--safe-b));color:#ddd;font-size:13.5px;line-height:1.5;background:#15171d}
-#vplay .vnote a{color:var(--acc);font-weight:800;text-decoration:underline}
+#vplay video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;transition:filter .1s}
+#vplay.fill video{object-fit:cover}
+#vplay.stretch video{object-fit:fill}
+.vtap{position:absolute;inset:0}
+.vflash{position:absolute;top:0;bottom:0;width:38%;display:grid;place-items:center;opacity:0;pointer-events:none;transition:opacity .35s}
+.vflash span{padding:12px 18px;border-radius:999px;background:rgba(0,0,0,.45);font-weight:900;font-size:16px}
+.vflash.l{left:0;background:radial-gradient(ellipse at 0% 50%,rgba(255,255,255,.18),transparent 70%)}
+.vflash.r{right:0;background:radial-gradient(ellipse at 100% 50%,rgba(255,255,255,.18),transparent 70%)}
+.vflash.on{opacity:1;transition:none}
+.vspin{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;border:4px solid rgba(255,255,255,.18);border-top-color:#fff;animation:vsp .8s linear infinite;opacity:0;pointer-events:none;transition:opacity .2s}
+#vplay.buf .vspin{opacity:1}
+#vplay.buf .vbig{opacity:0}
+@keyframes vsp{to{transform:rotate(360deg)}}
+.vhud{position:absolute;left:50%;top:18%;transform:translateX(-50%);padding:12px 20px;border-radius:999px;background:rgba(0,0,0,.6);font-weight:850;font-size:17px;font-variant-numeric:tabular-nums;pointer-events:none;white-space:nowrap}
+.vhud.hidden{display:none}
+.vui{position:absolute;inset:0;pointer-events:none;transition:opacity .28s}
+.vui>*{pointer-events:auto}
+#vplay.idle .vui{opacity:0}
+#vplay.idle .vui>*{pointer-events:none}
+#vplay.idle{cursor:none}
+.vtop{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:12px;
+  padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 40px calc(14px + env(safe-area-inset-left));background:linear-gradient(180deg,rgba(0,0,0,.78),rgba(0,0,0,0))}
+.vbtn{flex:none;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;color:#fff}
+.vbtn svg{width:22px;height:22px}
+.vtt{flex:1;min-width:0}
+.vtt b{display:block;font-size:17px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.vtt small{display:block;font-size:12.5px;color:rgba(255,255,255,.7);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vmid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:clamp(26px,9vw,80px);pointer-events:none}
+.vmid button{pointer-events:auto}
+.vbig{width:clamp(76px,18vw,104px);height:clamp(76px,18vw,104px);border-radius:50%;background:rgba(0,0,0,.42);border:2px solid rgba(255,255,255,.85);display:grid;place-items:center;color:#fff;transition:transform .15s,opacity .2s}
+.vbig svg{width:44%;height:44%}
+.vbig:active{transform:scale(.9)}
+.vskip{position:relative;width:clamp(58px,13vw,76px);height:clamp(58px,13vw,76px);border-radius:50%;background:rgba(0,0,0,.35);display:grid;place-items:center;color:#fff;transition:transform .15s}
+.vskip svg{width:55%;height:55%}
+.vskip i{position:absolute;font-style:normal;font-size:12px;font-weight:900;top:53%;left:50%;transform:translate(-50%,-50%)}
+.vskip:active{transform:scale(.88)}
+.vbot{position:absolute;left:0;right:0;bottom:0;padding:44px calc(16px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+  background:linear-gradient(0deg,rgba(0,0,0,.85),rgba(0,0,0,0))}
+.vresume{display:flex;align-items:center;gap:10px;width:max-content;max-width:100%;margin:0 0 12px;padding:8px 8px 8px 16px;border-radius:999px;background:rgba(20,22,28,.9);font-size:13.5px;font-weight:700}
+.vresume.hidden{display:none}
+.vresume button{padding:8px 14px;border-radius:999px;background:var(--acc);color:#111;font-weight:850;font-size:13px}
+.vtime{display:flex;align-items:center;gap:12px;font-size:13.5px;font-weight:750;font-variant-numeric:tabular-nums}
+.vtime>span{min-width:46px;text-align:center}
+.vbar{position:relative;flex:1;height:34px;display:flex;align-items:center}
+.vbar i{position:absolute;left:0;top:50%;height:5px;margin-top:-2.5px;border-radius:3px;background:rgba(255,255,255,.28);width:0;pointer-events:none}
+.vbar input{position:relative;width:100%;height:34px;background:none}
+#vseek::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:linear-gradient(90deg,var(--acc) var(--p,0%),rgba(255,255,255,.18) var(--p,0%))}
+#vseek::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;margin-top:-7.5px;box-shadow:0 2px 10px rgba(0,0,0,.6)}
+.vrow{display:flex;gap:8px;margin-top:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.vrow::-webkit-scrollbar{display:none}
+.vchip{flex:none;display:flex;align-items:center;gap:7px;height:40px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.13);font-weight:800;font-size:13px;color:#fff}
+.vchip svg{width:18px;height:18px}
+.vchip.on{background:var(--acc);color:#111}
+.vchip.hidden{display:none}
+.verr,.vmenu{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.72);padding:20px}
+.verr.hidden,.vmenu.hidden{display:none}
+.vcard{width:min(420px,100%);text-align:center;padding:26px 22px 18px;border-radius:24px;background:#16181f;border:1px solid rgba(255,255,255,.1)}
+.vcard svg{width:46px;height:46px;color:var(--acc)}
+.vcard b{display:block;font-size:18px;margin:10px 0 6px}
+.vcard p{margin:0 0 18px;color:#b9bcc8;font-size:14px;line-height:1.5}
+.vgo,.valt{display:block;width:100%;padding:14px;border-radius:14px;font-weight:850;font-size:14.5px;margin-top:8px}
+.vgo{background:var(--acc);color:#111}
+.valt{background:rgba(255,255,255,.08);color:#fff}
+.vmenu{place-items:end center;padding:0}
+.vsheet{width:min(560px,100%);padding:18px 18px calc(16px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;background:#16181f;border:1px solid rgba(255,255,255,.08)}
+.vsheet h4{margin:0 0 10px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#9a9eac}
+.vspeeds{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:12px}
+.vspeeds button{padding:11px 0;border-radius:12px;background:rgba(255,255,255,.08);font-weight:850;font-size:14px}
+.vspeeds button.on{background:var(--acc);color:#111}
+.vmi{display:flex;align-items:center;gap:12px;width:100%;padding:14px 12px;border-radius:14px;font-weight:750;font-size:15px;text-align:left}
+.vmi svg{width:20px;height:20px;color:#b9bcc8}
+.vmi:active{background:rgba(255,255,255,.06)}
+#vmenux{justify-content:center;background:rgba(255,255,255,.08);margin-top:6px}
+/* Fold inner screen / tablets: everything a bit bigger */
+@media (min-width:700px){.vtt b{font-size:20px}.vchip{height:46px;font-size:14.5px;padding:0 18px}.vtime{font-size:15px}.vbot{padding-left:calc(28px + env(safe-area-inset-left));padding-right:calc(28px + env(safe-area-inset-right))}}
+/* narrow (folded phone held upright): short labels so every button fits on one row */
+@media (max-width:520px){.vrow{gap:6px;justify-content:space-between}.vchip{padding:0 11px;gap:5px;font-size:12px}
+  #vrot span,#vfs span{display:none}#vtv span::before{content:"TV";}#vtv span{font-size:0}#vtv span::before{font-size:12px}
+  #vnext span{font-size:0}#vnext span::before{content:"Next";font-size:12px}}
+/* short landscape (folded phone on its side): slimmer bars */
+@media (max-height:500px){.vtop{padding-bottom:24px}.vbot{padding-top:26px}.vrow{margin-top:4px}.vchip{height:36px}}
 /* ---------- playing ---------- */
 .np{padding-top:10px}
 .np .art{width:min(60vw,240px);aspect-ratio:2/3;margin:6px auto 0;border-radius:18px;overflow:hidden;background:linear-gradient(135deg,var(--surf2),var(--surf));display:grid;place-items:center;box-shadow:0 24px 60px rgba(0,0,0,.55)}
@@ -418,9 +492,44 @@ body.tabletop .np h2{text-align:center;margin-top:8px}body.tabletop .np .st8{tex
   <button data-p="play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="m10 8.5 5.5 3.5-5.5 3.5z" fill="currentColor"/></svg>Playing</button>
 </nav>
 <div id="sheet"><div class="back"></div><div class="box" id="sbox"></div></div>
-<div id="vplay" class="hidden"><div class="vtop"><button id="vx" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M15 18 9 12l6-6"/></svg></button><b id="vtitle"></b></div>
-  <video id="vvid" controls playsinline preload="auto"></video>
-  <div class="vnote hidden" id="vnote">This file's picture or sound format can't play here. <a id="vext">Open it in a video app</a> (VLC plays everything).</div></div>
+<div id="vplay" class="hidden">
+  <video id="vvid" playsinline preload="auto"></video>
+  <div class="vtap" id="vtap"><div class="vflash l" id="vfl"><span>−10 s</span></div><div class="vflash r" id="vfr"><span>+10 s</span></div></div>
+  <div class="vspin" id="vspin"></div>
+  <div class="vhud hidden" id="vhud"></div>
+  <div class="vui" id="vui">
+    <div class="vtop">
+      <button class="vbtn" id="vx" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18 9 12l6-6"/></svg></button>
+      <div class="vtt"><b id="vtitle"></b><small id="vsub"></small></div>
+      <button class="vbtn" id="vmore" aria-label="More"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
+    </div>
+    <div class="vmid">
+      <button class="vskip" id="vrw" aria-label="Back 10 seconds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><i>10</i></button>
+      <button class="vbig" id="vpp" aria-label="Play / pause"><svg viewBox="0 0 24 24" fill="currentColor" id="vppi"><path d="M7 4v16l13-8z"/></svg></button>
+      <button class="vskip" id="vff" aria-label="Forward 10 seconds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg><i>10</i></button>
+    </div>
+    <div class="vbot">
+      <div class="vresume hidden" id="vresume"><span id="vrestxt"></span><button id="vrestart">Start over</button></div>
+      <div class="vtime"><span id="vcur">0:00</span><div class="vbar"><i id="vbuf"></i><input type="range" id="vseek" min="0" max="1000" value="0" step="1"></div><span id="vdur">0:00</span></div>
+      <div class="vrow">
+        <button class="vchip" id="vfit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M8 9H6v2M16 9h2v2M8 15H6v-2M16 15h2v-2"/></svg><span>Fit</span></button>
+        <button class="vchip" id="vrot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M2 12a10 10 0 0 0 5 8.6M22 12A10 10 0 0 0 17 3.4"/></svg><span>Auto-rotate</span></button>
+        <button class="vchip" id="vspeed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 14l4-4"/><path d="M3.5 18a10 10 0 1 1 17 0"/></svg><span>1×</span></button>
+        <button class="vchip hidden" id="vnext"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg><span>Next episode</span></button>
+        <button class="vchip" id="vtv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg><span>Continue on TV</span></button>
+        <button class="vchip" id="vfs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Full screen</span></button>
+      </div>
+    </div>
+  </div>
+  <div class="verr hidden" id="verr"><div class="vcard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M9 9l6 6M15 9l-6 6"/></svg>
+    <b id="verrt">This video can't play in the app</b><p id="verrp">Its picture or sound format (common with 4K, HDR, DTS or Dolby files) isn't supported here.</p>
+    <button class="vgo" id="vext">Open in VLC / another player</button><button class="valt" id="vtv2">Play it on the TV instead</button><button class="valt" id="vclose2">Close</button></div></div>
+  <div class="vmenu hidden" id="vmenu"><div class="vsheet">
+    <h4>Playback speed</h4><div class="vspeeds" id="vspeeds"></div>
+    <button class="vmi" id="vopenext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg>Open in VLC / another player</button>
+    <button class="vmi" id="vfromstart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Start from the beginning</button>
+    <button class="vmi" id="vmenux">Done</button></div></div>
+</div>
 <div id="pair" class="hidden">
   <div class="logo"><svg width="34" height="34" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></div>
   <h2 id="pairtitle">Connect to your PC</h2>
@@ -833,29 +942,183 @@ async function drawEps() {
 }
 
 /* ---------------- watch on this phone ---------------- */
+const fmtT = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
+const epOf = p => { const m = /s(\d{1,2})\s*e(\d{1,3})/i.exec(String(p).split(/[\\/]/).pop() || ""); return m ? `S${+m[1]} E${String(+m[2]).padStart(2, "0")}` : ""; };
+const V = {path: "", show: null, url: "", mime: "", title: "", fit: +(store("mgvfit") || 0), rot: 0, speed: 1, fs: false, list: [], idx: -1, nextT: 0};
 async function watchHere(c, show) {
   const path = c.play || c.path;
   const r = await post("stream_url", {path, show}).catch(() => null);
   if (!r || r.ok === false) return toast((r && r.error) || "Couldn't stream that to the phone");
-  const url = location.origin + r.url, title = S.item?.title || path.split(/[\\/]/).pop();
   if (show) S.lastW = path;
-  try { if (MG && "playVideo" in MG && MG.playVideo(url, title, r.mime || "video/*")) { toast("Opening on this phone…"); return; } } catch (_) {}
-  openPhonePlayer(url, title, r.mime);
+  // the rest of this season, for "Next episode"
+  let list = [], idx = -1;
+  if (show && S.eps && S.eps.seasons) {
+    const sea = S.eps.seasons.find(x => x.episodes.some(e => e.path === path));
+    if (sea) { list = sea.episodes.map(e => e.path); idx = list.indexOf(path); }
+  }
+  openPhonePlayer({url: location.origin + r.url, mime: r.mime, path, show: show || null, title: S.item?.title || path.split(/[\\/]/).pop(), list, idx});
 }
-function openPhonePlayer(url, title, mime) {
-  const v = $("#vvid"); $("#vtitle").textContent = title; $("#vnote").classList.add("hidden");
-  $("#vext").href = "intent:" + url.replace(/^https?:/, "") + "#Intent;scheme=http;type=" + (mime || "video/*") + ";end";
-  $("#vplay").classList.remove("hidden");
-  v.src = url; v.play().catch(() => {});
+function openPhonePlayer(o) {
+  Object.assign(V, o);
+  const p = $("#vplay"), v = $("#vvid");
+  $("#vtitle").textContent = V.title;
+  $("#vsub").textContent = [epOf(V.path), "Playing on this phone"].filter(Boolean).join("  ·  ");
+  $("#verr").classList.add("hidden"); $("#vmenu").classList.add("hidden"); $("#vresume").classList.add("hidden");
+  $("#vnext").classList.toggle("hidden", !(V.idx >= 0 && V.idx < V.list.length - 1));
+  p.classList.remove("hidden", "idle"); p.classList.add("buf");
+  applyFit(); v.playbackRate = V.speed; $("#vspeed span").textContent = V.speed + "×";
+  v.src = V.url; v.play().catch(() => {});
+  try { MG && MG.volumeKeys(false); } catch (_) {}
+  setFull(true); poke();
 }
 function closePhonePlayer() {
   if ($("#vplay").classList.contains("hidden")) return false;
-  const v = $("#vvid"); v.pause(); v.removeAttribute("src"); v.load(); $("#vplay").classList.add("hidden"); return true;
+  const v = $("#vvid"); savePos(); clearTimeout(V.nextT);
+  v.pause(); v.removeAttribute("src"); v.load();
+  $("#vplay").classList.add("hidden"); setFull(false); setRot(0, true);
+  try { MG && MG.volumeKeys(S.page === "play"); } catch (_) {}
+  return true;
 }
-$("#vx").onclick = () => { buzz(); closePhonePlayer(); };
-$("#vvid").addEventListener("error", () => $("#vnote").classList.remove("hidden"));
-// plays but shows no picture (unsupported video codec, sound only)
-$("#vvid").addEventListener("loadedmetadata", () => { const v = $("#vvid"); if (!v.videoWidth) $("#vnote").classList.remove("hidden"); });
+/* full screen: in the app, hide Android's status and navigation bars; in a browser, real full screen */
+function setFull(on) {
+  V.fs = on;
+  try { if (MG && "immersive" in MG) MG.immersive(on); else if (on && !document.fullscreenElement) $("#vplay").requestFullscreen?.().catch(() => {}); else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (_) {}
+  $("#vfs").classList.toggle("on", on); $("#vfs span").textContent = on ? "Exit full screen" : "Full screen";
+}
+const ROTS = [["Auto-rotate", "auto"], ["Landscape", "landscape"], ["Portrait", "portrait"]];
+function setRot(i, quiet) {
+  V.rot = i; const [label, mode] = ROTS[i];
+  try { if (MG && "orientation" in MG) MG.orientation(mode); else if (mode === "auto") screen.orientation?.unlock?.(); else screen.orientation?.lock?.(mode).catch(() => {}); } catch (_) {}
+  $("#vrot span").textContent = label; $("#vrot").classList.toggle("on", i > 0);
+  if (!quiet) toast(i ? `Locked to ${label.toLowerCase()}` : "Turns with your phone");
+}
+const FITS = [["Fit", "", "Whole picture"], ["Fill", "fill", "Fills the screen · edges cropped"], ["Stretch", "stretch", "Stretched to the screen"]];
+function applyFit(say) {
+  const p = $("#vplay"), [label, cls, msg] = FITS[V.fit];
+  p.classList.remove("fill", "stretch"); if (cls) p.classList.add(cls);
+  $("#vfit span").textContent = label; $("#vfit").classList.toggle("on", V.fit > 0);
+  if (say) hud(msg);
+}
+let hudT = 0;
+function hud(t, ms = 900) { const h = $("#vhud"); h.textContent = t; h.classList.remove("hidden"); clearTimeout(hudT); hudT = setTimeout(() => h.classList.add("hidden"), ms); }
+let idleT = 0;
+function poke() {                                           // show the controls; they fade out after a few seconds of playing
+  const p = $("#vplay"); p.classList.remove("idle"); clearTimeout(idleT);
+  idleT = setTimeout(() => { const v = $("#vvid"); if (!v.paused && $("#vmenu").classList.contains("hidden") && $("#verr").classList.contains("hidden")) p.classList.add("idle"); }, 3200);
+}
+const posKey = () => "mgpos:" + V.path;
+function savePos() { const v = $("#vvid"); if (V.path && v.duration) store(posKey(), v.currentTime > 30 && v.currentTime < v.duration - 60 ? String(Math.floor(v.currentTime)) : ""); }
+function seekBy(d) { const v = $("#vvid"); if (!v.duration) return; v.currentTime = Math.max(0, Math.min(v.duration - 1, v.currentTime + d)); }
+(() => {
+  const v = $("#vvid"), p = $("#vplay"), seek = $("#vseek");
+  let dragging = false;
+  const paint = () => {
+    if (!dragging && v.duration) { seek.value = Math.round(1000 * v.currentTime / v.duration); seek.style.setProperty("--p", (seek.value / 10) + "%"); $("#vcur").textContent = fmtT(v.currentTime); }
+    try { if (v.buffered.length && v.duration) $("#vbuf").style.width = (100 * v.buffered.end(v.buffered.length - 1) / v.duration) + "%"; } catch (_) {}
+  };
+  const icon = () => { $("#vppi").innerHTML = v.paused ? '<path d="M7 4v16l13-8z"/>' : '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>'; };
+  v.addEventListener("timeupdate", paint); v.addEventListener("progress", paint);
+  v.addEventListener("play", () => { icon(); poke(); }); v.addEventListener("pause", () => { icon(); poke(); savePos(); });
+  v.addEventListener("waiting", () => p.classList.add("buf"));
+  ["playing", "canplay", "seeked"].forEach(e => v.addEventListener(e, () => p.classList.remove("buf")));
+  v.addEventListener("loadedmetadata", () => {
+    $("#vdur").textContent = fmtT(v.duration); p.classList.remove("buf");
+    if (!v.videoWidth) return showErr("No picture", "This file plays sound only here: its video format (common with 4K, HDR or HEVC files) isn't supported in the app.");
+    const at = +(store(posKey()) || 0);
+    if (at > 30 && at < v.duration - 60) { v.currentTime = at; $("#vrestxt").textContent = "Resumed at " + fmtT(at); $("#vresume").classList.remove("hidden"); setTimeout(() => $("#vresume").classList.add("hidden"), 7000); }
+  });
+  v.addEventListener("error", () => { if (!p.classList.contains("hidden") && v.getAttribute("src")) showErr(); });
+  v.addEventListener("ended", () => {
+    store(posKey(), "");
+    if (V.idx >= 0 && V.idx < V.list.length - 1) { hud("Next episode in 5 s", 5000); V.nextT = setTimeout(nextEp, 5000); }
+  });
+  setInterval(() => { if (!p.classList.contains("hidden") && !v.paused) savePos(); }, 5000);
+  // back from another app with the video still open: hide the bars again
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && !p.classList.contains("hidden") && V.fs) setFull(true); else if (document.hidden) savePos(); });
+  function showErr(t, msg) {
+    if (t) $("#verrt").textContent = t; else $("#verrt").textContent = "This video can't play in the app";
+    $("#verrp").textContent = msg || "Its picture or sound format (common with 4K, HDR, DTS or Dolby files) isn't supported here.";
+    $("#verr").classList.remove("hidden"); p.classList.remove("buf", "idle");
+  }
+  // scrub bar
+  seek.addEventListener("input", () => { dragging = true; poke(); seek.style.setProperty("--p", (seek.value / 10) + "%"); if (v.duration) $("#vcur").textContent = fmtT(v.duration * seek.value / 1000); });
+  seek.addEventListener("change", () => { if (v.duration) v.currentTime = v.duration * seek.value / 1000; dragging = false; });
+  // buttons
+  const tap = (id, fn) => $(id).addEventListener("click", e => { e.stopPropagation(); buzz(10); fn(); poke(); });
+  tap("#vpp", () => { v.paused ? v.play().catch(() => {}) : v.pause(); });
+  tap("#vrw", () => seekBy(-10)); tap("#vff", () => seekBy(10));
+  tap("#vx", () => closePhonePlayer());
+  tap("#vfit", () => { V.fit = (V.fit + 1) % FITS.length; store("mgvfit", String(V.fit)); applyFit(true); });
+  tap("#vrot", () => setRot((V.rot + 1) % ROTS.length));
+  tap("#vfs", () => setFull(!V.fs));
+  tap("#vnext", () => nextEp());
+  tap("#vtv", () => toTv()); tap("#vtv2", () => toTv()); tap("#vclose2", () => closePhonePlayer());
+  tap("#vext", () => openExternal()); tap("#vopenext", () => { $("#vmenu").classList.add("hidden"); openExternal(); });
+  tap("#vfromstart", () => { v.currentTime = 0; store(posKey(), ""); $("#vmenu").classList.add("hidden"); v.play().catch(() => {}); });
+  tap("#vmore", () => openMenu()); tap("#vspeed", () => openMenu());
+  tap("#vmenux", () => $("#vmenu").classList.add("hidden"));
+  tap("#vrestart", () => { v.currentTime = 0; store(posKey(), ""); $("#vresume").classList.add("hidden"); });
+  $("#vmenu").addEventListener("click", e => { if (e.target.id === "vmenu") $("#vmenu").classList.add("hidden"); });
+  function openMenu() {
+    $("#vspeeds").innerHTML = [0.75, 1, 1.25, 1.5, 1.75, 2].map(x => `<button class="${x === V.speed ? "on" : ""}" data-x="${x}">${x}×</button>`).join("");
+    $$("#vspeeds button").forEach(b => b.onclick = e => { e.stopPropagation(); V.speed = +b.dataset.x; v.playbackRate = V.speed; $("#vspeed span").textContent = V.speed + "×"; $$("#vspeeds button").forEach(x => x.classList.toggle("on", x === b)); buzz(8); });
+    $("#vmenu").classList.remove("hidden"); p.classList.remove("idle");
+  }
+  function openExternal() {
+    v.pause();
+    try { if (MG && "playVideo" in MG && MG.playVideo(V.url, V.title, V.mime || "video/*")) return; } catch (_) {}
+    location.href = "intent:" + V.url.replace(/^https?:/, "") + "#Intent;scheme=http;type=" + (V.mime || "video/*") + ";end";
+  }
+  async function toTv() {                                   // carry on from the same spot on the TV
+    const at = Math.floor(v.currentTime || 0); v.pause();
+    const r = await post("play", {play: V.path, path: V.path, show: V.show}).catch(() => null);
+    if (!r || r.ok === false) return toast((r && r.error) || "Couldn't play it on the TV");
+    closePhonePlayer(); toast(at > 5 ? `Continuing on the TV at ${fmtT(at)}` : "Playing on the TV");
+    if (at > 5) setTimeout(() => post("vlc", {cmd: "seek", val: String(at)}).catch(() => {}), 2600);
+    setTimeout(() => setPage("play"), 400);
+  }
+  window.nextEp = () => {
+    clearTimeout(V.nextT);
+    if (!(V.idx >= 0 && V.idx < V.list.length - 1)) return;
+    savePos(); watchHere({path: V.list[V.idx + 1]}, V.show);
+  };
+  // gestures: tap shows / hides the controls, double-tap a side skips 10 s, drag sideways to scrub,
+  // drag up / down on the right for volume, on the left for brightness
+  const layer = $("#vtap");
+  let lastTap = 0, tapT = 0, g = null, bright = 1;
+  layer.addEventListener("pointerdown", e => { g = {x: e.clientX, y: e.clientY, t: performance.now(), mode: "", v0: v.volume, b0: bright, c0: v.currentTime, w: layer.clientWidth, h: layer.clientHeight}; layer.setPointerCapture(e.pointerId); });
+  layer.addEventListener("pointermove", e => {
+    if (!g) return;
+    const dx = e.clientX - g.x, dy = e.clientY - g.y;
+    if (!g.mode && Math.hypot(dx, dy) > 16) g.mode = Math.abs(dx) > Math.abs(dy) ? "seek" : (g.x > g.w / 2 ? "vol" : "light");
+    if (g.mode === "seek" && v.duration) { const d = dx / g.w * Math.min(v.duration, 300); g.to = Math.max(0, Math.min(v.duration - 1, g.c0 + d)); hud(`${d >= 0 ? "+" : "−"}${fmtT(Math.abs(d))}  ·  ${fmtT(g.to)}`, 1500); }
+    if (g.mode === "vol") { v.volume = Math.max(0, Math.min(1, g.v0 - dy / (g.h * 0.6))); hud("Volume " + Math.round(v.volume * 100) + "%"); }
+    if (g.mode === "light") { bright = Math.max(0.25, Math.min(1, g.b0 - dy / (g.h * 0.6))); v.style.filter = bright < 1 ? `brightness(${bright})` : ""; hud("Brightness " + Math.round(bright * 100) + "%"); }
+  });
+  const up = e => {
+    if (!g) return;
+    const was = g; g = null;
+    if (was.mode === "seek" && was.to != null) { v.currentTime = was.to; return; }
+    if (was.mode) return;
+    const now = performance.now(), side = was.x < was.w * 0.38 ? -1 : was.x > was.w * 0.62 ? 1 : 0;
+    if (now - lastTap < 300 && side) {                      // double tap on a side
+      clearTimeout(tapT); lastTap = 0; seekBy(10 * side); buzz(8);
+      const f = side < 0 ? $("#vfl") : $("#vfr"); f.classList.add("on"); setTimeout(() => f.classList.remove("on"), 350);
+      return;
+    }
+    lastTap = now;
+    tapT = setTimeout(() => { if (p.classList.contains("idle")) poke(); else { clearTimeout(idleT); if (!v.paused) p.classList.add("idle"); } }, side ? 260 : 0);
+  };
+  layer.addEventListener("pointerup", up); layer.addEventListener("pointercancel", () => { g = null; });
+  // the PC's keyboard style keys when testing in a browser
+  addEventListener("keydown", e => {
+    if (p.classList.contains("hidden")) return;
+    if (e.key === " ") { e.preventDefault(); v.paused ? v.play() : v.pause(); }
+    else if (e.key === "ArrowLeft") seekBy(-10); else if (e.key === "ArrowRight") seekBy(10);
+    else if (e.key === "Escape") closePhonePlayer();
+    poke();
+  });
+})();
 
 /* ---------------- touchpad: the PC's mouse ---------------- */
 (() => {
