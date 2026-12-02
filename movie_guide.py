@@ -27,7 +27,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = "Movie Guide"
-VERSION = "1.0.20"                       # set automatically by the GitHub build from the release tag
+VERSION = "1.0.21"                       # set automatically by the GitHub build from the release tag
 GITHUB_REPO = "AAmbrose123/MovieGuide"  # where updates are published
 FROZEN = getattr(sys, "frozen", False)  # True when running as the built MovieGuide.exe
 HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
@@ -529,8 +529,22 @@ WIKI_UA = {"User-Agent": "MovieGuide/1.2 (personal media library viewer; https:/
            "Accept": "application/sparql-results+json"}
 
 
+IMDB_GATE = threading.BoundedSemaphore(8)     # IMDb requests in flight at once
+
+
+def _gated(url):
+    return "imdb.com" in url or "media-imdb.com" in url
+
+
 def http_get(url, headers=None, timeout=15):
     req = urllib.request.Request(url, headers=headers or BROWSER)
+    if _gated(url):
+        with IMDB_GATE:
+            return _http_read(req, timeout)
+    return _http_read(req, timeout)
+
+
+def _http_read(req, timeout):
     with urllib.request.urlopen(req, timeout=timeout) as r:
         raw = r.read()
         if r.headers.get("Content-Encoding") == "gzip":
@@ -562,14 +576,14 @@ def imdb_suggest(query, strict=False):
     first = q[0] if q[0].isalnum() else "x"
     url = f"{SUGGEST_URL}{first}/{urllib.parse.quote(q)}.json"
     try:
-        for attempt in range(3):
+        for attempt in range(4):
             try:
                 d = json.loads(http_get(url, timeout=10))
                 break
             except urllib.error.HTTPError as e:
-                if e.code not in (429, 503) or attempt == 2:
+                if e.code not in (429, 503) or attempt == 3:
                     raise
-                time.sleep(2.0 * (attempt + 1))           # IMDb says "slow down"
+                time.sleep(3.0 * (attempt + 1) ** 2)      # IMDb says "slow down"
     except urllib.error.HTTPError as e:
         if strict and e.code not in (404,):
             raise ConnectionError(f"IMDb search: HTTP {e.code}")
@@ -726,13 +740,13 @@ GQL_HEADERS = {"Content-Type": "application/json", "Accept": "application/json",
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 
-def gql(query, variables, tries=3):
+def gql(query, variables, tries=4):
     body = json.dumps({"query": query, "variables": variables}).encode()
     last = None
     for attempt in range(tries):
         try:
             req = urllib.request.Request(IMDB_GQL, data=body, headers=GQL_HEADERS, method="POST")
-            with urllib.request.urlopen(req, timeout=15) as r:
+            with IMDB_GATE, urllib.request.urlopen(req, timeout=15) as r:
                 raw = r.read()
                 if r.headers.get("Content-Encoding") == "gzip":
                     import gzip
@@ -741,7 +755,7 @@ def gql(query, variables, tries=3):
         except urllib.error.HTTPError as e:
             if e.code in (429, 503):                            # IMDb says "slow down": wait, then retry
                 last = e
-                time.sleep(2.0 * (attempt + 1))
+                time.sleep(3.0 * (attempt + 1) ** 2)
                 continue
             try:
                 return json.loads(e.read().decode("utf-8"))     # GraphQL errors come back as 400s
@@ -1066,6 +1080,19 @@ MC = Pacer(0.12, 10)
 
 
 _web_log_lock = threading.Lock()
+
+
+def lookup_log(line):
+    """Why IMDb lookups failed (AppData\\MovieGuide\\lookup_errors.log) - for diagnosing."""
+    try:
+        with _web_log_lock:
+            f = DATA_DIR / "lookup_errors.log"
+            if f.exists() and f.stat().st_size > 300_000:
+                f.replace(DATA_DIR / "lookup_errors.old.log")
+            with open(f, "a", encoding="utf-8") as fh:
+                fh.write(time.strftime("%Y-%m-%d %H:%M:%S ") + line + "\n")
+    except Exception:
+        pass
 
 
 def web_log(line):
@@ -1933,8 +1960,19 @@ class Library:
             self.push(gen, out)
         except ApiError as e:
             self.error = str(e)
-        except Exception:
-            self.push(gen, dict(it, status="error", data=None))
+        except Exception as e:
+            why = str(e) or type(e).__name__
+            tries = it.get("tries", 0) + 1
+            lookup_log(f"{'show' if it.get('type') == 'series' else 'movie'} '{it.get('title')}' ({it.get('year') or '?'}) "
+                       f"try {tries}: {why}  [{it.get('path')}]")
+            if tries <= 3 and gen == self.gen:             # IMDb busy / connection dropped: try again by itself
+                with self.lock:
+                    self.pending += 1
+                retry = dict(it, tries=tries, status="pending")
+                self.push(gen, dict(retry, data=None, why=f"IMDb didn't answer ({why}) - trying again…"))
+                threading.Timer(20 * tries, lambda: self.pool.submit(self._fetch, gen, retry, force)).start()
+            else:
+                self.push(gen, dict(it, status="error", data=None, why=f"IMDb didn't answer: {why}"))
         finally:
             with self.lock:
                 self.pending = max(0, self.pending - 1)
@@ -3183,12 +3221,15 @@ App.set_excluded = _set_excluded
 
 # ---------------------------------------------------------------- look & feel preferences
 def _ui_prefs(self, a=None):
-    """{"motion": bool} turns the animations on / off."""
+    """{"motion": bool} turns the animations on / off; {"view": "posters" | "list"} posters or just names."""
     a = a or {}
     if "motion" in a:
         self.store.config["motion"] = bool(a["motion"])
         self.store.touch()
-    return {"motion": self.store.config.get("motion", True)}
+    if a.get("view") in ("posters", "list"):
+        self.store.config["gridView"] = a["view"]
+        self.store.touch()
+    return {"motion": self.store.config.get("motion", True), "view": self.store.config.get("gridView", "posters")}
 
 
 App.ui_prefs = _ui_prefs

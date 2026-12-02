@@ -21,7 +21,7 @@ body.pls{--acc:#b794ff; --accsoft:rgba(183,148,255,.14); --accline:rgba(183,148,
 body.pls .chips,body.pls #sort,body.pls .rail,body.pls #smart{display:none !important}
 body.pls .grid{display:none}
 /* right-click menu */
-.ctx{position:fixed;z-index:200;min-width:250px;max-width:370px;background:rgba(24,27,35,.98);
+.ctx{position:fixed;z-index:200;min-width:250px;max-width:370px;overflow-y:auto;overscroll-behavior:contain;background:rgba(24,27,35,.98);
      border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:6px;
      box-shadow:0 24px 60px rgba(0,0,0,.65),0 0 0 1px rgba(0,0,0,.4);animation:ctxin .14s cubic-bezier(.2,1,.3,1);transform-origin:top left}
 @keyframes ctxin{from{opacity:0;transform:scale(.96) translateY(-4px)}to{opacity:1;transform:none}}
@@ -488,6 +488,39 @@ body.motion .pvcard:hover{transform:translateY(-4px)}
 /* ---- motion pack, round three ---- */
 /* (no build-up inside title pages: everything appears at once) */
 #scroller.scrolling .card{pointer-events:none}
+/* ---- Posters / Names switch, and the names-only list ---- */
+.viewsw{display:flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:11px;background:var(--surf);flex:none}
+.viewsw button{display:flex;align-items:center;gap:6px;padding:6px 11px;border:0;border-radius:8px;background:none;color:var(--mute);font:650 13px var(--font);cursor:pointer;transition:background .15s,color .15s}
+.viewsw button:hover{color:var(--text)}
+.viewsw button.on{background:var(--acc);color:#111}
+.viewsw svg{width:15px;height:15px;flex:none}
+body.pls .viewsw{display:none}
+body.listview .grid{grid-template-columns:minmax(0,1fr);gap:6px;max-width:1500px;margin:0 auto;padding-top:20px}
+body.listview #scroller .card{position:relative;display:flex;align-items:center;gap:20px;min-height:86px;padding:14px 22px 14px 28px;border-radius:14px;
+  background:var(--surf);border:1px solid var(--line);contain-intrinsic-size:auto 92px;scroll-margin:16px 0;transition:background .15s,border-color .15s,box-shadow .15s}
+body.listview #scroller .card::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:0 4px 4px 0;background:var(--acc);opacity:0;transition:opacity .15s}
+body.listview #scroller .card:nth-child(even of .card:not([hidden])){background:#13161c}
+body.listview #scroller .card:hover{background:var(--surf2);border-color:var(--line2)}
+body.listview #scroller .card:hover::before{opacity:1}
+body.listview #scroller .card .meta{flex:1;min-width:0;padding:0;transform:none!important;text-shadow:none!important}
+body.listview #scroller .card .meta .t{font:700 26px/1.25 var(--display);color:#fff;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;letter-spacing:.005em}
+body.listview #scroller .card .meta .s{font-size:17px;color:#c3c4cd;margin-top:5px}
+body.listview #scroller .card.pinned .meta .t{color:var(--acc)}
+body.listview #scroller .card.pending .meta .s{font-style:italic}
+body.listview.kbnav #scroller .card:is(:focus-visible,.kbcur){background:var(--accsoft);border-color:var(--acc);box-shadow:0 0 0 2px var(--acc),0 10px 30px rgba(0,0,0,.35);transform:none}
+body.listview.kbnav #scroller .card:is(:focus-visible,.kbcur)::before{opacity:1}
+.lbadges{display:flex;align-items:center;gap:8px;flex:none}
+.lbadges{gap:10px}
+.lbadges span{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 13px;border-radius:10px;font-weight:800;font-size:19px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lsc{background:rgba(245,197,24,.13);color:var(--imdb);border:1px solid rgba(245,197,24,.35)}
+.lsc b{font-size:11px;font-weight:900;letter-spacing:.04em;padding:2px 4px;border-radius:4px;background:var(--imdb);color:#111}
+.lavg{border:1px solid transparent}
+.lavg svg{width:15px;height:15px;fill:currentColor}
+.lcopies{background:var(--surf2);color:var(--text);border:1px solid var(--line2)}
+.lpin{background:var(--accsoft);color:var(--acc)}
+.lpin svg{width:15px;height:15px}
+.lwarn{background:rgba(255,190,80,.15);color:#ffbe50;border:1px solid rgba(255,190,80,.4)}
+
 /* the poster you came from bounces as the page lands back in it */
 body.motion #scroller .card.land .pw{animation:land .6s var(--spring)}
 @keyframes land{0%{transform:scale(.9)}100%{transform:none}}
@@ -856,6 +889,10 @@ table.heat tfoot td{height:30px;font-size:12.5px;border-top:2px solid var(--line
     <div class="smart" id="smart"></div>
     <div class="chips" id="chips"></div>
     <span class="status" id="status"></span>
+    <div class="viewsw" id="viewsw" role="group" aria-label="Show posters or just names">
+      <button data-v="posters" class="on" title="Show posters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7.5" height="10" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="10" rx="1.5"/><path d="M3 17h7.5M13.5 17H21M3 21h5M13.5 21h5" stroke-linecap="round"/></svg>Posters</button>
+      <button data-v="list" title="Just the names - no posters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1.2" fill="currentColor"/><circle cx="3.5" cy="12" r="1.2" fill="currentColor"/><circle cx="3.5" cy="18" r="1.2" fill="currentColor"/></svg>Names</button>
+    </div>
     <select class="sel" id="sort" title="Sort">
       <option value="title">A–Z</option>
       <option value="added">Recently added</option>
@@ -976,6 +1013,24 @@ function fillCard(el, it) {
   el.classList.toggle("pending", it.status === "pending");
   el.classList.toggle("pinned", S.pinCards.includes(it.id));
   const pinned = S.pinCards.includes(it.id), my = rSig(it);
+  if (S.listView) {                                  // names only: no poster, nothing to download
+    const imdb = typeof d?.imdb === "number" ? d.imdb : null, avg = avgRating(it);
+    const sig = ["L", title, n, it.status, pinned, my, imdb].join("|");
+    if (el._sig !== sig) {
+      el._sig = sig; el._src = undefined;
+      el.innerHTML = `<div class="meta"><div class="t"></div><div class="s"></div></div><div class="lbadges">`
+        + (it.status === "missing" ? `<span class="lwarn" title="Couldn't find a match — open it and use Fix match">?</span>` : "")
+        + (pinned ? `<span class="lpin" title="Pinned">${PIN}</span>` : "")
+        + (n > 1 ? `<span class="lcopies" title="${n} copies">${n}×</span>` : "")
+        + (avg ? `<span class="lavg" style="${heatStyle(avg)}" title="Our average rating">${STAR}${fmtAvg(avg)}</span>` : "")
+        + (imdb != null ? `<span class="lsc" title="IMDb rating"><b>IMDb</b>${imdb.toFixed(1)}</span>` : "")
+        + `</div>`;
+    }
+    $(".t", el).textContent = title; $(".t", el).title = title;
+    $(".s", el).textContent = it.status === "pending" ? "Looking it up…" : subline(it);
+    return;
+  }
+  el._sig = undefined;
   if (el._src !== src || !el.firstChild || el._n !== n || el._miss !== (it.status === "missing") || el._pin !== pinned || el._my !== my || el._t !== title) {
     el._t = title; el._n = n; el._miss = it.status === "missing"; el._pin = pinned; el._my = my;
     el.innerHTML = `<div class="pw"><div class="ph"><b>${esc(title)}</b><small>${esc(it.year || "")}</small></div>${src ? `<img loading="lazy" decoding="async" alt="">` : ""}${it.status === "missing" ? `<span class="warn" title="Couldn't find a match — open it and use Fix match">?</span>` : ""}${S.pinCards.includes(it.id) ? `<span class="pinbadge" title="Pinned — right-click to unpin">${PIN}PINNED</span>` : ""}${n > 1 ? `<span class="copiesb" title="${n} copies — open to choose one"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/></svg>${n} copies</span>` : ""}</div><div class="meta"><div class="t"></div><div class="s"></div></div>`;
@@ -995,6 +1050,16 @@ function fillCard(el, it) {
   $(".t", el).textContent = title; $(".t", el).title = title;
   $(".s", el).textContent = subline(it);
 }
+/* Posters / Names switch (remembered) */
+function setView(v, save = true) {
+  S.listView = v === "list";
+  document.body.classList.toggle("listview", S.listView);
+  document.querySelectorAll("#viewsw button").forEach(b => { const on = b.dataset.v === (S.listView ? "list" : "posters"); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+  for (const [id, el] of S.lib.cards || []) { const it = S.lib.views.get(id); if (it) { el._src = undefined; fillCard(el, it); } }
+  if (save) api("ui_prefs", {view: S.listView ? "list" : "posters"}).catch(() => {});
+}
+document.querySelectorAll("#viewsw button").forEach(b => b.onclick = () => setView(b.dataset.v));
+api("ui_prefs").then(r => { if (r && r.view === "list") setView("list", false); }).catch(() => {});
 function setItems(items) {
   const lib = S.lib, seen = new Set();
   for (const it of items) { seen.add(it.id); lib.items.set(it.id, it); }
@@ -1330,11 +1395,17 @@ function ctxHTML(items) {
   }).join("");
 }
 function placeMenu(m, x, y, flipFrom) {
-  const r = m.getBoundingClientRect();
+  // offsetWidth/Height = the menu's real size; the bounding box is smaller while its pop-open animation runs,
+  // which let menus near the right / bottom edge spill off the screen
+  m.style.maxHeight = (innerHeight - 16) + "px";
+  const w = m.offsetWidth, h = m.offsetHeight;
   let left = x, top = y;
-  if (left + r.width > innerWidth - 8) left = flipFrom != null ? flipFrom - r.width : innerWidth - r.width - 8;
-  if (top + r.height > innerHeight - 8) top = Math.max(8, innerHeight - r.height - 8);
-  m.style.left = Math.max(8, left) + "px"; m.style.top = top + "px";
+  if (left + w > innerWidth - 8) left = flipFrom != null && flipFrom - w >= 8 ? flipFrom - w : innerWidth - w - 8;
+  if (top + h > innerHeight - 8) top = innerHeight - h - 8;
+  left = Math.max(8, left); top = Math.max(8, top);
+  m.style.left = left + "px"; m.style.top = top + "px";
+  // grow from where you clicked, wherever the menu ended up
+  m.style.setProperty("--cx", Math.min(w, Math.max(0, x - left)) + "px"); m.style.setProperty("--cy", Math.min(h, Math.max(0, y - top)) + "px");
 }
 function showCtx(x, y, items) {
   hideCtx();
@@ -1738,7 +1809,8 @@ function renderDetail(it, fresh) {
   const fact = (k, v) => v && v !== "N/A" ? `<div><small>${k}</small><span>${esc(v)}</span></div>` : "";
 
   let top;
-  if (it.status === "pending") top = `<p class="plot" style="color:var(--mute)"><span class="spin"></span>&nbsp; Loading details…</p>`;
+  if (it.status === "pending") top = `<p class="plot" style="color:var(--mute)"><span class="spin"></span>&nbsp; ${it.why ? esc(it.why) : "Loading details…"}</p>`;
+  else if (!it.data && it.status === "error") top = `<p class="plot" style="color:var(--mute)">Couldn't load this title's details. ${it.why ? `<br><small>${esc(it.why)}</small><br>` : ""}Press <b>↻</b> at the top to try again, or use <b>Fix match</b> below.</p>`;
   else if (!it.data) top = `<p class="plot" style="color:var(--mute)">Couldn't find this title automatically. Use <b>Fix match</b> below to pick the right one.</p>`;
   else top = `<div class="bigscores">${imdb}${rt}${mc}</div>${myRateHTML(it)}${d.Plot && d.Plot !== "N/A" ? `<p class="plot">${esc(d.Plot)}</p>` : ""}`;
 
@@ -2766,15 +2838,7 @@ const UIScale = (() => {
     if (was && on()) { modal.classList.add("closing"); clearTimeout(mT); mT = setTimeout(() => { modal.classList.remove("closing"); }, 220); }
   };
 
-  /* right-click menus open from the mouse */
-  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => {
-    if (n.id === "ctx" && n.getBoundingClientRect) {
-      const r = n.getBoundingClientRect(), x = lastCtx[0] - r.left, y = lastCtx[1] - r.top;
-      n.style.setProperty("--cx", x + "px"); n.style.setProperty("--cy", y + "px");
-    }
-  }))).observe(B, {childList: true});
-  let lastCtx = [0, 0];
-  document.addEventListener("contextmenu", e => { lastCtx = [e.clientX, e.clientY]; }, true);
+  /* right-click menus open from the mouse (placeMenu sets where) */
 
   /* rating stars: sparks */
   document.addEventListener("click", e => {
