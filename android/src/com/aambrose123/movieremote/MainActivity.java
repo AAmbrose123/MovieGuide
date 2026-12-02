@@ -427,6 +427,18 @@ public class MainActivity extends Activity {
             runOnUiThread(new Runnable() {
                 public void run() {
                     android.view.Window w = getWindow();
+                    if (Build.VERSION.SDK_INT >= 30) {
+                        android.view.WindowInsetsController c = w.getInsetsController();
+                        w.setDecorFitsSystemWindows(!on);
+                        if (c != null) {
+                            if (on) {
+                                c.setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                                c.hide(android.view.WindowInsets.Type.systemBars());
+                            } else {
+                                c.show(android.view.WindowInsets.Type.systemBars());
+                            }
+                        }
+                    }
                     if (on) {
                         w.getDecorView().setSystemUiVisibility(android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
                                 | android.view.View.SYSTEM_UI_FLAG_FULLSCREEN | android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION

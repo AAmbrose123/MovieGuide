@@ -27,7 +27,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = "Movie Guide"
-VERSION = "1.0.23"                       # set automatically by the GitHub build from the release tag
+VERSION = "1.0.24"                       # set automatically by the GitHub build from the release tag
 GITHUB_REPO = "AAmbrose123/MovieGuide"  # where updates are published
 FROZEN = getattr(sys, "frozen", False)  # True when running as the built MovieGuide.exe
 HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
@@ -3489,6 +3489,13 @@ import base64
 
 REMOTE_PORT, REMOTE_UDP, VLC_HTTP_PORT = 47800, 47801, 47802
 REMOTE_SHELL_REV = 0                       # when the Android app itself last changed - set by the GitHub build
+if not REMOTE_SHELL_REV and not FROZEN:      # run from the folder (Movie Guide.bat): ask git, like the build does
+    try:
+        REMOTE_SHELL_REV = int(subprocess.run(["git", "-C", str(HERE), "log", "-1", "--format=%ct", "--", "android/"],
+                                              capture_output=True, text=True, timeout=4,
+                                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.strip() or 0)
+    except Exception:
+        REMOTE_SHELL_REV = 0
 REMOTE_UI_FILE = BUNDLE / "remote_ui.html"
 APK_URL = f"https://github.com/{GITHUB_REPO}/releases/latest/download/MovieGuideRemote.apk"
 VLC_PW = secrets.token_hex(8)              # password for VLC's own remote-control page (replaced by the saved one at start)
@@ -4103,6 +4110,7 @@ def make_remote_handler(app):
             return bool(tok) and tok in (app.store.config.get("remoteTokens") or {})
 
         def do_GET(self):
+            App._remote_seen = time.time()
             u = urllib.parse.urlparse(self.path)
             q = urllib.parse.parse_qs(u.query)
             if u.path == "/remote/hello":
@@ -4168,6 +4176,7 @@ def make_remote_handler(app):
             self.end_headers()
             if self.command == "HEAD":
                 return
+            App._streaming = getattr(App, "_streaming", 0) + 1
             try:
                 with open(target, "rb") as f:
                     f.seek(start)
@@ -4180,9 +4189,13 @@ def make_remote_handler(app):
                         left -= len(chunk)
             except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError):
                 pass                                          # the player seeked elsewhere or was closed
+            finally:
+                App._streaming -= 1
+                App._remote_seen = time.time()
             self.close_connection = True
 
         def do_POST(self):
+            App._remote_seen = time.time()
             u = urllib.parse.urlparse(self.path)
             n = int(self.headers.get("Content-Length") or 0)
             if n > 65536:
@@ -4215,7 +4228,7 @@ def make_remote_handler(app):
                     time.sleep(0.5)
                 return {"ok": getattr(App, "_remote_srv", None) is not None}
             if name == "ping":
-                return {"ok": True, "tv": tv, "name": socket.gethostname(), "version": VERSION,
+                return {"ok": True, "tv": tv, "background": bool(getattr(App, "_background", False)), "name": socket.gethostname(), "version": VERSION,
                         "shellRev": REMOTE_SHELL_REV, "apk": APK_URL}
             if name == "key":
                 keys = a.get("keys") if isinstance(a.get("keys"), list) else [a.get("k")]
@@ -4227,10 +4240,17 @@ def make_remote_handler(app):
                 RELAY.push({"type": name, "id": a.get("id")})
                 return {"ok": True, "tv": tv}
             if name == "library":
-                if not tv:
-                    return {"error": "Movie Guide isn't open on the PC.", "tv": False}
-                r = RELAY.ask({"type": "export"})
-                return r if r else {"error": "The TV didn't answer - is Movie Guide open?"}
+                if tv:
+                    r = RELAY.ask({"type": "export"})
+                    if r:
+                        return r
+                return _export_lib(app)                           # no TV window (background mode): build it here
+            if name == "open_tv":
+                # running in the background for the phone: open the real Movie Guide window on the TV instead
+                if getattr(App, "_background", False):
+                    _spawn(_self_cmd("--from-phone", "--replace"))
+                    return {"ok": True, "switching": True}
+                return {"ok": True}
             if name == "episodes":
                 out = app.episodes({"path": a["path"], "title": a.get("title") or ""})
                 out["lastWatched"] = (app.store.config.get("lastWatched") or {}).get(a["path"])
@@ -4309,6 +4329,74 @@ def _mouse(a):
     return {"ok": True}
 
 
+def _quality(it):
+    """Same tags as the TV's copy picker: 4K / 1080p / 720p / SD, DVD, Remux, HDR."""
+    s = (it.get("path") or "") + " " + (it.get("name") or "")
+    q = []
+    if re.search(r"2160p|\b4k\b|\buhd\b", s, re.I): q.append("4K")
+    elif re.search(r"1080[pi]", s, re.I): q.append("1080p")
+    elif re.search(r"720p", s, re.I): q.append("720p")
+    elif re.search(r"480p|576p|dvdrip|xvid|divx", s, re.I): q.append("SD")
+    if re.search(r"VIDEO_TS|\.vob\b", s, re.I): q.append("DVD")
+    if re.search(r"remux", s, re.I): q.append("Remux")
+    if re.search(r"\bhdr|dolby.?vision|\bdv\b", s, re.I): q.append("HDR")
+    return q
+
+
+def _export_lib(app):
+    """The library the way the TV shows it (copies of one title grouped, your own titles and covers), for the phone
+    when Movie Guide's window isn't open."""
+    cfg, lib = app.store.config, app.lib
+    scans = app.store.cache["scans"]
+    reviewed = set(cfg.get("reviewed") or [])
+    mixed = [os.path.normcase(p).rstrip("\\/") for l in app.libs() if l.get("kind") == "mixed" for p in l["paths"] if p not in reviewed]
+    items, seen = [], set()
+    for l in app.libs():
+        for p in l["paths"]:
+            if p in seen:
+                continue
+            seen.add(p)
+            for i in scans.get(p) or []:
+                try:
+                    items.append(lib.with_custom(lib.resolve(i)))
+                except Exception:
+                    pass
+    groups = {}
+    for it in items:
+        d = it.get("data") or {}
+        k = ("g:" + d["imdbID"]) if d.get("imdbID") else ("i:" + it["id"])
+        groups.setdefault(k, []).append(it)
+    qr = lambda it: (lambda q: 4 if "4K" in q else 3 if "1080p" in q else 2 if "720p" in q else 1 if ("SD" in q or "DVD" in q) else 0)(_quality(it))
+    cov = _covers(app)
+    titles = cfg.get("titles") or {}
+    ok = lambda x: x if x and x != "N/A" else ""
+    size = lambda b: "" if not b else (f"{b / 1e9:.1f} GB" if b >= 1e9 else f"{round(b / 1e6)} MB")
+    out = []
+    for k, arr in groups.items():
+        arr.sort(key=lambda a: (-qr(a), -(a.get("size") or 0), a.get("path") or ""))
+        rep_, d = arr[0], arr[0].get("data") or {}
+        in_mixed = all(any(os.path.normcase(a.get("path") or "").startswith(m) for m in mixed) for a in arr) if mixed else False
+        if in_mixed and not d and rep_.get("status") in ("missing", "error"):
+            continue                                       # unidentified junk from a downloads folder
+        iid = d.get("imdbID")
+        poster = None
+        if iid and (d.get("posterUrl") or iid in cov["covers"]):
+            r = cov["coverRev"].get(iid)
+            poster = f"/poster/{iid}_M.jpg" + (f"?c={r}" if r else "")
+        out.append({"id": k, "type": "series" if rep_.get("type") == "series" else "movie",
+                    "title": titles.get(k) or d.get("Title") or rep_.get("title"), "year": d.get("Year") or rep_.get("year") or "",
+                    "poster": poster, "imdbID": iid, "imdb": d.get("imdb"), "rt": d.get("rt"), "mc": d.get("mc"),
+                    "genre": ok(d.get("Genre")), "plot": ok(d.get("Plot")), "rated": ok(d.get("Rated")), "runtime": ok(d.get("Runtime")),
+                    "actors": ok(d.get("Actors")), "seasons": d.get("totalSeasons"), "added": max((a.get("added") or 0) for a in arr),
+                    "path": rep_.get("path"),
+                    "copies": [{"path": c.get("path"), "play": c.get("play"), "label": " · ".join([*_quality(c), size(c.get("size"))]).strip(" ·")} for c in arr]})
+    r = app.ratings()
+    pls = [{"id": p.get("id"), "name": p.get("name"), "hue": p.get("hue"), "items": [i.get("key") for i in p.get("items") or []]}
+           for p in cfg.get("playlists") or []]
+    return {"items": out, "raters": r["raters"], "ratings": r["ratings"], "tab": "movie", "playlists": pls,
+            "background": bool(getattr(App, "_background", False))}
+
+
 def _known_path(app, target):
     """Only play files that live inside one of your library folders."""
     t = os.path.normcase(os.path.abspath(target))
@@ -4358,7 +4446,8 @@ def _write_running(local_port):
     """Tell the launcher that Movie Guide is open (and where its phone remote is)."""
     srv = getattr(App, "_remote_srv", None)
     try:
-        save_json(RUN_FILE, {"pid": os.getpid(), "port": local_port, "remotePort": srv.server_address[1] if srv else None})
+        save_json(RUN_FILE, {"pid": os.getpid(), "port": local_port, "remotePort": srv.server_address[1] if srv else None,
+                             "background": bool(getattr(App, "_background", False))})
     except Exception:
         pass
 
@@ -4492,11 +4581,15 @@ button{font:inherit;border:0;border-radius:16px;padding:17px 30px;font-size:17px
 button:active{transform:scale(.95)}button:disabled{opacity:.55}
 .sub{margin-top:18px;color:var(--dim);font-size:13px;min-height:20px}
 .alt{margin-top:26px;background:none;color:var(--mute);font-size:14px;font-weight:600;padding:8px;min-width:0}
+.sec{margin-top:12px;background:var(--surf2);color:var(--text);border:1px solid var(--line)}
+.note2{margin-top:10px;color:var(--dim);font-size:12.5px;max-width:300px}
 </style></head><body>
 <div class="logo"><svg width="44" height="44" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></div>
 <h1 id="h">Movie Guide is closed</h1>
-<p id="p">Your PC <b id="pc"></b> is on. Start Movie Guide on it from here.</p>
-<button id="go">Start Movie Guide</button>
+<p id="p">Your PC <b id="pc"></b> is on. Start Movie Guide on it from here, or just watch on this phone.</p>
+<button id="go">Start Movie Guide on the TV</button>
+<button id="phone" class="sec">Watch on this phone</button>
+<div class="note2">Watch on this phone: nothing opens on the PC - browse your library and stream to the phone.</div>
 <div class="sub" id="sub"></div>
 <button class="alt" id="other">Pick another PC</button>
 <script>
@@ -4506,23 +4599,27 @@ const get = k => { try { return (MG && MG.get(k)) || localStorage.getItem(k) || 
 async function post(n, body) { const r = await fetch("/remote/" + n, {method: "POST", headers: {"Content-Type": "application/json", "X-MG-Token": token}, body: JSON.stringify(body || {})}); return [r.status, await r.json().catch(() => ({}))]; }
 function open(rp) { location.href = `http://${location.hostname}:${rp}/remote/ui`; }
 async function check() { const [, s] = await post("status"); return s; }
-$("#go").onclick = async () => {
+$("#phone").onclick = () => start("phone");
+$("#go").onclick = () => start("tv");
+async function start(mode) {
   try { MG && MG.vibrate && MG.vibrate(25); } catch (_) {}
-  $("#go").disabled = true; $("#sub").textContent = "";
-  const [code, r] = await post("launch").catch(() => [0, {}]);
-  if (code === 401) { $("#go").disabled = false; $("#sub").textContent = "This phone isn't paired yet: open Movie Guide on the PC once, connect, and type the code from the TV."; return; }
-  if (!r.ok) { $("#go").disabled = false; $("#sub").textContent = r.error || "Couldn't reach the PC."; return; }
-  document.body.classList.add("go"); $("#h").textContent = "Starting Movie Guide…"; $("#p").textContent = "It'll open on the TV in a few seconds."; $("#go").textContent = "Starting…";
+  $("#go").disabled = $("#phone").disabled = true; $("#sub").textContent = "";
+  const [code, r] = await post("launch", {mode}).catch(() => [0, {}]);
+  if (code === 401) { $("#go").disabled = $("#phone").disabled = false; $("#sub").textContent = "This phone isn't paired yet: open Movie Guide on the PC once, connect, and type the code from the TV."; return; }
+  if (!r.ok) { $("#go").disabled = $("#phone").disabled = false; $("#sub").textContent = r.error || "Couldn't reach the PC."; return; }
+  document.body.classList.add("go");
+  if (mode === "phone") { $("#h").textContent = "Getting your library…"; $("#p").textContent = "Nothing opens on the PC - this only takes a few seconds."; $("#phone").textContent = "Starting…"; }
+  else { $("#h").textContent = "Starting Movie Guide…"; $("#p").textContent = "It'll open on the TV in a few seconds."; $("#go").textContent = "Starting…"; }
   const t0 = Date.now();
   const wait = async () => {
     const s = await check().catch(() => ({}));
     if (s.running && s.remotePort) return open(s.remotePort);
     if (s.running && !s.remotePort) { $("#sub").textContent = "Movie Guide is open, but its phone remote is switched off in Settings."; document.body.classList.remove("go"); return; }
-    if (Date.now() - t0 > 90000) { $("#sub").textContent = "It's taking a while - check the PC."; $("#go").disabled = false; $("#go").textContent = "Try again"; document.body.classList.remove("go"); return; }
+    if (Date.now() - t0 > 90000) { $("#sub").textContent = "It's taking a while - check the PC."; $("#go").disabled = $("#phone").disabled = false; $("#go").textContent = "Try again"; document.body.classList.remove("go"); return; }
     setTimeout(wait, 700);
   };
   wait();
-};
+}
 $("#other").onclick = () => { if (MG && MG.home) MG.home(); };
 if (!MG) $("#other").style.display = "none";
 (async () => {
@@ -4570,8 +4667,12 @@ def make_launcher_handler(stop):
 
         def do_POST(self):
             n = int(self.headers.get("Content-Length") or 0)
+            body = {}
             if n:
-                self.rfile.read(min(n, 65536))
+                try:
+                    body = json.loads(self.rfile.read(min(n, 65536)) or b"{}")
+                except ValueError:
+                    body = {}
             name = urllib.parse.urlparse(self.path).path.rsplit("/", 1)[-1]
             if name == "quit_launcher":
                 if self.client_address[0] != "127.0.0.1":
@@ -4588,7 +4689,8 @@ def make_launcher_handler(stop):
                 if _main_status().get("running"):
                     return self._send(200, {"ok": True, "already": True})
                 try:
-                    _spawn(_self_cmd("--from-phone"))
+                    # "phone": no window on the PC - just the library and streaming for the phone
+                    _spawn(_self_cmd("--background") if (body or {}).get("mode") == "phone" else _self_cmd("--from-phone"))
                     return self._send(200, {"ok": True})
                 except Exception as e:
                     return self._send(200, {"ok": False, "error": f"Couldn't start Movie Guide: {e}"})
@@ -4876,8 +4978,15 @@ def _on_window_start(title):
 def main():
     if "--launcher" in sys.argv:                 # the background phone launcher: no window
         return run_launcher()
+    App._background = "--background" in sys.argv
     if "--replace" in sys.argv:
         _close_other_copy()
+    elif not App._background:
+        try:                                              # Movie Guide opened normally: the phone-only copy steps aside
+            if json.loads(RUN_FILE.read_text(encoding="utf-8")).get("background"):
+                _close_other_copy()
+        except Exception:
+            pass
     app = App()
     App.store_ref = app.store
     UPDATER.start()
@@ -4887,12 +4996,14 @@ def main():
     url = f"http://127.0.0.1:{server.server_address[1]}/"
     threading.Thread(target=server.serve_forever, daemon=True).start()
     _vlc_load_pw(app)
-    if app.store.config.get("remote") or os.environ.get("MOVIEGUIDE_REMOTE"):
+    if app.store.config.get("remote") or os.environ.get("MOVIEGUIDE_REMOTE") or App._background:
         _remote_start(app)
     App._local_port = server.server_address[1]
     _write_running(App._local_port)
     _launcher_ensure(app)
 
+    if App._background:
+        return _run_background(app)
     if os.environ.get("MOVIEGUIDE_HEADLESS"):
         print(url, flush=True)
         try:
@@ -4923,6 +5034,33 @@ def main():
     App._title = title
     webview.start(_on_window_start, (title,))
     _shutdown(app)
+
+
+def _run_background(app):
+    """Phone-only mode: no window. Serves the library and streams to the phone, keeps titles looked up, and closes
+    itself after BACKGROUND_IDLE seconds without hearing from a phone (and with nothing streaming)."""
+    App._remote_seen = time.time()
+    try:
+        app.open_all()                                   # rescan the folders and look up anything new
+    except Exception:
+        pass
+    idle = int(os.environ.get("MOVIEGUIDE_BG_IDLE", BACKGROUND_IDLE))
+    while True:
+        time.sleep(min(30, max(1, idle // 4)))
+        if getattr(App, "_streaming", 0) <= 0 and time.time() - getattr(App, "_remote_seen", 0) > idle:
+            try:
+                app.store.dirty = True
+                app.store.flush()
+            except Exception:
+                pass
+            try:
+                _remote_stop()
+            except Exception:
+                pass
+            os._exit(0)
+
+
+BACKGROUND_IDLE = 30 * 60
 
 
 def _shutdown(app):

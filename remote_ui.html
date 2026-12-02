@@ -158,6 +158,20 @@ nav button.on svg{transform:translateY(-2px) scale(1.1)}
 .qstrip button{flex:none;height:38px;padding:0 14px;border-radius:11px;font-weight:800;font-size:13px}
 .qstrip .qgo{background:var(--acc);color:#111;display:flex;align-items:center;gap:6px}
 .qstrip .qclr{background:transparent;color:var(--mute);border:1px solid var(--line)}
+/* the "update the app" banner floats over the video while one is open */
+body.vplaying #upd:not(.hidden){position:fixed;left:12px;right:12px;top:calc(70px + env(safe-area-inset-top));margin:0;z-index:120;background:#1d1f27;border:1px solid var(--acc);box-shadow:0 20px 50px rgba(0,0,0,.7)}
+/* ---------- phone mode (Movie Guide running on the PC without its window) ---------- */
+.bgcard{display:none;flex-direction:column;gap:8px;margin:6px 0 14px;padding:18px;border-radius:20px;background:linear-gradient(160deg,var(--accsoft),var(--surf) 70%);border:1px solid rgba(255,122,69,.35);text-align:center}
+.bgcard b{font-size:17px}
+.bgcard span{color:var(--mute);font-size:13.5px;line-height:1.5;margin-bottom:6px}
+.bgcard .btn{flex:none}
+body.bgmode .bgcard{display:flex}
+body.bgmode #p-remote .rwrap{opacity:.35;pointer-events:none;filter:grayscale(.6)}
+#switching{position:fixed;inset:0;z-index:99;background:rgba(10,11,16,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
+#switching.hidden{display:none}
+#switching .spin{width:44px;height:44px;border-width:4px}
+#switching b{font-size:18px}
+#switching small{color:var(--mute)}
 /* ---------- touchpad ---------- */
 #p-mouse{display:flex;flex-direction:column;padding-bottom:calc(14px + var(--safe-b))}
 #p-mouse.hidden{display:none}
@@ -422,7 +436,10 @@ body.tabletop .np h2{text-align:center;margin-top:8px}body.tabletop .np .st8{tex
   <button id="updlater">Later</button><button id="updgo">Update</button></div>
 <main>
   <!-- REMOTE -->
-  <section class="page" id="p-remote"><div class="rwrap"><div class="rtop">
+  <section class="page" id="p-remote"><div class="bgcard" id="bgcard"><b>Movie Guide isn't open on the TV</b><span>It's running quietly on your PC just for this phone: browse and watch here, or open it on the TV to use the remote.</span>
+      <button class="btn pri" id="bgtv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg>Open Movie Guide on the TV</button>
+      <button class="btn" id="bgbrowse">Browse on this phone</button></div>
+    <div class="rwrap"><div class="rtop">
     <div class="seg" id="tvtabs"><div class="pill"></div><button data-t="movie" class="on">Movies</button><button data-t="series">Shows</button><button data-t="playlists">Playlists</button></div>
     <div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6c7284" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="tvq" placeholder="Search on the TV…" enterkeyhint="search" autocomplete="off"><button id="tvqx" class="hidden">✕</button></div></div>
@@ -538,6 +555,7 @@ body.tabletop .np h2{text-align:center;margin-top:8px}body.tabletop .np .st8{tex
   <div class="err" id="perr"></div>
   <button class="btn pri" id="pgo">Show code on the TV</button>
 </div>
+<div id="switching" class="hidden"><span class="spin"></span><b>Opening Movie Guide on the TV…</b><small>This takes a few seconds</small></div>
 <div id="gone" class="hidden"><div class="logo"><svg width="34" height="34" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></div>
   <h2>Movie Guide was closed</h2><p>It's no longer running on the PC. To start it from this phone next time, tick <b>Let my phone start Movie Guide</b> in its Settings.</p>
   <button class="btn pri" id="goneretry">Try again</button><button class="btn" id="gonepick" style="margin-top:10px">Pick a PC</button></div>
@@ -646,7 +664,30 @@ async function pump() {
   catch (e) { if (e.message !== "not paired") { ping(); if (Date.now() - lastKeyErr > 3000) { lastKeyErr = Date.now(); toast("Can't reach the PC"); } } }
   keyBusy = false; pump();
 }
-function setTv(on) { $("#tvdot").classList.toggle("on", !!on); $("#tvstate").textContent = on ? "Connected · TV is on" : "PC found · Movie Guide isn't open"; }
+function setTv(on, bg) { $("#tvdot").classList.toggle("on", !!on || !!bg); $("#tvstate").textContent = on ? "Connected · TV is on" : bg ? "Phone mode · nothing open on the PC" : "PC found · Movie Guide isn't open"; }
+/* phone mode: Movie Guide is running on the PC without its window, just for this phone */
+let bgSeen = false;
+function setBg(on) {
+  document.body.classList.toggle("bgmode", on);
+  if (on && !bgSeen) {                                     // first time: go where the phone mode is useful
+    bgSeen = true; S.where = "phone";
+    if (S.page === "remote") setPage("browse");
+  }
+  if (!on) bgSeen = false;
+}
+let switching = false;
+async function openOnTv(then) {
+  if (!document.body.classList.contains("bgmode")) { if (then) then(); return; }
+  buzz(25); switching = true; $("#switching").classList.remove("hidden");
+  await post("open_tv", {}, 5000).catch(() => null);
+  const t0 = Date.now();
+  const wait = async () => {                               // the PC swaps to the real Movie Guide: wait until the TV is up
+    try { const r = await post("ping", {}, 2500); if (r.tv) { switching = false; gone = false; $("#switching").classList.add("hidden"); setTv(true); setBg(false); S.where = store("mgwhere") === "phone" ? "phone" : "tv"; loadLib(true); if (then) setTimeout(then, 600); else setPage("remote"); return; } } catch (_) {}
+    if (Date.now() - t0 > 60000) { switching = false; $("#switching").classList.add("hidden"); toast("Movie Guide didn't open on the TV - check the PC"); return; }
+    setTimeout(wait, 1000);
+  };
+  setTimeout(wait, 1500);
+}
 $("#tvtabs").onclick = e => { const b = e.target.closest("button"); if (!b) return; buzz(); $$("#tvtabs button").forEach(x => x.classList.toggle("on", x === b)); segPill($("#tvtabs"));
   document.body.classList.toggle("shows", b.dataset.t === "series"); send("tab:" + b.dataset.t); };
 let qT = 0;
@@ -854,8 +895,8 @@ function drawItem() {
     const d = $("#dplay"); if (d) d.innerHTML = `${PLAYI} ${S.where === "phone" ? "Watch here" : "Play"}`;
     toast(S.where === "phone" ? "Plays on this phone" : "Plays on the TV");
   });
-  $("#dopen").onclick = async () => { buzz(); await post("open", {id: it.id}); toast("Opened on the TV"); };
-  const dt = $("#dtrail"); if (dt) dt.onclick = async () => { buzz(); await post("trailer", {id: it.id}); toast("Playing the trailer on the TV"); };
+  $("#dopen").onclick = () => openOnTv(async () => { buzz(); await post("open", {id: it.id}); toast("Opened on the TV"); });
+  const dt = $("#dtrail"); if (dt) dt.onclick = () => openOnTv(async () => { buzz(); await post("trailer", {id: it.id}); toast("Playing the trailer on the TV"); });
   $$(".copy", $("#sbox")).forEach(b => b.onclick = () => { S.copy = +b.dataset.i; $$(".copy").forEach(x => x.classList.toggle("on", x === b)); buzz(); });
   if (S.eps) drawEps();
 }
@@ -965,7 +1006,7 @@ function openPhonePlayer(o) {
   $("#vsub").textContent = [epOf(V.path), "Playing on this phone"].filter(Boolean).join("  ·  ");
   $("#verr").classList.add("hidden"); $("#vmenu").classList.add("hidden"); $("#vresume").classList.add("hidden");
   $("#vnext").classList.toggle("hidden", !(V.idx >= 0 && V.idx < V.list.length - 1));
-  p.classList.remove("hidden", "idle"); p.classList.add("buf");
+  p.classList.remove("hidden", "idle"); p.classList.add("buf"); document.body.classList.add("vplaying");
   applyFit(); v.playbackRate = V.speed; $("#vspeed span").textContent = V.speed + "×";
   v.src = V.url; v.play().catch(() => {});
   try { MG && MG.volumeKeys(false); } catch (_) {}
@@ -975,18 +1016,27 @@ function closePhonePlayer() {
   if ($("#vplay").classList.contains("hidden")) return false;
   const v = $("#vvid"); savePos(); clearTimeout(V.nextT);
   v.pause(); v.removeAttribute("src"); v.load();
-  $("#vplay").classList.add("hidden"); setFull(false); setRot(0, true);
+  $("#vplay").classList.add("hidden"); document.body.classList.remove("vplaying"); setFull(false); setRot(0, true);
   try { MG && MG.volumeKeys(S.page === "play"); } catch (_) {}
   return true;
 }
 /* full screen: in the app, hide Android's status and navigation bars; in a browser, real full screen */
-function setFull(on) {
+// the phone app from before 1.0.23 can't hide Android's bars or lock the rotation: say so, and offer the update
+function needAppUpdate(what) {
+  hud(`Update the Movie Remote app to ${what}`, 2600);
+  store("mgShellLater", "");                               // even if "Later" was tapped before
+  post("ping", {}, 3000).then(r => { if (r && r.shellRev && SHELL !== null && SHELL < r.shellRev) checkShell(r); }).catch(() => {});
+}
+const oldApp = () => !!MG && !("immersive" in MG);
+function setFull(on, user) {
+  if (oldApp()) { V.fs = false; $("#vfs").classList.remove("on"); $("#vfs span").textContent = "Full screen"; if (user) needAppUpdate("hide the status and navigation bars"); return; }
   V.fs = on;
   try { if (MG && "immersive" in MG) MG.immersive(on); else if (on && !document.fullscreenElement) $("#vplay").requestFullscreen?.().catch(() => {}); else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (_) {}
   $("#vfs").classList.toggle("on", on); $("#vfs span").textContent = on ? "Exit full screen" : "Full screen";
 }
 const ROTS = [["Auto-rotate", "auto"], ["Landscape", "landscape"], ["Portrait", "portrait"]];
 function setRot(i, quiet) {
+  if (oldApp() && !quiet) { needAppUpdate("lock the rotation"); return; }
   V.rot = i; const [label, mode] = ROTS[i];
   try { if (MG && "orientation" in MG) MG.orientation(mode); else if (mode === "auto") screen.orientation?.unlock?.(); else screen.orientation?.lock?.(mode).catch(() => {}); } catch (_) {}
   $("#vrot span").textContent = label; $("#vrot").classList.toggle("on", i > 0);
@@ -1050,7 +1100,7 @@ function seekBy(d) { const v = $("#vvid"); if (!v.duration) return; v.currentTim
   tap("#vx", () => closePhonePlayer());
   tap("#vfit", () => { V.fit = (V.fit + 1) % FITS.length; store("mgvfit", String(V.fit)); applyFit(true); });
   tap("#vrot", () => setRot((V.rot + 1) % ROTS.length));
-  tap("#vfs", () => setFull(!V.fs));
+  tap("#vfs", () => setFull(!V.fs, true));
   tap("#vnext", () => nextEp());
   tap("#vtv", () => toTv()); tap("#vtv2", () => toTv()); tap("#vclose2", () => closePhonePlayer());
   tap("#vext", () => openExternal()); tap("#vopenext", () => { $("#vmenu").classList.add("hidden"); openExternal(); });
@@ -1246,6 +1296,8 @@ try { screen.orientation && screen.orientation.addEventListener("change", () => 
 fold();
 
 /* ---------------- Android back button ---------------- */
+$("#bgtv").onclick = () => openOnTv();
+$("#bgbrowse").onclick = () => { buzz(); setPage("browse"); };
 window.mgBack = () => {
   if (closePhonePlayer()) return true;
   if (closeItem()) return true;
@@ -1290,7 +1342,7 @@ window.mgUpdate = (state, pct) => {
 let fails = 0, gone = false;
 async function ping() {
   if (pairing()) return false;                     // nothing to check until this phone is paired
-  try { const r = await post("ping", {}, 3000); fails = 0; setTv(r.tv); checkShell(r); return true; }
+  try { const r = await post("ping", {}, 3000); fails = 0; setTv(r.tv, r.background); setBg(!!r.background); checkShell(r); return true; }
   catch (e) {
     if (e.message === "not paired") return false;
     if (++fails >= 2) pcGone(); else setTimeout(ping, 1200);           // two misses in a row = it's really gone
@@ -1298,6 +1350,7 @@ async function ping() {
   }
 }
 async function pcGone() {
+  if (switching) return;                                   // swapping to the real Movie Guide: it's coming back
   if (gone) return; gone = true;
   const base = `http://${location.hostname}:47803`;
   try {
