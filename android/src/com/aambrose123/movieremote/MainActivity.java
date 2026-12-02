@@ -420,6 +420,27 @@ public class MainActivity extends Activity {
             });
         }
 
+        // watch on this phone: hand the stream from the PC to a video player app (VLC, the phone's own player...)
+        @JavascriptInterface
+        public boolean playVideo(final String url, final String title, final String mime) {
+            if (url == null || !url.startsWith("http://")) return false;
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    try {
+                        Intent i = new Intent(Intent.ACTION_VIEW);
+                        i.setDataAndType(Uri.parse(url), mime == null || mime.isEmpty() ? "video/*" : mime);
+                        if (title != null) { i.putExtra("title", title); i.putExtra(Intent.EXTRA_TITLE, title); }
+                        Intent c = Intent.createChooser(i, "Watch with");
+                        c.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(c);
+                    } catch (Exception e) {
+                        web.evaluateJavascript("window.toast && toast('No video player app found - install VLC from the Play Store')", null);
+                    }
+                }
+            });
+            return true;
+        }
+
         @JavascriptInterface
         public void home() {
             runOnUiThread(new Runnable() {

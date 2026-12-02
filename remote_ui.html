@@ -146,6 +146,73 @@ nav button.on svg{transform:translateY(-2px) scale(1.1)}
 .ep .pl{width:32px;height:32px;border-radius:50%;background:var(--surf2);display:grid;place-items:center;flex:none}
 .ep.last{border-color:var(--acc);background:var(--accsoft)}
 .ep .lt{font-size:10px;font-weight:900;letter-spacing:.08em;color:var(--acc);text-transform:uppercase}
+/* queue: + on each episode, and the "up next" strip */
+.ep .qa{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--mute);border:1px solid var(--line)}
+.ep .qa svg{width:18px;height:18px}
+.ep.inq .qa{background:var(--accsoft);color:var(--acc);border-color:var(--acc);font-weight:900;font-size:14px}
+.ep.inq{border-color:rgba(255,122,61,.35)}
+.qstrip{display:flex;align-items:center;gap:10px;margin:2px 0 10px;padding:10px 10px 10px 14px;border-radius:14px;background:var(--accsoft);border:1px solid rgba(255,122,61,.35)}
+.qstrip .qtx{flex:1;min-width:0}
+.qstrip .qtx b{display:block;font-size:14px}
+.qstrip .qtx small{display:block;font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qstrip button{flex:none;height:38px;padding:0 14px;border-radius:11px;font-weight:800;font-size:13px}
+.qstrip .qgo{background:var(--acc);color:#111;display:flex;align-items:center;gap:6px}
+.qstrip .qclr{background:transparent;color:var(--mute);border:1px solid var(--line)}
+/* ---------- touchpad ---------- */
+#p-mouse{display:flex;flex-direction:column;padding-bottom:calc(14px + var(--safe-b))}
+#p-mouse.hidden{display:none}
+.mwrap{flex:1;display:flex;flex-direction:column;gap:12px;min-height:0;padding-top:6px}
+.tpad{flex:1;min-height:260px;border-radius:24px;background:radial-gradient(circle at 50% 30%,#1d2029,#12141b 75%);border:1px solid var(--line2);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 20px 50px rgba(0,0,0,.4);touch-action:none;position:relative;overflow:hidden;display:grid;place-items:center}
+.tpad.touch{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc),0 20px 50px rgba(0,0,0,.4)}
+.tpad .dot2{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:radial-gradient(circle,var(--accsoft),transparent 70%);pointer-events:none;opacity:0;transition:opacity .2s}
+.tpad.touch .dot2{opacity:1}
+.tphint{text-align:center;color:var(--dim);font-size:13px;line-height:1.6;pointer-events:none;transition:opacity .4s}
+.tphint svg{width:46px;height:46px;color:var(--mute);display:block;margin:0 auto 8px}
+.tphint b{display:block;color:var(--mute);font-size:16px;margin-bottom:2px}
+.tpad.used .tphint{opacity:.18}
+.mbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mb{padding:20px 0;border-radius:18px;background:var(--surf);border:1px solid var(--line);font-weight:800;font-size:14px;color:var(--mute);touch-action:none;transition:transform .12s,background .12s,color .12s}
+.mb.down{transform:scale(.96);background:var(--accsoft);color:var(--acc);border-color:var(--acc)}
+.mopts{display:flex;align-items:center;gap:12px;padding:0 6px;color:var(--mute);font-size:13px;font-weight:700}
+.mopts input{flex:1}
+.mopts b{min-width:40px;text-align:right;color:var(--text)}
+/* ---------- playlists & rating groups (browse) ---------- */
+.gh{grid-column:1/-1;display:flex;align-items:baseline;gap:8px;margin:12px 0 -4px;font-weight:850;font-size:15px;color:var(--acc)}
+.gh:first-child{margin-top:2px}
+.gh small{color:var(--dim);font-weight:700;font-size:12px}
+.gh.none{color:var(--mute)}
+body.plmode #bsort{display:none}
+.plt{grid-column:span 1;text-align:left;min-width:0}
+.plt .mos{aspect-ratio:1;border-radius:16px;overflow:hidden;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:2px;
+  background:hsl(var(--h,30) 45% 18%);box-shadow:0 10px 26px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.06)}
+.plt .mos img{width:100%;height:100%;object-fit:cover;display:block}
+.plt .mos.one{grid-template-columns:1fr;grid-template-rows:1fr}
+.plt .mos .no{grid-column:1/-1;grid-row:1/-1;display:grid;place-items:center;color:hsl(var(--h,30) 70% 65%)}
+.plt .mos .no svg{width:40px;height:40px}
+.plt b{display:block;margin-top:8px;font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plt small{color:var(--dim);font-size:12px}
+.plgrid2{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))!important}
+.plhead{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.plhead button{display:flex;align-items:center;gap:4px;padding:9px 12px 9px 8px;border-radius:12px;background:var(--surf2);font-weight:800;font-size:13px;color:var(--mute)}
+.plhead button svg{width:16px;height:16px}
+.plhead b{font-size:18px;font-weight:850;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plhead span{margin-left:auto;color:var(--dim);font-size:12.5px;white-space:nowrap}
+/* ---------- play on: TV / this phone ---------- */
+.where{display:flex;align-items:center;gap:10px;padding:12px 16px 0;color:var(--mute);font-size:13px;font-weight:700}
+.where .wseg{display:flex;background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+.where .wseg button{display:flex;align-items:center;gap:6px;padding:8px 13px;border-radius:9px;font-weight:800;font-size:13px;color:var(--mute)}
+.where .wseg button svg{width:16px;height:16px}
+.where .wseg button.on{background:var(--acc);color:#111}
+#vplay{position:fixed;inset:0;z-index:95;background:#000;display:flex;flex-direction:column}
+#vplay.hidden{display:none}
+#vplay .vtop{display:flex;align-items:center;gap:10px;padding:10px 12px;color:#fff}
+#vplay .vtop button{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.1);display:grid;place-items:center}
+#vplay .vtop button svg{width:22px;height:22px}
+#vplay .vtop b{font-size:15px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vplay video{flex:1;min-height:0;width:100%;background:#000}
+#vplay .vnote{padding:14px 16px calc(14px + var(--safe-b));color:#ddd;font-size:13.5px;line-height:1.5;background:#15171d}
+#vplay .vnote a{color:var(--acc);font-weight:800;text-decoration:underline}
 /* ---------- playing ---------- */
 .np{padding-top:10px}
 .np .art{width:min(60vw,240px);aspect-ratio:2/3;margin:6px auto 0;border-radius:18px;overflow:hidden;background:linear-gradient(135deg,var(--surf2),var(--surf));display:grid;place-items:center;box-shadow:0 24px 60px rgba(0,0,0,.55)}
@@ -300,10 +367,17 @@ body.tabletop .np h2{text-align:center;margin-top:8px}body.tabletop .np .st8{tex
       <button class="key" id="kclose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>Close video</button>
     </div>
   </div></section>
+  <!-- TOUCHPAD -->
+  <section class="page hidden" id="p-mouse"><div class="mwrap">
+    <div class="tpad" id="tpad"><div class="tphint" id="tphint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-.5V4a1.5 1.5 0 0 1 3 0v6m0-1.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-.5a7 7 0 0 1-5.6-2.8L3.2 15a1.6 1.6 0 0 1 2.5-2L8 15V7.5a1.5 1.5 0 0 1 3 0"/></svg>
+      <b>Touchpad</b><span>One finger moves the mouse · tap to click<br>Two fingers: tap to right-click · drag to scroll</span></div></div>
+    <div class="mbtns"><button class="mb" data-b="left">Left click</button><button class="mb" data-b="right">Right click</button></div>
+    <div class="mopts"><span>Speed</span><input type="range" id="msens" min="6" max="40" value="16"><b id="msensv">1.6×</b></div>
+  </div></section>
   <!-- BROWSE -->
   <section class="page hidden" id="p-browse">
     <div class="btop">
-      <div class="seg" id="btabs"><div class="pill"></div><button data-t="movie" class="on">Movies</button><button data-t="series">Shows</button></div>
+      <div class="seg" id="btabs"><div class="pill"></div><button data-t="movie" class="on">Movies</button><button data-t="series">Shows</button><button data-t="playlists">Playlists</button></div>
       <div class="brow"><div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6c7284" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <input id="bq" placeholder="Find a title…" autocomplete="off"><button id="bqx" class="hidden">✕</button></div>
         <select id="bsort"><option value="title">A–Z</option><option value="added">New</option><option value="imdb">IMDb</option><option value="ours">Ours</option><option value="year">Year</option></select></div>
@@ -339,10 +413,14 @@ body.tabletop .np h2{text-align:center;margin-top:8px}body.tabletop .np .st8{tex
 </main>
 <nav>
   <button data-p="remote" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="2" width="12" height="20" rx="4"/><circle cx="12" cy="9" r="2.5"/><path d="M10 15h.01M14 15h.01M10 18h.01M14 18h.01"/></svg>Remote</button>
+  <button data-p="mouse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M3 15h18M12 15v6"/></svg>Touchpad</button>
   <button data-p="browse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/><rect x="14" y="15" width="7" height="6" rx="1.5"/></svg>Browse</button>
   <button data-p="play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="m10 8.5 5.5 3.5-5.5 3.5z" fill="currentColor"/></svg>Playing</button>
 </nav>
 <div id="sheet"><div class="back"></div><div class="box" id="sbox"></div></div>
+<div id="vplay" class="hidden"><div class="vtop"><button id="vx" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M15 18 9 12l6-6"/></svg></button><b id="vtitle"></b></div>
+  <video id="vvid" controls playsinline preload="auto"></video>
+  <div class="vnote hidden" id="vnote">This file's picture or sound format can't play here. <a id="vext">Open it in a video app</a> (VLC plays everything).</div></div>
 <div id="pair" class="hidden">
   <div class="logo"><svg width="34" height="34" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></div>
   <h2 id="pairtitle">Connect to your PC</h2>
@@ -360,10 +438,11 @@ body.tabletop .np h2{text-align:center;margin-top:8px}body.tabletop .np .st8{tex
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const MG = window.MG || null;                    // the Android app's bridge (missing in a normal browser)
-const S = {name: "", token: "", lib: null, libAt: 0, btab: "movie", page: "remote", sort: "title", q: "", item: null};
+const S = {name: "", token: "", lib: null, libAt: 0, btab: "movie", page: "remote", sort: "title", q: "", item: null, pl: null, where: "tv"};
 const DEVICE = (() => { const m = /Android[^;]*;\s*([^;)]+?)(?:\sBuild|\))/.exec(navigator.userAgent); return m ? m[1].trim() : "Phone"; })();
 const RCOLS = ["#5aa9ff", "#ff9f43", "#3ddc84", "#ff6b9a", "#c08bff", "#ffd23f"];
 const STAR = `<svg viewBox="0 0 24 24"><path d="M12 2.4l2.95 6.2 6.75.82-4.98 4.66 1.3 6.72L12 17.5l-6.02 3.3 1.3-6.72L2.3 9.42l6.75-.82z"/></svg>`;
+const QADDI = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h12M4 12h12M4 18h7"/><path d="M18 15v6M15 18h6"/></svg>`;
 const PLAYI = `<svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><path d="M7 4v16l13-8z"/></svg>`;
 const buzz = (ms = 12) => { try { if (MG && MG.vibrate) MG.vibrate(ms); else if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {} };
 
@@ -371,6 +450,7 @@ function store(k, v) {
   if (v === undefined) { try { return (MG && MG.get(k)) || localStorage.getItem(k) || ""; } catch (_) { return ""; } }
   try { MG && MG.set(k, v); } catch (_) {} try { localStorage.setItem(k, v); } catch (_) {}
 }
+S.where = store("mgwhere") === "phone" ? "phone" : "tv";
 let toastT = 0;
 function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2400); }
 
@@ -510,13 +590,51 @@ function list() {
   return a.sort((x, y) => by(x, y) || t(x).localeCompare(t(y)));
 }
 let gridObs = null;
-function drawGrid() {
-  const items = list(), g = $("#grid");
-  $("#bempty").classList.toggle("hidden", !!items.length);
-  if (!items.length) $("#bempty").innerHTML = S.q ? `<b>No matches</b>Nothing called “${esc(S.q)}”.` : `<b>Nothing here yet</b>`;
-  g.innerHTML = items.map((it, i) => `<button class="card${i < 24 ? " anim" : ""}" data-id="${esc(it.id)}"${i < 24 ? ` style="animation-delay:${i * 22}ms"` : ""}><div class="pw"><span class="ph">${esc(it.title)}</span>${it.poster ? `<img data-src="${esc(posterSrc(it.poster))}" alt="" decoding="async">` : ""}${it.imdb ? `<span class="sc">★ ${it.imdb.toFixed(1)}</span>` : ""}</div><div class="t">${esc(it.title)}</div><div class="y">${esc(it.year)}</div></button>`).join("");
+const cardHTML = (it, i) => `<button class="card${i < 24 ? " anim" : ""}" data-id="${esc(it.id)}"${i < 24 ? ` style="animation-delay:${i * 22}ms"` : ""}><div class="pw"><span class="ph">${esc(it.title)}</span>${it.poster ? `<img data-src="${esc(posterSrc(it.poster))}" alt="" decoding="async">` : ""}${it.imdb ? `<span class="sc">★ ${it.imdb.toFixed(1)}</span>` : ""}</div><div class="t">${esc(it.title)}</div><div class="y">${esc(it.year)}</div></button>`;
+function rGroup(it) {                                  // IMDb / our-rating sorts: which score band a title is in
+  if (S.sort === "imdb") { const v = it.imdb; if (v == null) return [-1, "No IMDb score"]; const f = Math.min(9, Math.floor(v)); return [f, f === 9 ? "IMDb 9.0 and up" : `IMDb ${f}.0 – ${f}.9`]; }
+  const v = avgOf(it); if (!v) return [-1, "Not rated by us yet"]; const f = Math.min(10, Math.floor(v)); return [f, f === 10 ? "★ 10" : `★ ${f} – ${f}.9`];
+}
+function withGroups(items) {
+  if (!(S.sort === "imdb" || S.sort === "ours") || S.q.trim()) return items.map(cardHTML).join("");
+  let out = "", prev = null;
+  items.forEach((it, i) => {
+    const [k, label] = rGroup(it);
+    if (k !== prev) { const n = items.filter(x => rGroup(x)[0] === k).length; out += `<div class="gh ${k < 0 ? "none" : ""}">${esc(label)}<small>${n}</small></div>`; prev = k; }
+    out += cardHTML(it, i);
+  });
+  return out;
+}
+const plHue = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 360; };
+const PLICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h13M3 12h13M3 18h8"/><path d="M17 15v6l4-3z" fill="currentColor"/></svg>`;
+function drawPlaylists() {
+  const g = $("#grid"), pls = S.lib?.playlists || [], byId = new Map((S.lib?.items || []).map(x => [x.id, x])), q = S.q.trim().toLowerCase();
+  const match = it => !q || (it.title + " " + it.year + " " + it.actors + " " + it.genre).toLowerCase().includes(q);
+  g.classList.remove("plgrid2");
+  if (S.pl) {
+    const pl = pls.find(p => p.id === S.pl);
+    if (!pl) { S.pl = null; return drawPlaylists(); }
+    const items = pl.items.map(k => byId.get(k)).filter(Boolean).filter(match);
+    g.innerHTML = `<div class="plhead"><button class="plback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18 9 12l6-6"/></svg>Playlists</button><b>${esc(pl.name)}</b><span>${items.length} title${items.length === 1 ? "" : "s"}</span></div>` + items.map(cardHTML).join("");
+    $("#bempty").classList.toggle("hidden", !!items.length);
+    if (!items.length) $("#bempty").innerHTML = q ? `<b>No matches</b>Nothing in this playlist matches “${esc(S.q)}”.` : `<b>This playlist is empty</b>Add titles to it on the TV (right-click a title → Add to playlist).`;
+  } else {
+    const shown = pls.filter(p => !q || p.name.toLowerCase().includes(q) || p.items.some(k => byId.has(k) && match(byId.get(k))));
+    g.classList.add("plgrid2");
+    g.innerHTML = shown.map(p => {
+      const its = p.items.map(k => byId.get(k)).filter(x => x && x.poster).slice(0, 4);
+      const mos = its.length >= 4 ? its.map(x => `<img data-src="${esc(posterSrc(x.poster))}" alt="">`).join("")
+                : its.length ? `<img data-src="${esc(posterSrc(its[0].poster))}" alt="">` : `<span class="no">${PLICON}</span>`;
+      const n = p.items.filter(k => byId.has(k)).length;
+      return `<button class="plt" data-pl="${esc(p.id)}" style="--h:${p.hue ?? plHue(p.id)}"><div class="mos ${its.length && its.length < 4 ? "one" : ""}">${mos}</div><b>${esc(p.name)}</b><small>${n} title${n === 1 ? "" : "s"}</small></button>`;
+    }).join("");
+    $("#bempty").classList.toggle("hidden", !!shown.length);
+    if (!shown.length) $("#bempty").innerHTML = q ? `<b>No matches</b>No playlist matches “${esc(S.q)}”.` : `<b>No playlists yet</b>Make one on the TV: right-click a title → Add to playlist.`;
+  }
+  watchImgs(g);
+}
+function watchImgs(g) {
   gridObs?.disconnect();
-  // a poster only downloads if its spot stays near the screen for a moment - a fast flick doesn't queue hundreds of downloads
   const wait = new Map();
   gridObs = new IntersectionObserver(es => es.forEach(e => {
     const im = e.target;
@@ -526,8 +644,22 @@ function drawGrid() {
   }), {root: $("#p-browse"), rootMargin: "500px 0px"});
   $$("img[data-src]", g).forEach(im => gridObs.observe(im));
 }
-$("#grid").onclick = e => { const c = e.target.closest(".card"); if (!c) return; buzz(); openItem(S.lib.items.find(x => x.id === c.dataset.id)); };
-$("#btabs").onclick = e => { const b = e.target.closest("button"); if (!b) return; buzz(); S.btab = b.dataset.t; $$("#btabs button").forEach(x => x.classList.toggle("on", x === b)); segPill($("#btabs"));
+function drawGrid() {
+  document.body.classList.toggle("plmode", S.btab === "playlists");
+  if (S.btab === "playlists") return drawPlaylists();
+  $("#grid").classList.remove("plgrid2");
+  const items = list(), g = $("#grid");
+  $("#bempty").classList.toggle("hidden", !!items.length);
+  if (!items.length) $("#bempty").innerHTML = S.q ? `<b>No matches</b>Nothing called “${esc(S.q)}”.` : `<b>Nothing here yet</b>`;
+  g.innerHTML = withGroups(items);
+  watchImgs(g);
+}
+$("#grid").onclick = e => {
+  const pt = e.target.closest(".plt"); if (pt) { buzz(); S.pl = pt.dataset.pl; drawGrid(); $("#p-browse").scrollTop = 0; return; }
+  if (e.target.closest(".plback")) { buzz(); S.pl = null; drawGrid(); return; }
+  const c = e.target.closest(".card"); if (!c) return; buzz(); openItem(S.lib.items.find(x => x.id === c.dataset.id));
+};
+$("#btabs").onclick = e => { const b = e.target.closest("button"); if (!b) return; buzz(); S.btab = b.dataset.t; S.pl = null; $$("#btabs button").forEach(x => x.classList.toggle("on", x === b)); segPill($("#btabs"));
   document.body.classList.toggle("shows", S.btab === "series"); $("#p-browse").scrollTop = 0; drawGrid(); };
 let bqT = 0;
 $("#bq").oninput = () => { $("#bqx").classList.toggle("hidden", !$("#bq").value); clearTimeout(bqT); bqT = setTimeout(() => { S.q = $("#bq").value; drawGrid(); }, 150); };
@@ -595,7 +727,8 @@ function drawItem() {
       <div class="info"><small>${show ? "TV series" : "Movie"}</small><h2>${esc(it.title)}</h2><div class="kick">${esc(kick)}</div>
       ${it.genre ? `<div class="chips">${it.genre.split(",").map(g => `<span>${esc(g.trim())}</span>`).join("")}</div>` : ""}</div></div>
     <div class="scores">${sc(it.imdb != null ? it.imdb.toFixed(1) : null, "/10", "IMDb")}${sc(it.rt, "%", "Rotten Tomatoes")}${sc(it.mc, "/100", "Metacritic")}</div>
-    <div class="acts">${show ? "" : `<button class="btn pri" id="dplay">${PLAYI} Play</button>`}
+    <div class="where"><span>Play on</span><div class="wseg"><button data-w="tv" class="${S.where === "tv" ? "on" : ""}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg>TV</button><button data-w="phone" class="${S.where === "phone" ? "on" : ""}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>This phone</button></div></div>
+    <div class="acts">${show ? "" : `<button class="btn pri" id="dplay">${PLAYI} ${S.where === "phone" ? "Watch here" : "Play"}</button>`}
       <button class="btn" id="dopen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg>Show on TV</button>
       ${it.imdbID ? `<button class="btn" id="dtrail"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 9 5 3-5 3z" fill="currentColor"/></svg>Trailer</button>` : ""}</div>
     ${!show && copies.length > 1 ? `<div class="sect"><h3>Which copy</h3><div class="copies">${copies.map((c, i) => `<button class="copy ${i === S.copy ? "on" : ""}" data-i="${i}"><b>${i + 1}</b><span>${esc(c.label || c.path.split(/[\\/]/).pop())}</span></button>`).join("")}</div></div>` : ""}
@@ -606,6 +739,12 @@ function drawItem() {
   drawRates();
   $("#sx").onclick = () => { buzz(); closeItem(); };
   const dp = $("#dplay"); if (dp) dp.onclick = () => playFile(copies[S.copy] || copies[0]);
+  $$(".where button", $("#sbox")).forEach(b => b.onclick = () => {
+    buzz(); S.where = b.dataset.w; store("mgwhere", S.where);
+    $$(".where button", $("#sbox")).forEach(x => x.classList.toggle("on", x === b));
+    const d = $("#dplay"); if (d) d.innerHTML = `${PLAYI} ${S.where === "phone" ? "Watch here" : "Play"}`;
+    toast(S.where === "phone" ? "Plays on this phone" : "Plays on the TV");
+  });
   $("#dopen").onclick = async () => { buzz(); await post("open", {id: it.id}); toast("Opened on the TV"); };
   const dt = $("#dtrail"); if (dt) dt.onclick = async () => { buzz(); await post("trailer", {id: it.id}); toast("Playing the trailer on the TV"); };
   $$(".copy", $("#sbox")).forEach(b => b.onclick = () => { S.copy = +b.dataset.i; $$(".copy").forEach(x => x.classList.toggle("on", x === b)); buzz(); });
@@ -613,6 +752,7 @@ function drawItem() {
 }
 async function playFile(c, show) {
   if (!c) return; buzz(25);
+  if (S.where === "phone") return watchHere(c, show);
   const r = await post("play", {play: c.play || c.path, path: c.path, show}).catch(() => null);
   if (!r || r.ok === false) return toast((r && r.error) || "Couldn't play that");
   toast(r.english ? "Playing on the TV · English audio, no subtitles" : "Playing on the TV");
@@ -645,6 +785,7 @@ async function loadEps() {
     const r = await post("episodes", {path: it.path, title: it.title});
     if (S.item !== it) return;
     S.eps = r; S.lastW = r.lastWatched?.path || null;
+    post("queue", {op: "get"}).then(q => { if (q && q.queue) { S.queue = q.queue; if (S.item === it) drawEps(); } }).catch(() => {});
     const seasons = (r.seasons || []).map(s => s.season);
     const lastSea = S.lastW && (r.seasons || []).find(s => s.episodes.some(e => e.path === S.lastW));
     S.season = lastSea ? lastSea.season : seasons.find(n => n > 0) ?? seasons[0];
@@ -657,17 +798,114 @@ async function drawEps() {
   if (r.error || !(r.seasons || []).length) { el.innerHTML = `<div class="rhint">${esc(r.error || "No episode files found.")}</div>`; return; }
   const sea = r.seasons.find(s => s.season === S.season) || r.seasons[0];
   const key = it.imdbID + "|" + sea.season, names = seasonNames[key] || {};
-  el.innerHTML = `${r.seasons.length > 1 ? `<div class="seas">${r.seasons.map(s => `<button data-s="${s.season}" class="${s.season === sea.season ? "on" : ""}">${s.season === 0 ? "Extras" : "Season " + s.season}</button>`).join("")}</div>` : ""}
+  const Q = S.queue || [], qi = p => Q.findIndex(x => x.path === p);
+  el.innerHTML = (Q.length ? `<div class="qstrip"><div class="qtx"><b>Up next · ${Q.length} episode${Q.length === 1 ? "" : "s"}</b><small>${esc(Q[0].label + " · " + (Q[0].title || ""))}</small></div><button class="qclr">Clear</button><button class="qgo">${PLAYI}Play queue</button></div>` : "")
+    + `${r.seasons.length > 1 ? `<div class="seas">${r.seasons.map(s => `<button data-s="${s.season}" class="${s.season === sea.season ? "on" : ""}">${s.season === 0 ? "Extras" : "Season " + s.season}</button>`).join("")}</div>` : ""}
     <div class="eps">${sea.episodes.map((e, i) => { const nm = names[e.episode]; const last = e.path === S.lastW;
-      return `<button class="ep ${last ? "last" : ""}" data-i="${i}"><span class="n">${e.episode ?? "•"}</span><span class="tt">${last ? `<span class="lt">Last watched</span>` : ""}<b>${esc(nm?.title || e.title || e.name)}</b><small>${esc(e.name)}</small></span>${nm?.imdb ? `<span class="r">★ ${nm.imdb.toFixed(1)}</span>` : ""}<span class="pl">${PLAYI}</span></button>`; }).join("")}</div>`;
+      const q = qi(e.path);
+      return `<button class="ep ${last ? "last" : ""} ${q >= 0 ? "inq" : ""}" data-i="${i}"><span class="n">${e.episode ?? "•"}</span><span class="tt">${last ? `<span class="lt">Last watched</span>` : ""}<b>${esc(nm?.title || e.title || e.name)}</b><small>${esc(e.name)}</small></span>${nm?.imdb ? `<span class="r">★ ${nm.imdb.toFixed(1)}</span>` : ""}<span class="qa" role="button" aria-label="Queue">${q >= 0 ? q + 1 : QADDI}</span><span class="pl">${PLAYI}</span></button>`; }).join("")}</div>`;
   $$(".seas button", el).forEach(b => b.onclick = () => { buzz(); S.season = +b.dataset.s; drawEps(); });
-  $$(".ep", el).forEach(b => b.onclick = () => { const e = sea.episodes[+b.dataset.i]; playFile({path: e.path, play: e.path}, it.path); S.lastW = e.path; });
+  $$(".ep", el).forEach(b => b.onclick = ev => {
+    const e = sea.episodes[+b.dataset.i];
+    if (ev.target.closest(".qa")) {                         // + : add to / take off the queue
+      buzz(15);
+      const nm = names[e.episode], label = sea.season === 0 ? "Extra" : `S${sea.season} E${String(e.episode ?? "?").padStart(2, "0")}`;
+      const on = qi(e.path) >= 0;
+      post("queue", on ? {op: "remove", path: e.path} : {op: "add", items: [{path: e.path, show: it.path, showTitle: it.title, label, title: nm?.title || e.title || e.name}]})
+        .then(q => { if (q && q.queue) { S.queue = q.queue; drawEps(); toast(on ? "Removed from the queue" : `Queued ${label} · #${q.queue.findIndex(x => x.path === e.path) + 1}`); } }).catch(() => toast("Couldn't change the queue"));
+      return;
+    }
+    playFile({path: e.path, play: e.path}, it.path); S.lastW = e.path;
+  });
+  const qg = $(".qgo", el); if (qg) qg.onclick = async () => {
+    buzz(25);
+    const r = await post("queue_play", {mode: "now"}).catch(() => null);
+    if (!r || r.ok === false) return toast((r && r.error) || "Couldn't start the queue");
+    S.queue = r.queue || []; toast(`Playing ${r.count} episode${r.count === 1 ? "" : "s"} on the TV`);
+    setTimeout(() => { closeItem(); setPage("play"); }, 500);
+  };
+  const qc = $(".qclr", el); if (qc) qc.onclick = async () => { buzz(); const q = await post("queue", {op: "clear"}).catch(() => null); if (q) { S.queue = q.queue || []; drawEps(); toast("Queue cleared"); } };
   const lw = $(".ep.last", el); if (lw && !S.scrolledLast) { S.scrolledLast = true; }
   if (it.imdbID && sea.season > 0 && !seasonNames[key]) {
     seasonNames[key] = {};
     try { const s = await post("season", {imdbID: it.imdbID, season: sea.season}); for (const x of s.episodes || []) seasonNames[key][x.episode] = x; if (S.item === it) drawEps(); } catch (_) {}
   }
 }
+
+/* ---------------- watch on this phone ---------------- */
+async function watchHere(c, show) {
+  const path = c.play || c.path;
+  const r = await post("stream_url", {path, show}).catch(() => null);
+  if (!r || r.ok === false) return toast((r && r.error) || "Couldn't stream that to the phone");
+  const url = location.origin + r.url, title = S.item?.title || path.split(/[\\/]/).pop();
+  if (show) S.lastW = path;
+  try { if (MG && "playVideo" in MG && MG.playVideo(url, title, r.mime || "video/*")) { toast("Opening on this phone…"); return; } } catch (_) {}
+  openPhonePlayer(url, title, r.mime);
+}
+function openPhonePlayer(url, title, mime) {
+  const v = $("#vvid"); $("#vtitle").textContent = title; $("#vnote").classList.add("hidden");
+  $("#vext").href = "intent:" + url.replace(/^https?:/, "") + "#Intent;scheme=http;type=" + (mime || "video/*") + ";end";
+  $("#vplay").classList.remove("hidden");
+  v.src = url; v.play().catch(() => {});
+}
+function closePhonePlayer() {
+  if ($("#vplay").classList.contains("hidden")) return false;
+  const v = $("#vvid"); v.pause(); v.removeAttribute("src"); v.load(); $("#vplay").classList.add("hidden"); return true;
+}
+$("#vx").onclick = () => { buzz(); closePhonePlayer(); };
+$("#vvid").addEventListener("error", () => $("#vnote").classList.remove("hidden"));
+// plays but shows no picture (unsupported video codec, sound only)
+$("#vvid").addEventListener("loadedmetadata", () => { const v = $("#vvid"); if (!v.videoWidth) $("#vnote").classList.remove("hidden"); });
+
+/* ---------------- touchpad: the PC's mouse ---------------- */
+(() => {
+  const pad = $("#tpad"), dot = document.createElement("i"); dot.className = "dot2"; pad.appendChild(dot);
+  const pend = {dx: 0, dy: 0, sc: 0, hs: 0}, acts = [];
+  let busy = false, warned = false;
+  async function flush() {
+    if (busy) return;
+    const dx = Math.trunc(pend.dx), dy = Math.trunc(pend.dy), sc = Math.trunc(pend.sc), hs = Math.trunc(pend.hs), a = acts.shift();
+    if (!dx && !dy && !sc && !hs && !a) return;
+    pend.dx -= dx; pend.dy -= dy; pend.sc -= sc; pend.hs -= hs; busy = true;
+    try { const r = await post("mouse", {dx, dy, sc, hs, ...(a || {})}, 4000); if (r && r.ok === false && r.error && !warned) { warned = true; toast(r.error); } } catch (_) {}
+    busy = false; flush();
+  }
+  const sens = () => (+$("#msens").value || 16) / 10;
+  $("#msens").value = store("mgmsens") || 16; $("#msensv").textContent = sens().toFixed(1) + "×";
+  $("#msens").oninput = () => { store("mgmsens", $("#msens").value); $("#msensv").textContent = sens().toFixed(1) + "×"; };
+  const pt = e => { const t = e.touches; if (t.length >= 2) return {x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2}; return {x: t[0].clientX, y: t[0].clientY}; };
+  let t0 = 0, moved = 0, fingers = 0, maxF = 0, last = null;
+  const showDot = e => { const r = pad.getBoundingClientRect(), t = e.touches[0]; if (t) { dot.style.left = (t.clientX - r.left) + "px"; dot.style.top = (t.clientY - r.top) + "px"; } };
+  pad.addEventListener("touchstart", e => {
+    e.preventDefault(); pad.classList.add("touch", "used");
+    if (!fingers) { t0 = performance.now(); moved = 0; maxF = 0; }
+    fingers = e.touches.length; maxF = Math.max(maxF, fingers); last = pt(e); showDot(e);
+  }, {passive: false});
+  pad.addEventListener("touchmove", e => {
+    e.preventDefault(); if (!e.touches.length) return;
+    const p = pt(e), n = e.touches.length;
+    if (!last || n !== fingers) { last = p; fingers = n; return; }
+    const dx = p.x - last.x, dy = p.y - last.y; last = p; moved += Math.abs(dx) + Math.abs(dy); showDot(e);
+    if (n === 1) { const acc = 1 + Math.min(2.5, Math.hypot(dx, dy) / 14); pend.dx += dx * sens() * acc; pend.dy += dy * sens() * acc; }
+    else { pend.sc += dy * 5; pend.hs -= dx * 5; }           // two fingers: scroll the page under the mouse
+    flush();
+  }, {passive: false});
+  const end = e => {
+    e.preventDefault();
+    if (e.touches.length) { fingers = e.touches.length; last = pt(e); return; }
+    pad.classList.remove("touch");
+    if (performance.now() - t0 < 260 && moved < 14) { acts.push({btn: maxF >= 2 ? "right" : "left", act: "click"}); buzz(maxF >= 2 ? 18 : 8); flush(); }
+    fingers = 0; last = null;
+  };
+  pad.addEventListener("touchend", end, {passive: false});
+  pad.addEventListener("touchcancel", end, {passive: false});
+  // mouse buttons: hold one and move with the other hand to drag
+  $$(".mb").forEach(b => {
+    b.addEventListener("pointerdown", e => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add("down"); buzz(10); acts.push({btn: b.dataset.b, act: "down"}); flush(); });
+    const up = () => { if (!b.classList.contains("down")) return; b.classList.remove("down"); acts.push({btn: b.dataset.b, act: "up"}); flush(); };
+    b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up);
+  });
+})();
 
 /* ---------------- playing (VLC) ---------------- */
 let vlcT = 0, seeking = false, volDrag = false, lastSt = null;
@@ -746,7 +984,9 @@ fold();
 
 /* ---------------- Android back button ---------------- */
 window.mgBack = () => {
+  if (closePhonePlayer()) return true;
   if (closeItem()) return true;
+  if (S.page === "browse" && S.btab === "playlists" && S.pl) { S.pl = null; drawGrid(); return true; }
   if (!$("#pair").classList.contains("hidden")) return false;
   if (S.page !== "remote") { setPage("remote"); return true; }
   return false;

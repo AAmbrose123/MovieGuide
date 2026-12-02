@@ -27,7 +27,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = "Movie Guide"
-VERSION = "1.0.21"                       # set automatically by the GitHub build from the release tag
+VERSION = "1.0.22"                       # set automatically by the GitHub build from the release tag
 GITHUB_REPO = "AAmbrose123/MovieGuide"  # where updates are published
 FROZEN = getattr(sys, "frozen", False)  # True when running as the built MovieGuide.exe
 HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
@@ -3229,7 +3229,11 @@ def _ui_prefs(self, a=None):
     if a.get("view") in ("posters", "list"):
         self.store.config["gridView"] = a["view"]
         self.store.touch()
-    return {"motion": self.store.config.get("motion", True), "view": self.store.config.get("gridView", "posters")}
+    if isinstance(a.get("listScale"), (int, float)):
+        self.store.config["listScale"] = max(0.6, min(2.0, float(a["listScale"])))
+        self.store.touch()
+    return {"motion": self.store.config.get("motion", True), "view": self.store.config.get("gridView", "posters"),
+            "listScale": self.store.config.get("listScale", 1.0)}
 
 
 App.ui_prefs = _ui_prefs
@@ -3627,6 +3631,143 @@ def _play(self, a):
 App.play = _play
 
 
+# ---------------------------------------------------------------- episode queue ("up next")
+# A list of episodes you line up; playing it hands VLC the whole list as its playlist, so they run one after
+# another (and the phone's Next / Previous skip through them). Kept in the config so it survives a restart.
+QUEUE_KEYS = ("path", "show", "label", "title", "showTitle")
+
+
+def _queue(self, a=None):
+    """op: get | add (items, next=True puts them first) | remove (paths) | move (path, by -1/+1, or to index) | clear"""
+    a = a or {}
+    op = a.get("op") or "get"
+    with self.store.lock:
+        q = self.store.config.setdefault("queue", [])
+        if op == "add":
+            items = [i for i in (a.get("items") or []) if isinstance(i, dict) and i.get("path") and _known_path(self, i["path"])]
+            clean = [{k: (str(i[k])[:400] if i.get(k) is not None else None) for k in QUEUE_KEYS} for i in items[:300]]
+            paths = {i["path"] for i in clean}
+            q[:] = [x for x in q if x.get("path") not in paths]          # adding one that's already in moves it
+            if a.get("next"):
+                q[0:0] = clean
+            else:
+                q.extend(clean)
+        elif op == "remove":
+            gone = set(a.get("paths") or [a.get("path")])
+            q[:] = [x for x in q if x.get("path") not in gone]
+        elif op == "move":
+            i = next((n for n, x in enumerate(q) if x.get("path") == a.get("path")), -1)
+            if i >= 0:
+                to = a.get("to") if isinstance(a.get("to"), int) else i + int(a.get("by") or 0)
+                to = max(0, min(len(q) - 1, to))
+                q.insert(to, q.pop(i))
+        elif op == "clear":
+            q.clear()
+        if op != "get":
+            self.store.touch()
+        out = [dict(x) for x in q]
+    if op != "get":
+        RELAY.push({"type": "queue", "queue": out})
+    return {"queue": out}
+
+
+def _queue_play(self, a=None):
+    """Hand the queue to VLC. mode "now": replace whatever VLC is playing and start the queue.
+    mode "after": add the queue to the end of what VLC is already playing (starts it if VLC isn't open)."""
+    a = a or {}
+    with self.store.lock:
+        items = [dict(x) for x in self.store.config.get("queue") or []]
+    items = [i for i in items if i.get("path") and Path(i["path"]).suffix.lower() in VIDEO_EXT
+             and _known_path(self, i["path"]) and os.path.exists(i["path"])]
+    if not items:
+        return {"ok": False, "error": "The queue is empty."}
+    vlc = _find_vlc()
+    if not vlc:
+        return {"ok": False, "error": "Playing a queue needs VLC, and VLC isn't installed."}
+    targets = [i["path"] for i in items]
+    english = False
+    try:
+        english = self.store.config.get("englishVLC", True) and self._lang_of(targets[0]).lower() == "english"
+    except Exception:
+        pass
+    opts = [":audio-language=en,eng", ":no-sub-autodetect-file", ":sub-track-id=-1"] if english else []
+    extra = {"option": opts} if opts else {}
+    mode = a.get("mode") or "now"
+    try:
+        st = _vlc_req({})
+        running = True
+    except Exception:
+        st, running = None, False
+    if running and mode == "after" and (st or {}).get("state") in ("playing", "paused"):
+        for t in targets:
+            _vlc_req({"command": "in_enqueue", "input": t, **extra})
+        started = False
+    elif running:
+        _vlc_req({"command": "pl_empty"})
+        _vlc_req({"command": "in_play", "input": targets[0], **extra})
+        for t in targets[1:]:
+            _vlc_req({"command": "in_enqueue", "input": t, **extra})
+        started = True
+    else:
+        args = [vlc, *_vlc_args(), "--no-one-instance"]
+        if english:
+            args += ["--audio-language=en,eng", "--no-spu"]
+        App._vlc_proc = subprocess.Popen(args + targets, close_fds=True, creationflags=getattr(subprocess, "DETACHED_PROCESS", 0))
+        started = True
+    if started:
+        threading.Thread(target=lambda: (time.sleep(0.8), _front_vlc(_vlc_pids())), daemon=True).start()
+        if items[0].get("show"):
+            self.set_last({"show": items[0]["show"], "path": items[0]["path"]})
+            RELAY.push({"type": "lastw", "lastWatched": self.store.config.get("lastWatched", {})})
+    _queue_watch(self, items, fresh=started)
+    with self.store.lock:
+        done = set(targets)
+        q = self.store.config.setdefault("queue", [])
+        q[:] = [x for x in q if x.get("path") not in done]
+        self.store.touch()
+        left = [dict(x) for x in q]
+    RELAY.push({"type": "queue", "queue": left})
+    return {"ok": True, "count": len(targets), "started": started, "english": english, "queue": left}
+
+
+def _queue_watch(app, items, fresh):
+    """While VLC works through a queue, keep each show's "last watched" on the episode that's actually playing."""
+    m = {} if fresh else dict(getattr(App, "_qmap", {}) or {})
+    for i in items:
+        if i.get("show"):
+            m[os.path.basename(i["path"]).lower()] = (i["show"], i["path"])
+    App._qmap = m
+    if getattr(App, "_qwatch", None) and App._qwatch.is_alive():
+        return
+
+    def run():
+        last, misses, end = None, 0, time.time() + 16 * 3600
+        time.sleep(3)
+        while time.time() < end and getattr(App, "_qmap", None):
+            try:
+                st = _vlc_req({}, timeout=2)
+                misses = 0
+                meta = ((st.get("information") or {}).get("category") or {}).get("meta") or {}
+                hit = App._qmap.get((meta.get("filename") or "").lower())
+                if hit and hit[1] != last:
+                    last = hit[1]
+                    app.set_last({"show": hit[0], "path": hit[1]})
+                    RELAY.push({"type": "lastw", "lastWatched": app.store.config.get("lastWatched", {})})
+            except Exception:
+                misses += 1
+                if misses >= 6:                     # VLC has been closed
+                    App._qmap = {}
+                    return
+            time.sleep(5)
+
+    App._qwatch = threading.Thread(target=run, daemon=True)
+    App._qwatch.start()
+
+
+App.queue = _queue
+App.queue_play = _queue_play
+
+
 def _vlc(self, a):
     """Phone playback buttons -> VLC. cmd: status | pause | play | stop | seek (val "+10"/"-10"/"42%") |
     volume (val "+20"/"-20"/0-320 for %) | fullscreen | audio (val id) | subs (val id, -1 = off) | next | prev"""
@@ -3839,6 +3980,8 @@ def make_remote_handler(app):
                     return self._send(200, REMOTE_UI_FILE.read_bytes(), "text/html; charset=utf-8")
                 except OSError:
                     return self._send(500, b"remote_ui.html is missing", "text/plain")
+            if u.path.startswith("/remote/stream/"):                       # watch on the phone
+                return self._stream(q)
             m = re.match(r"^/remote/poster/(tt\d+|[\w-]+?)(?:_(M|H))?\.jpg$", u.path)
             if m:
                 if not self._authed(q):
@@ -3849,6 +3992,62 @@ def make_remote_handler(app):
                     return self._send(200, p.read_bytes(), mime, "private, max-age=86400")
                 return self._send(404, b"", "text/plain")
             self._send(404, b"not found", "text/plain")
+
+        def do_HEAD(self):
+            u = urllib.parse.urlparse(self.path)
+            if u.path.startswith("/remote/stream/"):
+                return self._stream(urllib.parse.parse_qs(u.query))
+            self.send_response(404)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def _stream(self, q):
+            """A video file from the library, with seeking (HTTP ranges), for a player on the phone."""
+            target = (q.get("p") or [""])[0]
+            if not self._authed(q):
+                return self._send(403, b"", "text/plain")
+            if (not target or Path(target).suffix.lower() not in VIDEO_EXT or not _known_path(app, target)
+                    or not os.path.isfile(target)):
+                return self._send(404, b"", "text/plain")
+            size = os.path.getsize(target)
+            start, end, code = 0, size - 1, 200
+            m = re.match(r"^bytes=(\d*)-(\d*)$", (self.headers.get("Range") or "").strip())
+            if m and (m.group(1) or m.group(2)):
+                if m.group(1):
+                    start = int(m.group(1))
+                    end = min(int(m.group(2)), size - 1) if m.group(2) else size - 1
+                else:
+                    start = max(0, size - int(m.group(2)))
+                if start >= size or start > end:
+                    self.send_response(416)
+                    self.send_header("Content-Range", f"bytes */{size}")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+                code = 206
+            self.send_response(code)
+            self.send_header("Content-Type", STREAM_MIME.get(Path(target).suffix.lower(), "application/octet-stream"))
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Length", str(end - start + 1))
+            if code == 206:
+                self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            if self.command == "HEAD":
+                return
+            try:
+                with open(target, "rb") as f:
+                    f.seek(start)
+                    left = end - start + 1
+                    while left > 0:
+                        chunk = f.read(min(1 << 20, left))
+                        if not chunk:
+                            break
+                        self.wfile.write(chunk)
+                        left -= len(chunk)
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError):
+                pass                                          # the player seeked elsewhere or was closed
+            self.close_connection = True
 
         def do_POST(self):
             u = urllib.parse.urlparse(self.path)
@@ -3922,9 +4121,59 @@ def make_remote_handler(app):
                 return app.ratings()
             if name == "vlc":
                 return app.vlc(a)
+            if name == "mouse":
+                return _mouse(a)
+            if name == "stream_url":
+                target = a.get("path") or ""
+                if not target or Path(target).suffix.lower() not in VIDEO_EXT or not _known_path(app, target):
+                    return {"ok": False, "error": "That file can't be streamed."}
+                if a.get("show"):
+                    app.set_last({"show": a["show"], "path": target})
+                    RELAY.push({"type": "lastw", "lastWatched": app.store.config.get("lastWatched", {})})
+                tok = self.headers.get("X-MG-Token") or ""
+                url = "/remote/stream/" + urllib.parse.quote(os.path.basename(target)) + "?" + urllib.parse.urlencode({"t": tok, "p": target})
+                return {"ok": True, "url": url, "mime": STREAM_MIME.get(Path(target).suffix.lower(), "video/*"),
+                        "size": os.path.getsize(target) if os.path.isfile(target) else 0}
+            if name == "queue":
+                return app.queue({k: a.get(k) for k in ("op", "items", "next", "path", "paths", "by", "to")})
+            if name == "queue_play":
+                return app.queue_play({"mode": a.get("mode")})
             return {"error": "unknown command"}
 
     return R
+
+
+STREAM_MIME = {".mp4": "video/mp4", ".m4v": "video/mp4", ".mkv": "video/x-matroska", ".webm": "video/webm", ".avi": "video/x-msvideo",
+               ".mov": "video/quicktime", ".wmv": "video/x-ms-wmv", ".mpg": "video/mpeg", ".mpeg": "video/mpeg", ".ts": "video/mp2t",
+               ".m2ts": "video/mp2t", ".flv": "video/x-flv"}
+MOUSE_BTN = {"left": (0x0002, 0x0004), "right": (0x0008, 0x0010), "middle": (0x0020, 0x0040)}
+
+
+def _mouse(a):
+    """Phone touchpad -> the PC's mouse. dx/dy: move (pixels, Windows' pointer speed applies); sc / hs: scroll
+    (120 = one notch; up / right positive); btn + act: "click" | "down" | "up" | "double"."""
+    if os.name != "nt":
+        return {"ok": False, "error": "The touchpad only works on Windows."}
+    import ctypes
+    u = ctypes.windll.user32
+    clamp = lambda v, m: max(-m, min(m, int(v or 0)))
+    dx, dy = clamp(a.get("dx"), 4000), clamp(a.get("dy"), 4000)
+    if dx or dy:
+        u.mouse_event(0x0001, dx, dy, 0, 0)
+    sc, hs = clamp(a.get("sc"), 2400), clamp(a.get("hs"), 2400)
+    if sc:
+        u.mouse_event(0x0800, 0, 0, sc, 0)
+    if hs:
+        u.mouse_event(0x1000, 0, 0, hs, 0)
+    b = MOUSE_BTN.get(a.get("btn"))
+    if b:
+        act = a.get("act") or "click"
+        for _ in range(2 if act == "double" else 1):
+            if act in ("down", "click", "double"):
+                u.mouse_event(b[0], 0, 0, 0, 0)
+            if act in ("up", "click", "double"):
+                u.mouse_event(b[1], 0, 0, 0, 0)
+    return {"ok": True}
 
 
 def _known_path(app, target):

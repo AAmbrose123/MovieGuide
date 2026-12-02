@@ -64,6 +64,13 @@ body.pls .grid{display:none}
 .gsec.pin{color:var(--acc)}
 .gsec svg{width:16px;height:16px}
 .gsec[hidden]{display:none}
+/* score groups (sorting by a rating) */
+.gsec.rg{margin:22px 0 -6px;font-size:20px;letter-spacing:.6px;color:var(--text);text-transform:none}
+.gsec.rg:first-child,.gsec.all+.gsec.rg{margin-top:6px}
+.gsec.rg b{color:var(--acc);font-weight:800}
+.gsec.rg small{font-family:var(--font);font-size:13px;font-weight:600;color:var(--dim);letter-spacing:0;text-transform:none}
+.gsec.rg.none b{color:var(--mute)}
+body.listview #scroller .card.lfirst::after{white-space:nowrap}
 .pinbadge{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:6px;padding:6px 0;
     background:linear-gradient(180deg,var(--acc),color-mix(in srgb,var(--acc) 75%,#000));color:#111;font-size:11.5px;font-weight:900;letter-spacing:1.4px;
     box-shadow:0 4px 14px rgba(0,0,0,.45);z-index:2}
@@ -290,6 +297,7 @@ button,input,select{font:inherit;color:inherit}
 .pw img.now{transition:none}
 .pw img.ok{opacity:1}
 .ph{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:14px;background:linear-gradient(160deg,var(--surf2),var(--surf) 70%)}
+.pw:has(> img.ok) .ph{display:none}       /* the poster has loaded: don't keep drawing the placeholder under it */
 .ph b{font-family:var(--display);font-size:17px;line-height:1.2;color:#dad8d2;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .ph small{color:var(--dim);margin-top:6px;font-size:12px}
 .card.pending .ph::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.06) 50%,transparent 70%);background-size:200% 100%;animation:shimmer 1.3s infinite linear}
@@ -488,6 +496,7 @@ body.motion .pvcard:hover{transform:translateY(-4px)}
 /* ---- motion pack, round three ---- */
 /* (no build-up inside title pages: everything appears at once) */
 #scroller.scrolling .card{pointer-events:none}
+body.kbnav #scroller .card{pointer-events:none}
 /* ---- Posters / Names switch, and the names-only list ---- */
 .viewsw{display:flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:11px;background:var(--surf);flex:none}
 .viewsw button{display:flex;align-items:center;gap:6px;padding:6px 11px;border:0;border-radius:8px;background:none;color:var(--mute);font:650 13px var(--font);cursor:pointer;transition:background .15s,color .15s}
@@ -495,27 +504,46 @@ body.motion .pvcard:hover{transform:translateY(-4px)}
 .viewsw button.on{background:var(--acc);color:#111}
 .viewsw svg{width:15px;height:15px;flex:none}
 body.pls .viewsw{display:none}
-body.listview .grid{grid-template-columns:minmax(0,1fr);gap:6px;max-width:1500px;margin:0 auto;padding-top:20px}
-body.listview #scroller .card{position:relative;display:flex;align-items:center;gap:20px;min-height:86px;padding:14px 22px 14px 28px;border-radius:14px;
-  background:var(--surf);border:1px solid var(--line);contain-intrinsic-size:auto 92px;scroll-margin:16px 0;transition:background .15s,border-color .15s,box-shadow .15s}
-body.listview #scroller .card::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:0 4px 4px 0;background:var(--acc);opacity:0;transition:opacity .15s}
-body.listview #scroller .card:nth-child(even of .card:not([hidden])){background:#13161c}
-body.listview #scroller .card:hover{background:var(--surf2);border-color:var(--line2)}
-body.listview #scroller .card:hover::before{opacity:1}
+body.listview{--ls:1}
+body.listview .grid{grid-template-columns:minmax(0,1fr);gap:0;max-width:none;margin:0;padding:calc(24px * var(--ls)) 64px 120px 40px}
+body.listview #scroller .card[hidden]{display:none}      /* other tab / filtered out (the display:flex below would show them) */
+body.listview #scroller .card{position:relative;display:flex;align-items:center;gap:calc(20px * var(--ls));min-height:calc(72px * var(--ls));
+  padding:calc(14px * var(--ls)) calc(22px * var(--ls)) calc(14px * var(--ls)) calc(28px * var(--ls));border-radius:calc(14px * var(--ls));
+  background:#1b1e27;border:1px solid #2d323f;box-shadow:0 2px 8px rgba(0,0,0,.35);contain-intrinsic-size:auto calc(73px * var(--ls));
+  scroll-margin:calc(60px * var(--ls)) 0;transition:background .15s,border-color .15s,box-shadow .15s}
+body.listview #scroller .card{background:transparent;border:0;border-bottom:1px solid #262a35;border-radius:0;box-shadow:none}
+body.listview #scroller .card.lfirst{border-top:0}
+body.listview #scroller .card::before{content:"";position:absolute;left:0;top:calc(14px * var(--ls));bottom:calc(14px * var(--ls));width:5px;border-radius:0 4px 4px 0;background:var(--acc);opacity:0;transition:opacity .15s}
+body.listview:not(.kbnav) #scroller .card:hover{background:rgba(255,255,255,.045);border-radius:12px;border-bottom-color:transparent}
+body.listview:not(.kbnav) #scroller .card:hover::before{opacity:1}
+/* A, B, C... section headings (A-Z order) */
+body.listview #scroller .card.lfirst{margin-top:calc(46px * var(--ls));content-visibility:visible;contain:none}
+body.listview #scroller .card.lfirst:first-child{margin-top:calc(40px * var(--ls))}
+body.listview #scroller .card.lfirst::after{content:attr(data-letter);position:absolute;left:calc(6px * var(--ls));bottom:calc(100% + 8px * var(--ls));
+  font:800 calc(24px * var(--ls))/1 var(--display);color:var(--acc);letter-spacing:.04em;pointer-events:none}
 body.listview #scroller .card .meta{flex:1;min-width:0;padding:0;transform:none!important;text-shadow:none!important}
-body.listview #scroller .card .meta .t{font:700 26px/1.25 var(--display);color:#fff;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;letter-spacing:.005em}
-body.listview #scroller .card .meta .s{font-size:17px;color:#c3c4cd;margin-top:5px}
+body.listview #scroller .card .meta .t{font:700 calc(30px * var(--ls))/1.3 var(--display);color:#f2f3f6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;letter-spacing:.005em}
+body.listview #scroller .card .meta .s,body.listview #scroller .card .lbadges{display:none}
+body.listview #scroller .card .meta .t small{font:600 .62em var(--font);color:#7d8191;margin-left:.6em;letter-spacing:0}
+body.listview #scroller .card .meta .s{font-size:calc(17px * var(--ls));color:#c3c4cd;margin-top:calc(5px * var(--ls))}
 body.listview #scroller .card.pinned .meta .t{color:var(--acc)}
 body.listview #scroller .card.pending .meta .s{font-style:italic}
-body.listview.kbnav #scroller .card:is(:focus-visible,.kbcur){background:var(--accsoft);border-color:var(--acc);box-shadow:0 0 0 2px var(--acc),0 10px 30px rgba(0,0,0,.35);transform:none}
+body.listview.kbnav #scroller .card:is(:focus-visible,.kbcur){background:#2a1a12;border-color:var(--acc);border-radius:12px;box-shadow:0 0 0 2px var(--acc),0 10px 30px rgba(0,0,0,.45);transform:none}
+body.shows.listview.kbnav #scroller .card:is(:focus-visible,.kbcur){background:#0f2230}
 body.listview.kbnav #scroller .card:is(:focus-visible,.kbcur)::before{opacity:1}
+/* + / - size readout */
+#lsize{position:fixed;left:50%;top:96px;transform:translate(-50%,-10px);z-index:120;padding:10px 18px;border-radius:12px;background:rgba(22,25,32,.96);border:1px solid var(--line2);
+  font:800 17px var(--font);color:#fff;opacity:0;pointer-events:none;transition:opacity .2s,transform .3s var(--spring,ease)}
+#lsize.on{opacity:1;transform:translate(-50%,0)}
+#lsize small{display:block;font-weight:600;font-size:12px;color:var(--mute);margin-top:6px;text-align:center}
+#lsize{padding:12px 22px;text-align:center}
 .lbadges{display:flex;align-items:center;gap:8px;flex:none}
-.lbadges{gap:10px}
-.lbadges span{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 13px;border-radius:10px;font-weight:800;font-size:19px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lbadges{gap:calc(10px * var(--ls,1))}
+.lbadges span{display:inline-flex;align-items:center;gap:calc(6px * var(--ls,1));height:calc(40px * var(--ls,1));padding:0 calc(13px * var(--ls,1));border-radius:calc(10px * var(--ls,1));font-weight:800;font-size:calc(19px * var(--ls,1));font-variant-numeric:tabular-nums;white-space:nowrap}
 .lsc{background:rgba(245,197,24,.13);color:var(--imdb);border:1px solid rgba(245,197,24,.35)}
-.lsc b{font-size:11px;font-weight:900;letter-spacing:.04em;padding:2px 4px;border-radius:4px;background:var(--imdb);color:#111}
+.lsc b{font-size:calc(12px * var(--ls,1));font-weight:900;letter-spacing:.04em;padding:2px 4px;border-radius:4px;background:var(--imdb);color:#111}
 .lavg{border:1px solid transparent}
-.lavg svg{width:15px;height:15px;fill:currentColor}
+.lavg svg{width:calc(16px * var(--ls,1));height:calc(16px * var(--ls,1));fill:currentColor}
 .lcopies{background:var(--surf2);color:var(--text);border:1px solid var(--line2)}
 .lpin{background:var(--accsoft);color:var(--acc)}
 .lpin svg{width:15px;height:15px}
@@ -582,6 +610,9 @@ body.motion .trov.closing .tstage{animation:stageout .3s ease-in both}
 /* a slow, faint aurora behind everything, in the tab's colour */
 .aurora{position:fixed;inset:-20%;z-index:-1;pointer-events:none;opacity:0;transition:opacity 1s}
 body.motion .aurora{opacity:1}
+body.listview .aurora{display:none}
+
+body.listview{background:var(--bg)!important}
 body.motion{background:transparent}            /* the page root has the same colour - this lets the aurora show through */
 .aurora i{position:absolute;width:60vmax;height:60vmax;border-radius:50%;background:radial-gradient(circle,var(--accsoft) 0,transparent 62%)}
 .aurora i:nth-child(1){left:-10%;top:-10%;}
@@ -796,7 +827,58 @@ body.motion #scroller .card:hover .pw::before{transition:transform .9s var(--eas
 .epview{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px;margin:0 0 14px;gap:4px}
 .epview button{border:0;background:none;padding:7px 14px;border-radius:9px;cursor:pointer;font-weight:650;color:var(--mute);font-size:13px}
 .epview button.on{background:var(--acc);color:#111}
-.ep{grid-template-columns:58px 1fr auto 44px 22px !important}
+.ep{grid-template-columns:58px 1fr auto 38px 44px 22px !important}
+/* add-to-queue button on each episode, and the number it has in the queue */
+.ep .qb{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--mute);border:1px solid transparent;transition:background .12s,color .12s,border-color .12s}
+.ep .qb svg{width:18px;height:18px}
+.ep .qb:hover{background:rgba(255,255,255,.1);color:#fff}
+.ep.inq .qb{background:var(--accsoft);color:var(--acc);border-color:rgba(255,122,61,.45);font:800 14px/1 var(--font);font-variant-numeric:tabular-nums}
+.ep.inq .qb:hover{background:rgba(255,90,90,.16);color:#ff8a8a;border-color:rgba(255,90,90,.4)}
+.ep.inq .qb:hover i{display:none}.ep.inq .qb:hover::after{content:"✕";font-size:13px}
+.ep.inq .qb i{font-style:normal}
+/* up next: the queue panel (bottom right, on every screen) */
+#qdock{position:fixed;right:24px;bottom:24px;z-index:80;width:430px;max-width:calc(100vw - 48px);background:rgba(22,25,33,.97);border:1px solid var(--line2);
+  border-radius:18px;box-shadow:0 22px 60px rgba(0,0,0,.6);font-family:var(--font);color:var(--text);display:none;overflow:hidden}
+#qdock.on{display:block}
+body.motion #qdock.on{animation:qin .35s var(--spring,ease) both}
+@keyframes qin{from{opacity:0;transform:translateY(16px) scale(.97)}}
+#qdock .qhead{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 14px;cursor:pointer}
+#qdock .qic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--accsoft);color:var(--acc)}
+#qdock .qic svg{width:22px;height:22px}
+#qdock .qtx{flex:1;min-width:0}
+#qdock .qtx b{display:block;font-size:15px;font-weight:750}
+#qdock .qtx small{display:block;font-size:12.5px;color:var(--mute);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#qdock button{font:inherit;cursor:pointer;border:0;color:inherit}
+#qdock .qplay{display:flex;align-items:center;gap:7px;height:40px;padding:0 16px;border-radius:11px;background:var(--acc);color:#111;font-weight:800;font-size:14px}
+#qdock .qplay:hover{filter:brightness(1.1)}
+#qdock .qexp{width:34px;height:34px;border-radius:10px;background:transparent;display:grid;place-items:center;color:var(--mute)}
+#qdock .qexp:hover{background:rgba(255,255,255,.08);color:#fff}
+#qdock .qexp svg{width:18px;height:18px;transition:transform .25s}
+#qdock.open .qexp svg{transform:rotate(180deg)}
+#qdock .qbody{display:none;border-top:1px solid var(--line)}
+#qdock.open .qbody{display:block}
+#qdock .qlist{list-style:none;margin:0;padding:6px;max-height:min(52vh,520px);overflow-y:auto;overscroll-behavior:contain}
+#qdock .qlist li{display:flex;align-items:center;gap:10px;padding:8px 6px 8px 8px;border-radius:10px}
+#qdock .qlist li:hover{background:rgba(255,255,255,.05)}
+#qdock .qn{flex:none;width:24px;text-align:center;font:800 15px var(--display);color:var(--acc);font-variant-numeric:tabular-nums}
+#qdock .qt{flex:1;min-width:0}
+#qdock .qt b{display:block;font-size:13.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#qdock .qt b span{color:var(--acc);font-weight:800;margin-right:6px}
+#qdock .qt small{display:block;font-size:11.5px;color:var(--dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#qdock .qlist li button{flex:none;width:30px;height:30px;border-radius:8px;background:transparent;color:var(--mute);display:grid;place-items:center;opacity:.55}
+#qdock .qlist li:hover button{opacity:1}
+#qdock .qlist li button:hover{background:rgba(255,255,255,.1);color:#fff}
+#qdock .qlist li button[data-a="x"]:hover{background:rgba(255,90,90,.16);color:#ff8a8a}
+#qdock .qlist li button:disabled{visibility:hidden}
+#qdock .qlist li button svg{width:16px;height:16px}
+#qdock .qfoot{display:flex;gap:8px;flex-wrap:wrap;padding:10px 12px 12px;border-top:1px solid var(--line)}
+#qdock .qbtn{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border-radius:10px;background:var(--surf2);border:1px solid var(--line2)!important;font-size:13px;font-weight:700}
+#qdock .qbtn:hover{background:#2c3140}
+#qdock .qbtn.ghost{margin-left:auto;background:transparent;color:var(--mute)}
+#qdock .qbtn.ghost:hover{color:#ff8a8a;background:rgba(255,90,90,.1)}
+#qdock .qkeys{padding:0 14px 12px;font-size:11.5px;color:var(--dim)}
+#qdock .qkeys kbd{font:700 11px var(--font);background:#2a2e3a;border-radius:4px;padding:1px 6px;color:#dcdad4}
+body:has(#trailer.on) #qdock{display:none}
 .pinb{width:30px;height:30px;border-radius:8px;border:0;background:transparent;color:#4b5060;cursor:pointer;display:grid;place-items:center;opacity:0;transition:.12s}
 .ep:hover .pinb{opacity:1}
 .pinb:hover{background:rgba(255,255,255,.08);color:var(--text)}
@@ -1007,6 +1089,16 @@ function regroup() {
   }
 }
 function makeCard(it) { const el = document.createElement("div"); el.className = "card"; el.tabIndex = 0; el.dataset.id = it.id; fillCard(el, it); return el; }
+/* titles that more than one movie (or show) shares, e.g. two "Dune"s */
+let _sameT = {t: 0, set: null};
+function sameTitle(it, title) {
+  if (performance.now() - _sameT.t > 500) {                       // titles fill in as they're looked up: refresh now and then
+    const seen = new Map();
+    for (const v of S.lib.views.values()) { const k = v.type + "|" + (v.data?.Title || v.title || "").toLowerCase(); seen.set(k, (seen.get(k) || 0) + 1); }
+    _sameT = {t: performance.now(), set: new Set([...seen].filter(([, c]) => c > 1).map(([k]) => k))};
+  }
+  return _sameT.set.has(it.type + "|" + title.toLowerCase());
+}
 function fillCard(el, it) {
   const d = it.data, title = d?.Title || it.title, src = posterURL(d);
   const n = it.copies ? it.copies.length : 1;
@@ -1014,20 +1106,13 @@ function fillCard(el, it) {
   el.classList.toggle("pinned", S.pinCards.includes(it.id));
   const pinned = S.pinCards.includes(it.id), my = rSig(it);
   if (S.listView) {                                  // names only: no poster, nothing to download
-    const imdb = typeof d?.imdb === "number" ? d.imdb : null, avg = avgRating(it);
-    const sig = ["L", title, n, it.status, pinned, my, imdb].join("|");
-    if (el._sig !== sig) {
-      el._sig = sig; el._src = undefined;
-      el.innerHTML = `<div class="meta"><div class="t"></div><div class="s"></div></div><div class="lbadges">`
-        + (it.status === "missing" ? `<span class="lwarn" title="Couldn't find a match — open it and use Fix match">?</span>` : "")
-        + (pinned ? `<span class="lpin" title="Pinned">${PIN}</span>` : "")
-        + (n > 1 ? `<span class="lcopies" title="${n} copies">${n}×</span>` : "")
-        + (avg ? `<span class="lavg" style="${heatStyle(avg)}" title="Our average rating">${STAR}${fmtAvg(avg)}</span>` : "")
-        + (imdb != null ? `<span class="lsc" title="IMDb rating"><b>IMDb</b>${imdb.toFixed(1)}</span>` : "")
-        + `</div>`;
+    if (el._sig !== "L") {                          // just the title
+      el._sig = "L"; el._src = undefined; el.innerHTML = `<div class="meta"><div class="t"></div></div>`;
     }
-    $(".t", el).textContent = title; $(".t", el).title = title;
-    $(".s", el).textContent = it.status === "pending" ? "Looking it up…" : subline(it);
+    const t = $(".t", el), y = d?.Year || it.year;
+    if (y && sameTitle(it, title)) t.innerHTML = `${esc(title)}<small>${esc(String(y))}</small>`;   // two with this name: tell them apart
+    else t.textContent = title;
+    t.title = title;
     return;
   }
   el._sig = undefined;
@@ -1056,10 +1141,82 @@ function setView(v, save = true) {
   document.body.classList.toggle("listview", S.listView);
   document.querySelectorAll("#viewsw button").forEach(b => { const on = b.dataset.v === (S.listView ? "list" : "posters"); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
   for (const [id, el] of S.lib.cards || []) { const it = S.lib.views.get(id); if (it) { el._src = undefined; fillCard(el, it); } }
+  requestAnimationFrame(() => requestAnimationFrame(markLetters));
   if (save) api("ui_prefs", {view: S.listView ? "list" : "posters"}).catch(() => {});
 }
 document.querySelectorAll("#viewsw button").forEach(b => b.onclick = () => setView(b.dataset.v));
-api("ui_prefs").then(r => { if (r && r.view === "list") setView("list", false); }).catch(() => {});
+/* A, B, C... headings in the names list (A-Z order, no search) - and score groups when sorting by a rating */
+const RATING_SORTS = {imdb: 1, rt: 1, mc: 1, my: 1};
+function ratingGroup(it, sort) {
+  const d = it.data || {};
+  if (sort === "imdb") { const v = d.imdb; if (typeof v !== "number") return [-1, "No IMDb score"]; const f = Math.min(9, Math.floor(v)); return [f, f === 9 ? "IMDb 9.0 and up" : `IMDb ${f}.0 – ${f}.9`]; }
+  if (sort === "rt") { const v = d.rt; if (v == null) return [-1, "No Rotten Tomatoes score"]; const f = Math.min(90, Math.floor(v / 10) * 10); return [f, f === 90 ? "Rotten Tomatoes 90 – 100%" : `Rotten Tomatoes ${f} – ${f + 9}%`]; }
+  if (sort === "mc") { const v = d.mc; if (v == null) return [-1, "No Metacritic score"]; const f = Math.min(90, Math.floor(v / 10) * 10); return [f, f === 90 ? "Metacritic 90 – 100" : `Metacritic ${f} – ${f + 9}`]; }
+  const v = avgRating(it); if (!v) return [-1, "Not rated by us yet"];
+  const f = Math.min(10, Math.floor(v)); return [f, f === 10 ? "★ 10 · perfect" : `★ ${f} – ${f}.9`];
+}
+function markLetters() {
+  const q = (S.q || "").trim(), byRating = !!RATING_SORTS[S.sort] && !q;
+  const on = S.listView && (S.sort === "title" || byRating) && !q;
+  const grid = S.lib.grid; if (!grid) return;
+  grid.querySelectorAll(".gsec.rg").forEach(x => x.remove());
+  const cards = [...grid.querySelectorAll(".card")];
+  let prev = null;
+  // posters: a heading row above each score group
+  if (byRating && !S.listView) {
+    const groups = [];
+    for (const c of cards) {
+      if (c.hidden || c.classList.contains("pinned")) continue;
+      const it = S.lib.views.get(c.dataset.id); if (!it) continue;
+      const [k, label] = ratingGroup(it, S.sort);
+      if (!groups.length || groups[groups.length - 1].k !== k) groups.push({k, label, first: c, n: 0});
+      groups[groups.length - 1].n++;
+    }
+    const kind = S.tab === "series" ? ["show", "shows"] : ["movie", "movies"];
+    for (const g of groups) {
+      const h = document.createElement("div"); h.className = "gsec rg" + (g.k < 0 ? " none" : "");
+      h.innerHTML = `<b>${esc(g.label)}</b><small>${g.n} ${kind[g.n === 1 ? 0 : 1]}</small>`;
+      grid.insertBefore(h, g.first);
+    }
+  }
+  for (const c of cards) {
+    if (!on || c.hidden || c.classList.contains("pinned")) { c.classList.remove("lfirst"); continue; }
+    const it = S.lib.views.get(c.dataset.id); if (!it) continue;
+    const L = byRating ? ratingGroup(it, S.sort)[1] : letterOf(it);
+    c.classList.toggle("lfirst", L !== prev); c.dataset.letter = L; prev = L;
+  }
+}
+const _applyView0 = applyView;
+// applyView lays the list out on the next frame: mark the letters right after that
+applyView = function () { const r = _applyView0.apply(this, arguments); requestAnimationFrame(() => { try { markLetters(); } catch (_) {} }); return r; };
+/* + / - : bigger or smaller list text (names list) */
+let lScale = 1, lsT = 0;
+function setListScale(v, save = true, show = true) {
+  lScale = Math.round(Math.max(0.6, Math.min(2.0, v)) * 10) / 10;
+  document.body.style.setProperty("--ls", lScale);
+  if (show) {
+    let el = $("#lsize"); if (!el) { el = document.createElement("div"); el.id = "lsize"; document.body.appendChild(el); }
+    el.innerHTML = `List size ${Math.round(lScale * 100)}%<small>+ bigger · − smaller</small>`;
+    el.classList.add("on");
+    clearTimeout(lsT); lsT = setTimeout(() => el.classList.remove("on"), 1400);
+  }
+  if (save) { clearTimeout(setListScale.t); setListScale.t = setTimeout(() => api("ui_prefs", {listScale: lScale}).catch(() => {}), 400); }
+}
+addEventListener("keydown", e => {
+  if (!S.listView || S.detailId || e.ctrlKey || e.altKey || e.metaKey) return;
+  if (e.target.closest && e.target.closest("input,textarea,select,[contenteditable]")) return;
+  if ($("#modal")?.classList.contains("on") || $("#ctx")) return;
+  const up = e.key === "+" || e.key === "=" , down = e.key === "-" || e.key === "_";
+  if (!up && !down) return;
+  e.preventDefault();
+  const keep = S.lib.grid?.querySelector(".card.kbcur") || document.activeElement?.closest?.(".card");
+  setListScale(lScale + (up ? 0.1 : -0.1));
+  if (keep) requestAnimationFrame(() => keep.scrollIntoView({block: "nearest"}));      // keep your place
+});
+api("ui_prefs").then(r => {
+  if (r && r.listScale) setListScale(+r.listScale, false, false);
+  if (r && r.view === "list") setView("list", false);
+}).catch(() => {});
 function setItems(items) {
   const lib = S.lib, seen = new Set();
   for (const it of items) { seen.add(it.id); lib.items.set(it.id, it); }
@@ -1312,8 +1469,8 @@ $("#rail").onclick = e => {
   const b = $("#rail button.on") || e.target.closest("button"); if (!b || b.disabled) return;   // .on = the magnified letter
   const it = visibleList().find(x => letterOf(x) === b.dataset.l); if (!it) return;
   const c = S.lib.cards.get(it.id); const sc = $("#scroller");
-  sc.scrollTo({top: c.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 18,
-               behavior: document.body.classList.contains("motion") ? "smooth" : "auto"});
+  const room = S.listView ? 70 : 18;                     // the list's letter heading sits above the row
+  glideTo(sc, c.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - room);
 };
 /* A-Z rail magnify: letters swell and slide out around the mouse, with a big letter bubble */
 (() => {
@@ -1792,6 +1949,7 @@ function mcClass(v) { return v >= 61 ? "g" : v >= 40 ? "y" : "r"; }
 function renderDetail(it, fresh) {
   const d = it.data || {}, box = $("#detBox");
   const cp = selCopy(it), copies = it.copies || [it], show = it.type === "series";
+  box.classList.toggle("cine", !show);                       // movie pages get the cinema look
   S.detailSig = JSON.stringify([it.data, copies.map(c => c.id), it.status]);
   const big = posterURL(d, true), small = posterURL(d), title = d.Title || it.title;
   const kick = [];
@@ -1954,7 +2112,7 @@ function renderEpisodes() {
   const pinRows = pinned.map(([p, v]) => {
     const found = epFile(p); if (!found) return "";
     const [sn, e] = found, o = imdbFor(ep, sn, e), title = o.title || e.title || v.title || (sn === 0 || e.episode == null ? e.name : `Episode ${e.episode}`);
-    return `<div class="ep pinned ${p === lastP ? "lastw" : ""}" data-path="${esc(p)}" title="${esc(p)}"><span class="num sm">${sn === 0 ? "EX" : "S" + sn}<small>E${String(e.episode ?? "").padStart(2, "0")}</small></span><span class="tt"><b>${esc(title)}</b><small>${esc([o.released, fmtSize(e.size)].filter(Boolean).join("  ·  "))}</small></span><span class="rt">${o.imdb != null ? `<b class="hb" style="${heatStyle(o.imdb)}">${o.imdb.toFixed(1)}</b>` : ""}</span><span class="pl">${PLAY}</span><span class="pinmark">${PIN}</span></div>`;
+    return `<div class="ep pinned ${p === lastP ? "lastw" : ""} ${qIndex(p) >= 0 ? "inq" : ""}" data-path="${esc(p)}" title="${esc(p)}"><span class="num sm">${sn === 0 ? "EX" : "S" + sn}<small>E${String(e.episode ?? "").padStart(2, "0")}</small></span><span class="tt"><b>${esc(title)}</b><small>${esc([o.released, fmtSize(e.size)].filter(Boolean).join("  ·  "))}</small></span><span class="rt">${o.imdb != null ? `<b class="hb" style="${heatStyle(o.imdb)}">${o.imdb.toFixed(1)}</b>` : ""}</span>${qbHTML(p)}<span class="pl">${PLAY}</span><span class="pinmark">${PIN}</span></div>`;
   }).join("");
   pinned.forEach(([p, v]) => { if (v.season > 0) loadSeason(ep, v.season); });
   host.innerHTML = (pinRows ? `<div class="pinsec"><div class="pinhead">${PIN}<b>Pinned</b><span>${pinned.length}</span></div><div class="pinlist">${pinRows}</div></div>` : "") + `
@@ -1965,7 +2123,7 @@ function renderEpisodes() {
       const o = imdbFor(ep, sea.season, e), num = e.episode ?? i + 1;
       const title = o.title || e.title || (sea.season === 0 ? e.name : `Episode ${num}`);   // IMDb's name first; the file itself is never renamed
       const sub = [o.released && o.released !== "N/A" ? o.released : "", fmtSize(e.size), e.name].filter(Boolean).join("  ·  ");
-      return `<div class="ep ${S.pins[e.path] ? "ispin" : ""} ${e.path === lastP ? "lastw" : ""}" data-i="${i}" title="${esc(e.path)}"><span class="num">${String(num).padStart(2, "0")}${e.episode2 ? `<small style="font-size:12px">–${String(e.episode2).padStart(2, "0")}</small>` : ""}</span><span class="tt"><b>${esc(title)}</b><small>${e.path === lastP ? lastTag(lastW.t) : ""}${esc(sub)}</small></span><span class="rt">${o.imdb != null ? `<b class="hb" style="${heatStyle(o.imdb)}" title="IMDb ${o.imdb.toFixed(1)} · ${heat(o.imdb)[3]}">${o.imdb.toFixed(1)}</b>` : (o.title ? `<b class="hb nv" title="Not enough IMDb votes yet">–</b>` : "")}</span><span class="pl">${PLAY}</span><span class="pinmark">${S.pins[e.path] ? PIN : ""}</span></div>`;
+      return `<div class="ep ${S.pins[e.path] ? "ispin" : ""} ${e.path === lastP ? "lastw" : ""} ${qIndex(e.path) >= 0 ? "inq" : ""}" data-i="${i}" title="${esc(e.path)}"><span class="num">${String(num).padStart(2, "0")}${e.episode2 ? `<small style="font-size:12px">–${String(e.episode2).padStart(2, "0")}</small>` : ""}</span><span class="tt"><b>${esc(title)}</b><small>${e.path === lastP ? lastTag(lastW.t) : ""}${esc(sub)}</small></span><span class="rt">${o.imdb != null ? `<b class="hb" style="${heatStyle(o.imdb)}" title="IMDb ${o.imdb.toFixed(1)} · ${heat(o.imdb)[3]}">${o.imdb.toFixed(1)}</b>` : (o.title ? `<b class="hb nv" title="Not enough IMDb votes yet">–</b>` : "")}</span>${qbHTML(e.path)}<span class="pl">${PLAY}</span><span class="pinmark">${S.pins[e.path] ? PIN : ""}</span></div>`;
     }).map((html, i) => ({n: sea.episodes[i].episode ?? i + 1, html})), ...missHere.map(o => ({n: o.episode, html: missRow(o)}))]
       .sort((a, b) => a.n - b.n).map(x => x.html).join("")}</div>`;
   const em = $("#epmiss");
@@ -1980,13 +2138,28 @@ function renderEpisodes() {
     S.pins = r.pins || {}; renderEpisodes();
     toast(S.pins[path] ? "Pinned to the top" : "Unpinned");
   };
+  const showV = curItem(S.detailId), showTitle = showV?.data?.Title || showV?.title || "";
+  const qItem = path => {                                         // what the queue keeps about an episode
+    const f = epFile(path); if (!f) return null;
+    const [sn, e] = f, o = imdbFor(ep, sn, e);
+    return {path, show: ep.path, showTitle, label: sn === 0 ? "Extra" : `S${sn} E${String(e.episode ?? "?").padStart(2, "0")}`,
+            title: o.title || e.title || (sn === 0 || e.episode == null ? e.name : `Episode ${e.episode}`)};
+  };
+  ep.qItem = qItem;
+  const rowPath = row => row.dataset.path || sea.episodes[+row.dataset.i].path;
+  host.querySelectorAll(".ep:not(.missing) .qb").forEach(b => b.onclick = ev => { ev.stopPropagation(); qToggle(qItem(rowPath(b.closest(".ep")))); });
   host.querySelectorAll(".ep:not(.missing)").forEach(row => row.oncontextmenu = ev => {
     ev.preventDefault();
-    const path = row.dataset.path || sea.episodes[+row.dataset.i].path, on = !!S.pins[path];
+    const path = rowPath(row), on = !!S.pins[path], qi = qIndex(path);
+    const rest = row.dataset.path ? [] : sea.episodes.slice(+row.dataset.i).map(e => e.path);
     const label = row.querySelector(".num").textContent.trim().replace(/\s+/g, " ");
     showCtx(ev.clientX, ev.clientY, [
       {head: {icon: `<span class="enum">${esc(row.dataset.path ? label : (sea.season === 0 ? "EX" : "S" + sea.season) + " E" + label)}</span>`, title: row.querySelector("b").textContent, sub: on ? "📌 Pinned" : ""}},
       {label: "Play", icon: PLAY, tone: "#4ade80", run: () => row.click()},
+      qi >= 0 ? {label: `Remove from queue (#${qi + 1})`, icon: QICON, run: () => qToggle(qItem(path))}
+              : {label: "Add to queue", icon: QICON, accent: true, tone: "var(--acc)", run: () => qToggle(qItem(path))},
+      ...(qi !== 0 ? [{label: "Play next (top of the queue)", icon: QNEXT, run: () => qAdd([qItem(path)], true)}] : []),
+      ...(rest.length > 1 ? [{label: `Queue the rest of ${seasonName(sea.season)} (${rest.length})`, icon: QICON, run: () => qAdd(rest.map(qItem))}] : []),
       {label: "Show file", icon: ICON_REVEAL, run: () => api("reveal", {path})},
       {sep: 1},
       {label: on ? "Unpin" : "Pin to top", icon: PIN, accent: !on, tone: "var(--acc)", run: () => togglePin(row)},
@@ -2026,6 +2199,92 @@ function layoutEps() {
 }
 window.addEventListener("resize", () => { if (S.detailId) layoutEps(); });
 const ENG_MSG = "Playing in VLC · English audio, no subtitles";
+/* ================= episode queue ("up next") ================= */
+const QICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h12M4 12h12M4 18h7"/><path d="M18 15v6M15 18h6"/></svg>`;
+const QNEXT = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h9M4 12h9M4 18h9"/><path d="m17 9 3-3 3 3M20 6v12"/></svg>`;
+const QUP = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 14 6-6 6 6"/></svg>`;
+const QDOWN = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 10 6 6 6-6"/></svg>`;
+const QX = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>`;
+S.queue = [];
+function qIndex(path) { return (S.queue || []).findIndex(x => x.path === path); }
+function qbHTML(path) { const i = qIndex(path); return `<span class="qb" title="${i >= 0 ? `#${i + 1} in the queue · click to remove` : "Add to queue (Q)"}">${i >= 0 ? `<i>${i + 1}</i>` : QICON}</span>`; }
+function setQueue(q) {
+  S.queue = Array.isArray(q) ? q : [];
+  drawQueue();
+  document.querySelectorAll("#detail .ep:not(.missing)").forEach(r => {        // refresh the numbers without redrawing the page
+    const i = qIndex(r.title); r.classList.toggle("inq", i >= 0);
+    const b = r.querySelector(".qb"); if (b) b.outerHTML = qbHTML(r.title);
+  });
+  if (S.detailId && S.ep?.qItem) document.querySelectorAll("#detail .ep:not(.missing) .qb").forEach(b => b.onclick = ev => {
+    ev.stopPropagation(); const r = b.closest(".ep"); qToggle(S.ep.qItem(r.title));
+  });
+}
+async function qOp(a) { const r = await api("queue", a).catch(() => null); if (r && r.queue) setQueue(r.queue); return r; }
+async function qAdd(items, next = false) {
+  items = items.filter(Boolean); if (!items.length) return;
+  const r = await qOp({op: "add", items, next});
+  if (r) toast(items.length > 1 ? `Queued ${items.length} episodes · ${S.queue.length} up next` : next ? `${items[0].label} plays next` : `Queued ${items[0].label} · #${qIndex(items[0].path) + 1} up next`);
+}
+async function qToggle(item) {
+  if (!item) return;
+  if (qIndex(item.path) >= 0) { await qOp({op: "remove", path: item.path}); toast(`Removed ${item.label} from the queue`); }
+  else await qAdd([item]);
+}
+async function qPlay(mode = "now") {
+  if (!S.queue.length) return toast("The queue is empty · press Q on an episode to add it");
+  const n = S.queue.length;
+  const r = await api("queue_play", {mode}).catch(() => null);
+  if (!r || r.ok === false) return toast((r && r.error) || "Couldn't start the queue");
+  setQueue(r.queue || []);
+  $("#qdock")?.classList.remove("open");
+  toast(r.started ? `Playing ${n} episode${n === 1 ? "" : "s"} in VLC${r.english ? " · English audio, no subtitles" : ""}` : `Added ${n} episode${n === 1 ? "" : "s"} after what's playing`);
+}
+let qVlcOn = false;
+async function qCheckVlc() {
+  const r = await api("vlc", {cmd: "status"}).catch(() => null);
+  const on = !!(r && r.vlc && (r.state === "playing" || r.state === "paused"));
+  if (on !== qVlcOn) { qVlcOn = on; drawQueue(); }
+}
+function drawQueue() {
+  let d = $("#qdock");
+  if (!d) {
+    d = document.createElement("div"); d.id = "qdock"; document.body.appendChild(d);
+    d.addEventListener("click", ev => {
+      const b = ev.target.closest("button");
+      if (!b) { if (ev.target.closest(".qhead")) { d.classList.toggle("open"); if (d.classList.contains("open")) qCheckVlc(); } return; }
+      ev.stopPropagation();
+      if (b.classList.contains("qplay")) return qPlay("now");
+      if (b.classList.contains("qexp")) { d.classList.toggle("open"); if (d.classList.contains("open")) qCheckVlc(); return; }
+      if (b.dataset.m) return qPlay(b.dataset.m);
+      if (b.dataset.a === "clear") return qOp({op: "clear"}).then(() => toast("Queue cleared"));
+      const li = b.closest("li"); if (!li) return;
+      if (b.dataset.a === "x") return qOp({op: "remove", path: li.dataset.p});
+      if (b.dataset.a === "up" || b.dataset.a === "down") return qOp({op: "move", path: li.dataset.p, by: b.dataset.a === "up" ? -1 : 1});
+    });
+  }
+  const q = S.queue || [];
+  d.classList.toggle("on", q.length > 0);
+  if (!q.length) { d.classList.remove("open"); d.innerHTML = ""; return; }
+  const f = q[0];
+  d.innerHTML = `<div class="qhead"><span class="qic">${QICON}</span><div class="qtx"><b>Up next · ${q.length} episode${q.length === 1 ? "" : "s"}</b>`
+    + `<small>${esc([f.showTitle, f.label + " · " + f.title].filter(Boolean).join("  ·  "))}</small></div>`
+    + `<button class="qplay" title="Play the queue in VLC (P)">${PLAY}<span>Play</span></button><button class="qexp" title="Show the queue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg></button></div>`
+    + `<div class="qbody"><ol class="qlist">${q.map((x, i) => `<li data-p="${esc(x.path)}"><span class="qn">${i + 1}</span><div class="qt"><b><span>${esc(x.label)}</span>${esc(x.title || "")}</b><small>${esc(x.showTitle || "")}</small></div>`
+      + `<button data-a="up" title="Move up" ${i === 0 ? "disabled" : ""}>${QUP}</button><button data-a="down" title="Move down" ${i === q.length - 1 ? "disabled" : ""}>${QDOWN}</button><button data-a="x" title="Remove">${QX}</button></li>`).join("")}</ol>`
+    + `<div class="qfoot"><button class="qbtn" data-m="now">${PLAY} Play queue now</button>${qVlcOn ? `<button class="qbtn" data-m="after">${QICON.replace("<svg", '<svg width="16" height="16"')} Add after what's playing</button>` : ""}<button class="qbtn ghost" data-a="clear">Clear</button></div>`
+    + `<div class="qkeys"><kbd>Q</kbd> add / remove the picked episode &nbsp;·&nbsp; <kbd>P</kbd> play the queue</div></div>`;
+}
+api("queue").then(r => r && setQueue(r.queue)).catch(() => {});
+addEventListener("keydown", e => {
+  if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
+  if (e.target.closest && e.target.closest("input,textarea,select,[contenteditable]")) return;
+  if ($("#modal")?.classList.contains("on") || $("#ctx") || $("#trailer")?.classList.contains("on")) return;
+  const k = e.key.toLowerCase();
+  if (k === "q" && S.detailId && S.ep?.qItem) {
+    const r = document.querySelector("#detail .ep.kbsel:not(.missing)") || document.querySelector("#detail .ep:not(.missing):hover");
+    if (r) { e.preventDefault(); qToggle(S.ep.qItem(r.title)); }
+  } else if (k === "p" && S.queue.length) { e.preventDefault(); qPlay("now"); }
+});
 function playItem() { const v = curItem(S.detailId); if (!v) return; const c = selCopy(v); api("play", {play: c.play, path: c.path}).then(r => r.ok === false ? toast(r.error) : r.english && toast(ENG_MSG)); }
 function revealItem() { const v = curItem(S.detailId); if (!v) return; const c = selCopy(v); api("reveal", {path: c.play || c.path}); }
 async function refetchItem() {
@@ -2257,7 +2516,7 @@ function missingIn(ep, n) {
 }
 function missBadge(ep, x) { const m = x.season > 0 && !x.ghost ? (missingIn(ep, x.season) || []).length : 0; return m ? ` · <i class="misscount">${m} missing</i>` : ""; }
 function missRow(o) {
-  return `<div class="ep missing" title="Aired, but not in your folder"><span class="num">${String(o.episode).padStart(2, "0")}</span><span class="tt"><b>${esc(o.title || "Episode " + o.episode)}</b><small><span class="misstag">Missing</span>${esc(o.released || "")}</small></span><span class="rt">${o.imdb != null ? `<b class="hb" style="${heatStyle(o.imdb)}">${o.imdb.toFixed(1)}</b>` : ""}</span><span class="pl"></span><span class="pinmark"></span></div>`;
+  return `<div class="ep missing" title="Aired, but not in your folder"><span class="num">${String(o.episode).padStart(2, "0")}</span><span class="tt"><b>${esc(o.title || "Episode " + o.episode)}</b><small><span class="misstag">Missing</span>${esc(o.released || "")}</small></span><span class="rt">${o.imdb != null ? `<b class="hb" style="${heatStyle(o.imdb)}">${o.imdb.toFixed(1)}</b>` : ""}</span><span></span><span class="pl"></span><span class="pinmark"></span></div>`;
 }
 
 /* ---------------- last watched episode ---------------- */
@@ -2515,7 +2774,7 @@ function gridArrow(e, typing) {
     if (score < bestScore) { bestScore = score; best = c; }
   }
   if (best) focusCard(best);
-  else if (!down) { focusCard(cards[0]); $("#scroller").scrollTo({top: 0, behavior: "smooth"}); }
+  else if (!down) { focusCard(cards[0]); glideTo($("#scroller"), 0); }
 }
 /* show page: up / down through the episodes, left / right through the seasons, Enter plays */
 function epRows() { return [...document.querySelectorAll("#detail .ep")].filter(r => r.offsetParent); }
@@ -2524,7 +2783,7 @@ function pickEp(r) {
   kbOn();
   epRows().forEach(x => x.classList.remove("kbsel"));
   r.classList.add("kbsel"); S.epKbPath = r.title;
-  r.scrollIntoView({block: "nearest", behavior: "smooth"});
+  keepInView(r, 0.2);
 }
 function epArrow(e) {
   if (!S.ep || !document.querySelector("#detail .ep")) return;   // movie pages: nothing to move through
@@ -2547,6 +2806,63 @@ function kbOn() {
   clearTimeout(kbOn.t); kbOn.t = setTimeout(() => document.body.classList.remove("kbnav"), 3500);
 }
 addEventListener("mousemove", e => { if ((Math.abs(e.movementX) + Math.abs(e.movementY)) > 2 && document.body.classList.contains("kbnav")) document.body.classList.remove("kbnav"); });
+// grabbing the mouse (a click or the wheel) also hands control back to it
+addEventListener("mousedown", () => document.body.classList.remove("kbnav"), true);
+addEventListener("wheel", () => document.body.classList.remove("kbnav"), {capture: true, passive: true});
+/* One smooth glide for keyboard / remote / A-Z scrolling. Each new arrow press only moves the destination, so
+   holding a key gives one continuous, eased motion - instead of restarted smooth scrolls, or instant jumps when the
+   presses come fast (which is what holding a key used to do). */
+const _glide = new WeakMap();
+// the smallest scroll step that lands exactly on a screen pixel at this display scale
+// (1 at 100% / 200% / 300%, 2 at 150%, 4 at 125% / 175%...): text then never rests between pixels and looks soft
+function pxStep() {
+  const r = devicePixelRatio || 1;
+  for (let n = 1; n <= 8; n++) if (Math.abs(n * r - Math.round(n * r)) < 0.01) return n;
+  return 1;
+}
+const snapPx = v => { const n = pxStep(); return Math.round(v / n) * n; };
+function glideTo(el, top) {
+  const max = Math.max(0, el.scrollHeight - el.clientHeight);
+  top = Math.max(0, Math.min(max, snapPx(top)));
+  let g = _glide.get(el);
+  if (!g) { g = {t: 0, pos: 0, raf: 0, last: 0}; _glide.set(el, g); }
+  g.t = top;
+  if (g.raf) return;
+  g.pos = el.scrollTop; g.last = performance.now();
+  const step = now => {
+    const dt = Math.min(50, now - g.last); g.last = now;
+    const k = 1 - Math.pow(0.75, dt / 16.67);                // close 25% of the gap per frame (frame-rate independent)
+    g.pos += (g.t - g.pos) * k;
+    if (Math.abs(g.t - g.pos) < pxStep()) { el.scrollTop = g.t; g.raf = 0; return; }
+    el.scrollTop = snapPx(g.pos);
+    g.raf = requestAnimationFrame(step);
+  };
+  g.raf = requestAnimationFrame(step);
+}
+function glideStop(el) { const g = _glide.get(el); if (g && g.raf) { cancelAnimationFrame(g.raf); g.raf = 0; } }
+function glideTarget(el) { const g = _glide.get(el); return g && g.raf ? g.t : el.scrollTop; }
+function scrollBox(el) {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const o = getComputedStyle(p).overflowY;
+    if ((o === "auto" || o === "scroll") && p.scrollHeight > p.clientHeight + 1) return p;
+  }
+  return null;
+}
+/* keep this card / row in view, with a little of what's next showing */
+function keepInView(c, padFrac = 0.16) {
+  const sc = scrollBox(c); if (!sc) return;
+  const sr = sc.getBoundingClientRect(), r = c.getBoundingClientRect();
+  const top = r.top - sr.top + sc.scrollTop, bottom = r.bottom - sr.top + sc.scrollTop;
+  const pad = Math.min(sr.height * padFrac, 180), view = sr.height;
+  const cur = glideTarget(sc);
+  let t = cur;
+  if (bottom - top + 2 * pad > view) t = top - (view - (bottom - top)) / 2;        // taller than the space: centre it
+  else if (top - pad < cur) t = top - pad;
+  else if (bottom + pad > cur + view) t = bottom + pad - view;
+  if (Math.abs(t - cur) > 0.5) glideTo(sc, t);
+}
+// the mouse wheel / a scrollbar drag takes over at once
+["wheel", "mousedown", "touchstart"].forEach(ev => addEventListener(ev, e => { const sc = e.target.closest && e.target.closest("#scroller,.det,.ov .box"); if (sc) glideStop(sc); else { const m = $("#scroller"); m && glideStop(m); } }, {capture: true, passive: true}));
 function focusCard(c) {
   if (!c) return;
   kbOn();
@@ -2556,8 +2872,7 @@ function focusCard(c) {
   document.querySelectorAll("#scroller .card.kbcur").forEach(x => x !== c && x.classList.remove("kbcur"));
   c.classList.add("kbcur");
   c.focus({preventScroll: true});
-  const quick = Date.now() - (S.lastFocusAt || 0) < 220; S.lastFocusAt = Date.now();
-  c.scrollIntoView({block: "nearest", behavior: quick || Math.abs(c.getBoundingClientRect().top) > innerHeight * 2 ? "auto" : "smooth"});
+  keepInView(c);
 }
 
 (async function init() {
@@ -3025,7 +3340,9 @@ body.motion #pairov.on .digits b:nth-child(2){animation-delay:.05s}body.motion #
       closeAll(); if (S.tab === "playlists") setTab("movie");
       const q = $("#q"); q.value = k.slice(7); q.dispatchEvent(new Event("input", {bubbles: true})); return;
     }
-    if (k === "home") { closeAll(); $("#scroller").scrollTo({top: 0}); return; }
+    if (k === "home") { closeAll(); glideTo($("#scroller"), 0); return; }
+    if (k === "queue") { const r = document.querySelector("#detail .ep.kbsel:not(.missing)"); if (r && S.ep?.qItem) qToggle(S.ep.qItem(r.title)); return; }
+    if (k === "queueplay") return qPlay("now");
     const arrows = {up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight"};
     if (arrows[k]) { if (document.activeElement === $("#q")) $("#q").blur(); return press(arrows[k]); }
     if (k === "ok") {
@@ -3052,7 +3369,8 @@ body.motion #pairov.on .digits b:nth-child(2){animation-delay:.05s}body.motion #
         seasons: d.totalSeasons || null, added: v.added || 0, path: v.path,
         copies: (v.copies || [v]).map(c => ({path: c.path, play: c.play, label: [...quality(c), fmtSize(c.size)].filter(Boolean).join(" · ")}))});
     }
-    return {items, raters: S.raters, ratings: S.ratings, tab: S.tab};
+    const playlists = (S.playlists || []).map(p => ({id: p.id, name: p.name, hue: p.hue ?? null, items: (p.items || []).map(i => i.key)}));
+    return {items, raters: S.raters, ratings: S.ratings, tab: S.tab, playlists};
   }
   /* pairing code */
   let pairT = 0;
@@ -3082,6 +3400,7 @@ body.motion #pairov.on .digits b:nth-child(2){animation-delay:.05s}body.motion #
     if (e.type === "pair") return showPair(e.code, e.device);
     if (e.type === "pairdone") { hidePair(); if (e.ok) toast(`📱 ${e.device || "Phone"} is connected as a remote`); return; }
     if (e.type === "lastw") { S.lastW = e.lastWatched || {}; if (S.detailId && S.ep) renderEpisodes(); return; }
+    if (e.type === "queue") { setQueue(e.queue || []); return; }
     if (e.type === "ratings") {
       setRatings(e.data || {});
       const v = S.lib.views.get(e.key); if (!v) return;
@@ -3181,5 +3500,53 @@ body.motion #pairov.on .digits b:nth-child(2){animation-delay:.05s}body.motion #
   setTimeout(poll, 5000); setInterval(poll, 10 * 60 * 1000);
 })();
 </script>
+<!--MOVIEPAGE-->
+<style id="moviepage">
+/* ===== movie page: cinema look (movie pages only - everything else keeps the normal style) ===== */
+@font-face{font-family:"Marquee";src:url(data:font/woff2;base64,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) format("woff2");font-weight:400;font-style:normal;font-display:block}
+.det.cine{--gold:#e8c26a; --gold2:#f6dc9a; --gold3:#b8913f; --acc:var(--gold); --accsoft:rgba(232,194,106,.13); --accline:rgba(232,194,106,.45);
+  --goldgrad:linear-gradient(180deg,#f7dd9c 0%,#e8c26a 45%,#c99e48 100%); --marquee:"Marquee","Bebas Neue","Bahnschrift SemiBold Condensed",Impact,sans-serif;
+  background:#050507;border:0}
+.det.cine .bg{inset:-60px;height:auto;filter:blur(34px) saturate(1.3) brightness(.85);opacity:.6;background-position:center 22%}
+.det.cine .shade{background:
+  linear-gradient(90deg,rgba(5,5,7,.97) 0%,rgba(5,5,7,.9) 42%,rgba(5,5,7,.55) 70%,rgba(5,5,7,.4) 100%),
+  linear-gradient(0deg,rgba(5,5,7,.9) 0%,transparent 40%)}
+/* story on the left, the poster with its buttons on the right */
+.det.cine .in.mov{grid-template-columns:1fr minmax(360px,34%)}
+.det.cine .in.mov .mright{order:1;padding:84px 40px 60px clamp(56px,5vw,110px)}
+.det.cine .in.mov .mleft{order:2;background:transparent;border-right:0;padding:40px clamp(40px,4vw,90px) 110px 10px}
+.det.cine .mleft .pw{height:min(calc(100vh - 270px),980px);border-radius:16px;box-shadow:0 50px 100px -24px rgba(0,0,0,.95),0 0 0 1px rgba(255,255,255,.1),0 0 120px -30px rgba(232,194,106,.4)}
+.det.cine .mleft .acts{width:min(100%,max(330px,calc((100vh - 270px)*2/3)));margin-top:20px;gap:10px}
+.det.cine .mleft .acts .btn{flex:1;justify-content:center;height:52px;padding:0 12px;border-radius:999px;font-size:15.5px;font-weight:700}
+.det.cine .acts .btn.pri{background:var(--goldgrad);color:#1a1307;border:0;box-shadow:0 10px 30px -10px rgba(232,194,106,.8),inset 0 1px 0 rgba(255,255,255,.5)}
+.det.cine .acts .btn.pri:hover{filter:brightness(1.07)}
+.det.cine .acts .btn.sec{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#fff}
+.det.cine .acts .btn.sec:hover{background:rgba(255,255,255,.15)}
+/* title block */
+.det.cine .kind{color:var(--gold);letter-spacing:.3em;font-size:13px;display:inline-flex;align-items:center;gap:10px}
+.det.cine .kind::before{content:"";width:30px;height:2px;background:var(--goldgrad);box-shadow:0 0 10px rgba(232,194,106,.7)}
+.det.cine h2,.det.cine .mright h2{font:400 clamp(64px,6.8vw,136px)/.9 var(--marquee);letter-spacing:.025em;margin:16px 0 12px;color:#fff;text-shadow:0 8px 40px rgba(0,0,0,.6)}
+.det.cine .kick{color:#d9d4c8;gap:12px;font-size:16px}
+.det.cine .kick .dot{background:var(--gold3)}
+.det.cine .kick .pill{border-color:rgba(255,255,255,.3);color:#eee}
+.det.cine .genres span{background:transparent;border:1px solid rgba(255,255,255,.16);color:#ddd6c8;padding:6px 14px;font-size:13px}
+/* scores, ratings, sections */
+.det.cine .bigscores{gap:14px}
+.det.cine .bs{background:rgba(12,12,15,.55);border:1px solid rgba(255,255,255,.08);border-radius:16px}
+.det.cine .bs .v{font-family:var(--marquee);font-weight:400;letter-spacing:.03em;font-size:46px}
+.det.cine .bs .v small{font-family:var(--font);letter-spacing:0}
+.det.cine .myrate{background:rgba(12,12,15,.55)!important;border:1px solid rgba(255,255,255,.08)!important}
+.det.cine .plot{color:#d8d3c7}
+.det.cine .sect h3{font:400 30px/1 var(--marquee);letter-spacing:.08em;color:#fff}
+.det.cine .sect h3::before{background:var(--goldgrad)!important;box-shadow:0 0 10px rgba(232,194,106,.6)}
+.det.cine .actor{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.07)}
+.det.cine .awards{background:rgba(232,194,106,.07);border-color:rgba(232,194,106,.25);color:var(--gold2)}
+.det.cine .backb{border-radius:999px;background:rgba(10,10,13,.7);border:1px solid rgba(255,255,255,.12);height:44px;padding:0 18px 0 14px;top:22px;left:24px}
+.det.cine .backb:hover{background:rgba(232,194,106,.15);border-color:rgba(232,194,106,.5);color:var(--gold2)}
+.det.cine .filebox{border-top-color:rgba(255,255,255,.06)}
+.det.cine .copy.on{border-color:var(--gold);background:rgba(232,194,106,.1)}
+@media (max-width:1150px){.det.cine .in.mov{grid-template-columns:1fr 300px}}
+</style>
+<!--/MOVIEPAGE-->
 </body>
 </html>
