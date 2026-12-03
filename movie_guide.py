@@ -14,6 +14,7 @@ import html as html_mod
 import json
 import os
 import re
+import struct
 import subprocess
 import sys
 import threading
@@ -27,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = "Movie Guide"
-VERSION = "1.0.27"                       # set automatically by the GitHub build from the release tag
+VERSION = "1.0.28"                       # set automatically by the GitHub build from the release tag
 GITHUB_REPO = "AAmbrose123/MovieGuide"  # where updates are published
 FROZEN = getattr(sys, "frozen", False)  # True when running as the built MovieGuide.exe
 HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
@@ -4111,6 +4112,71 @@ def make_remote_handler(app):
             self.end_headers()
             self.wfile.write(body)
 
+        def _mousews(self, q):
+            """A WebSocket for the touchpad: the phone streams finger movement ~60 times a second without waiting for
+            an answer each time (one HTTP request per move, one at a time, is what made the pointer lag and jump)."""
+            if not self._authed(q) or "websocket" not in (self.headers.get("Upgrade") or "").lower():
+                return self._send(403, b"", "text/plain")
+            k = (self.headers.get("Sec-WebSocket-Key") or "").strip()
+            acc = base64.b64encode(hashlib.sha1((k + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encode()).digest()).decode()
+            self.send_response(101)
+            self.send_header("Upgrade", "websocket")
+            self.send_header("Connection", "Upgrade")
+            self.send_header("Sec-WebSocket-Accept", acc)
+            self.end_headers()
+            self.wfile.flush()
+            sock, srv = self.connection, self.server
+            sock.settimeout(1.0)
+            try:
+                sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            except OSError:
+                pass
+            buf = b""
+
+            def need(n):
+                nonlocal buf
+                while len(buf) < n:
+                    if getattr(App, "_remote_srv", None) is not srv:
+                        raise ConnectionError("remote switched off")
+                    try:
+                        chunk = sock.recv(65536)
+                    except socket.timeout:
+                        continue
+                    if not chunk:
+                        raise ConnectionError("closed")
+                    buf += chunk
+                out, buf = buf[:n], buf[n:]
+                return out
+            try:
+                while True:
+                    h = need(2)
+                    op, ln = h[0] & 0x0F, h[1] & 0x7F
+                    if ln == 126:
+                        ln = struct.unpack(">H", need(2))[0]
+                    elif ln == 127:
+                        ln = struct.unpack(">Q", need(8))[0]
+                    if ln > 65536:
+                        break
+                    mask = need(4) if h[1] & 0x80 else b"\0\0\0\0"
+                    data = bytes(c ^ mask[i % 4] for i, c in enumerate(need(ln)))
+                    if op == 8:                                         # close
+                        break
+                    if op == 9:                                         # ping -> pong
+                        sock.sendall(bytes([0x8A, len(data)]) + data[:125])
+                        continue
+                    if op != 1:
+                        continue
+                    App._remote_seen = time.time()
+                    for line in data.decode("utf-8", "replace").split("\n"):
+                        if line.strip():
+                            try:
+                                _mouse(json.loads(line))
+                            except (ValueError, TypeError):
+                                pass
+            except (ConnectionError, OSError):
+                pass
+            self.close_connection = True
+
         def _authed(self, q=None):
             tok = self.headers.get("X-MG-Token") or ((q or {}).get("t") or [""])[0]
             return bool(tok) and tok in (app.store.config.get("remoteTokens") or {})
@@ -4129,6 +4195,8 @@ def make_remote_handler(app):
                     return self._send(500, b"remote_ui.html is missing", "text/plain")
             if u.path.startswith("/remote/stream/"):                       # watch on the phone
                 return self._stream(q)
+            if u.path == "/remote/mousews":                                 # the touchpad's live line to the mouse
+                return self._mousews(q)
             m = re.match(r"^/remote/poster/(tt\d+|[\w-]+?)(?:_(M|H))?\.jpg$", u.path)
             if m:
                 if not self._authed(q):

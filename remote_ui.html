@@ -524,6 +524,20 @@ nav button.on svg{transform:translateY(-1px) scale(1.06)}
   nav{margin-left:auto;margin-right:auto;width:min(720px,calc(100% - 24px))}
   #pcs .pbox{left:50%;right:auto;width:min(560px,100%);transform:translateX(-50%);animation:none}
 }
+
+/* playlists on the phone: one row of posters per playlist */
+.plsec{grid-column:1/-1;min-width:0;margin-bottom:6px}
+.plt2{display:flex;align-items:center;gap:10px;width:100%;padding:6px 2px 10px;text-align:left}
+.plt2 .pld{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none;background:hsl(var(--h) 55% 22%);color:hsl(var(--h) 85% 70%)}
+.plt2 .pld svg{width:18px;height:18px}
+.plt2 b{font-size:17px;font-weight:850;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plt2 small{color:var(--dim);font-size:12.5px;white-space:nowrap}
+.plt2 .all{margin-left:auto;color:hsl(var(--h) 80% 68%);font-size:13px;font-weight:800;white-space:nowrap;padding-left:8px}
+.plrow{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:16px;margin:0 -16px;padding:0 16px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.plrow::-webkit-scrollbar{display:none}
+.plrow .card{flex:none;width:116px;scroll-snap-align:start;content-visibility:visible}
+.plnone{color:var(--dim);font-size:13px;padding:4px 2px 12px}
+@media (min-width:600px){.plrow{margin:0 -24px;padding:0 24px 10px;gap:14px;scroll-padding-inline:24px}.plrow .card{width:150px}.plt2 b{font-size:19px}}
 </style>
 </head>
 <body>
@@ -748,6 +762,7 @@ function setPage(p) {
   $$("nav button").forEach(b => b.classList.toggle("on", b.dataset.p === p));
   $$(".page").forEach(s => s.classList.toggle("hidden", s.id !== "p-" + p));
   try { MG && MG.volumeKeys(p === "play"); } catch (_) {}
+  if (window.touchpadShown) touchpadShown(p === "mouse");
   requestAnimationFrame(() => $$(".seg").forEach(segPill));
   if (p !== "browse") closeItem();
   if (p === "browse") loadLib();
@@ -883,15 +898,15 @@ function drawPlaylists() {
     $("#bempty").classList.toggle("hidden", !!items.length);
     if (!items.length) $("#bempty").innerHTML = q ? `<b>No matches</b>Nothing in this playlist matches “${esc(S.q)}”.` : `<b>This playlist is empty</b>Add titles to it on the TV (right-click a title → Add to playlist).`;
   } else {
+    // every playlist is a row of its posters: pick a title straight from here, no need to open the playlist first
     const shown = pls.filter(p => !q || p.name.toLowerCase().includes(q) || p.items.some(k => byId.has(k) && match(byId.get(k))));
-    g.classList.add("plgrid2");
     g.innerHTML = shown.map(p => {
-      const its = p.items.map(k => byId.get(k)).filter(x => x && x.poster).slice(0, 4);
-      const mos = its.length >= 4 ? its.map(x => `<img data-src="${esc(posterSrc(x.poster))}" alt="">`).join("")
-                : its.length ? `<img data-src="${esc(posterSrc(its[0].poster))}" alt="">` : `<span class="no">${PLICON}</span>`;
-      const n = p.items.filter(k => byId.has(k)).length;
-      return `<button class="plt" data-pl="${esc(p.id)}" style="--h:${p.hue ?? plHue(p.id)}"><div class="mos ${its.length && its.length < 4 ? "one" : ""}">${mos}</div><b>${esc(p.name)}</b><small>${n} title${n === 1 ? "" : "s"}</small></button>`;
+      const all = p.items.map(k => byId.get(k)).filter(Boolean), its = p.name.toLowerCase().includes(q) ? all : all.filter(match);
+      return `<section class="plsec" style="--h:${p.hue ?? plHue(p.id)}">
+        <button class="plt2" data-pl="${esc(p.id)}"><span class="pld">${PLICON}</span><b>${esc(p.name)}</b><small>${all.length} title${all.length === 1 ? "" : "s"}</small><span class="all">See all ›</span></button>
+        ${its.length ? `<div class="plrow">${its.map(cardHTML).join("")}</div>` : `<div class="plnone">Empty - add titles on the TV (right-click a title → Add to playlist)</div>`}</section>`;
     }).join("");
+    $$(".plrow img[data-src]", g).forEach(im => { im.loading = "lazy"; im.onload = () => im.classList.add("ok"); im.src = im.dataset.src; im.removeAttribute("data-src"); });
     $("#bempty").classList.toggle("hidden", !!shown.length);
     if (!shown.length) $("#bempty").innerHTML = q ? `<b>No matches</b>No playlist matches “${esc(S.q)}”.` : `<b>No playlists yet</b>Make one on the TV: right-click a title → Add to playlist.`;
   }
@@ -919,7 +934,7 @@ function drawGrid() {
   watchImgs(g);
 }
 $("#grid").onclick = e => {
-  const pt = e.target.closest(".plt"); if (pt) { buzz(); S.pl = pt.dataset.pl; drawGrid(); $("#p-browse").scrollTop = 0; return; }
+  const pt = e.target.closest(".plt,.plt2"); if (pt) { buzz(); S.pl = pt.dataset.pl; drawGrid(); $("#p-browse").scrollTop = 0; return; }
   if (e.target.closest(".plback")) { buzz(); S.pl = null; drawGrid(); return; }
   const c = e.target.closest(".card"); if (!c) return; buzz(); openItem(S.lib.items.find(x => x.id === c.dataset.id));
 };
@@ -1288,8 +1303,32 @@ function seekBy(d) { const v = $("#vvid"); if (!v.duration) return; v.currentTim
 (() => {
   const pad = $("#tpad"), dot = document.createElement("i"); dot.className = "dot2"; pad.appendChild(dot);
   const pend = {dx: 0, dy: 0, sc: 0, hs: 0}, acts = [];
-  let busy = false, warned = false;
+  let busy = false, warned = false, raf = 0;
+  // a live line to the PC's mouse (WebSocket): movement streams every frame without waiting for replies.
+  // Falls back to ordinary requests if it can't connect (an older Movie Guide on the PC).
+  let ws = null, wsFails = 0;
+  function wsOpen() {
+    if (ws || wsFails > 2 || !S.token) return;
+    try {
+      ws = new WebSocket(`ws://${location.host}/remote/mousews?t=${encodeURIComponent(S.token)}`);
+      ws.onopen = () => { wsFails = 0; };
+      ws.onclose = () => { ws = null; wsFails++; if (S.page === "mouse" && !document.hidden) setTimeout(wsOpen, 800); };
+      ws.onerror = () => {};
+    } catch (_) { ws = null; wsFails++; }
+  }
+  window.touchpadShown = on => { if (on) wsOpen(); else if (ws) { try { ws.close(); } catch (_) {} ws = null; wsFails = 0; } };
+  function kick() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; flush(); }); }
   async function flush() {
+    if (ws && ws.readyState === 1) {
+      if (ws.bufferedAmount > 4096) { kick(); return; }             // Wi-Fi hiccup: keep adding up, send when it clears
+      const dx = Math.trunc(pend.dx), dy = Math.trunc(pend.dy), sc = Math.trunc(pend.sc), hs = Math.trunc(pend.hs);
+      pend.dx -= dx; pend.dy -= dy; pend.sc -= sc; pend.hs -= hs;
+      const lines = [];
+      if (dx || dy || sc || hs) lines.push(JSON.stringify({dx, dy, sc, hs}));
+      while (acts.length) lines.push(JSON.stringify(acts.shift()));
+      if (lines.length) ws.send(lines.join("\n"));
+      return;
+    }
     if (busy) return;
     const dx = Math.trunc(pend.dx), dy = Math.trunc(pend.dy), sc = Math.trunc(pend.sc), hs = Math.trunc(pend.hs), a = acts.shift();
     if (!dx && !dy && !sc && !hs && !a) return;
@@ -1304,7 +1343,7 @@ function seekBy(d) { const v = $("#vvid"); if (!v.duration) return; v.currentTim
   let t0 = 0, moved = 0, fingers = 0, maxF = 0, last = null;
   const showDot = e => { const r = pad.getBoundingClientRect(), t = e.touches[0]; if (t) { dot.style.left = (t.clientX - r.left) + "px"; dot.style.top = (t.clientY - r.top) + "px"; } };
   pad.addEventListener("touchstart", e => {
-    e.preventDefault(); pad.classList.add("touch", "used");
+    e.preventDefault(); pad.classList.add("touch", "used"); wsOpen();
     if (!fingers) { t0 = performance.now(); moved = 0; maxF = 0; }
     fingers = e.touches.length; maxF = Math.max(maxF, fingers); last = pt(e); showDot(e);
   }, {passive: false});
@@ -1315,7 +1354,7 @@ function seekBy(d) { const v = $("#vvid"); if (!v.duration) return; v.currentTim
     const dx = p.x - last.x, dy = p.y - last.y; last = p; moved += Math.abs(dx) + Math.abs(dy); showDot(e);
     if (n === 1) { const acc = 1 + Math.min(2.5, Math.hypot(dx, dy) / 14); pend.dx += dx * sens() * acc; pend.dy += dy * sens() * acc; }
     else { pend.sc += dy * 5; pend.hs -= dx * 5; }           // two fingers: scroll the page under the mouse
-    flush();
+    kick();
   }, {passive: false});
   const end = e => {
     e.preventDefault();
