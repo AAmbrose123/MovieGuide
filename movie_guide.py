@@ -27,7 +27,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = "Movie Guide"
-VERSION = "1.0.24"                       # set automatically by the GitHub build from the release tag
+VERSION = "1.0.25"                       # set automatically by the GitHub build from the release tag
 GITHUB_REPO = "AAmbrose123/MovieGuide"  # where updates are published
 FROZEN = getattr(sys, "frozen", False)  # True when running as the built MovieGuide.exe
 HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
@@ -4452,6 +4452,249 @@ def _write_running(local_port):
         pass
 
 
+# ---------------------------------------------------------------- share ratings & playlists between PCs
+# Pick a folder every PC can reach (a NAS share like \\glados\...). Each PC keeps a "ledger": every shared thing
+# (one person's rating of one title, one playlist, the pinned list, a renamed title, a pinned episode, a show's last
+# watched episode) with the time it last changed. The shared file holds the newest version of each; every PC merges
+# it in both directions, so a change made while the other PC was off arrives when it next starts. Newest change wins.
+SYNC_FILE = "MovieGuide-shared.json"
+SYNC_TOMB_DAYS = 120                                    # forget deletions after this long
+
+
+def _sync_flat(cfg):
+    """config -> {entry: value} plus {entry: time it says it changed}, for the shared parts only."""
+    f, hint = {}, {}
+    for rk, e in (cfg.get("myRatings") or {}).items():
+        for who, r in (e.get("by") or {}).items():
+            f[f"rate|{rk}|{who}"] = r
+            hint[f"rate|{rk}|{who}"] = e.get("t") or 1
+        f[f"rmeta|{rk}"] = {"imdbID": e.get("imdbID"), "title": e.get("title")}
+    for pl in cfg.get("playlists") or []:
+        f["pl|" + pl["id"]] = pl
+        hint["pl|" + pl["id"]] = pl.get("created") or 1
+    f["pinCards"] = list(cfg.get("pinCards") or [])
+    if cfg.get("raters"):
+        f["raters"] = list(cfg["raters"])
+    for k, v in (cfg.get("titles") or {}).items():
+        f["title|" + k] = v
+    for k, v in (cfg.get("pins") or {}).items():
+        f["epin|" + k] = v
+        hint["epin|" + k] = (v or {}).get("t") or 1
+    for k, v in (cfg.get("lastWatched") or {}).items():
+        f["lastw|" + k] = v
+        hint["lastw|" + k] = (v or {}).get("t") or 1
+    return f, hint
+
+
+def _sync_unflat(cfg, flat):
+    """Write the shared entries back into config (only the shared keys are touched)."""
+    rs, meta = {}, {}
+    old_r = cfg.get("myRatings") or {}
+    for k, v in flat.items():
+        if k.startswith("rate|"):
+            rk, who = k[5:].rsplit("|", 1)
+            rs.setdefault(rk, {})[who] = v
+        elif k.startswith("rmeta|"):
+            meta[k[6:]] = v or {}
+    my = {}
+    for rk, by in rs.items():
+        e = dict(old_r.get(rk) or {})
+        e.update(by=by, imdbID=(meta.get(rk) or {}).get("imdbID") or e.get("imdbID"),
+                 title=(meta.get(rk) or {}).get("title") or e.get("title"), t=e.get("t") or int(time.time()))
+        e.pop("r", None)
+        my[rk] = e
+    cfg["myRatings"] = my
+    pls = {k[3:]: v for k, v in flat.items() if k.startswith("pl|") and v}
+    order = [pl["id"] for pl in cfg.get("playlists") or [] if pl.get("id") in pls]
+    order += sorted((i for i in pls if i not in order), key=lambda i: pls[i].get("created") or 0)
+    cfg["playlists"] = [pls[i] for i in order]
+    cfg["pinCards"] = list(flat.get("pinCards") or [])
+    if flat.get("raters"):
+        cfg["raters"] = list(flat["raters"])
+    cfg["titles"] = {k[6:]: v for k, v in flat.items() if k.startswith("title|")}
+    cfg["pins"] = {k[5:]: v for k, v in flat.items() if k.startswith("epin|")}
+    cfg["lastWatched"] = {k[6:]: v for k, v in flat.items() if k.startswith("lastw|")}
+
+
+class _SyncLock:
+    """A lock file next to the shared file, so two PCs never write it at the same moment."""
+    def __init__(self, folder):
+        self.f = Path(folder) / (SYNC_FILE + ".lock")
+
+    def __enter__(self):
+        t0 = time.time()
+        while True:
+            try:
+                fd = os.open(str(self.f), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                os.write(fd, socket.gethostname().encode())
+                os.close(fd)
+                return self
+            except FileExistsError:
+                try:
+                    if time.time() - self.f.stat().st_mtime > 15:      # left behind by a PC that went off mid-write
+                        self.f.unlink()
+                        continue
+                except OSError:
+                    pass
+                if time.time() - t0 > 8:
+                    raise TimeoutError("the shared folder is busy")
+                time.sleep(0.15)
+
+    def __exit__(self, *a):
+        try:
+            self.f.unlink()
+        except OSError:
+            pass
+
+
+class Sync:
+    def __init__(self, app):
+        self.app = app
+        self.status = {"on": False}
+        self.mtime = None
+        self.kick = threading.Event()
+        threading.Thread(target=self._loop, daemon=True).start()
+
+    def folder(self):
+        d = self.app.store.config.get("syncDir")
+        return Path(d) if d else None
+
+    def _loop(self):
+        last_pull = 0
+        while True:
+            self.kick.wait(1.5)
+            self.kick.clear()
+            d = self.folder()
+            if not d:
+                self.status = {"on": False}
+                continue
+            try:
+                changed = self._local_changes()
+                f = d / SYNC_FILE
+                mt = f.stat().st_mtime_ns if f.exists() else None
+                if changed or mt != self.mtime or time.time() - last_pull > 60:
+                    self._merge(d)
+                    last_pull = time.time()
+                self.status.update(on=True, ok=True, error="", folder=str(d))
+            except Exception as e:
+                self.status.update(on=True, ok=False, folder=str(d),
+                                   error=f"Can't reach {d}: {e}" if not isinstance(e, TimeoutError) else str(e))
+
+    def _local_changes(self):
+        """Stamp anything that changed on this PC since last time with the time now."""
+        st = self.app.store
+        with st.lock:
+            cfg = st.config
+            part = {k: cfg.get(k) for k in ("myRatings", "playlists", "pinCards", "raters", "titles", "pins", "lastWatched")}
+            flat, hint = _sync_flat(json.loads(json.dumps(part)))   # copies: later edits mustn't change the ledger too
+            led = cfg.setdefault("syncLedger", {})
+            first = not cfg.get("syncInit")
+            now, changed = time.time(), False
+            for k, v in flat.items():
+                cur = led.get(k)
+                if cur is None or cur[0] != v:
+                    led[k] = [v, (hint.get(k, 1) if first else now)]
+                    changed = True
+            for k, cur in list(led.items()):
+                if k not in flat and cur[0] is not None:
+                    led[k] = [None, now]                       # deleted here
+                    changed = True
+            if first:
+                cfg["syncInit"] = True
+                changed = True
+            if changed:
+                st.dirty = True
+            return changed
+
+    def _merge(self, d):
+        """Newest of each entry, from this PC and the shared file, ends up in both."""
+        st, host = self.app.store, socket.gethostname()
+        with _SyncLock(d):
+            f = d / SYNC_FILE
+            remote = load_json(f, {}) if f.exists() else {}
+            rled = remote.get("ledger") or {}
+            with st.lock:
+                led = st.config.setdefault("syncLedger", {})
+                merged = dict(rled)
+                for k, (v, t) in led.items():
+                    r = merged.get(k)
+                    if r is None or t > r[1]:
+                        merged[k] = [v, t]
+                cut = time.time() - SYNC_TOMB_DAYS * 86400
+                merged = {k: e for k, e in merged.items() if e[0] is not None or e[1] > cut}
+                pcs = dict(remote.get("pcs") or {})
+                if merged != rled or host not in pcs:
+                    pcs[host] = {"t": int(time.time()), "version": VERSION}
+                    tmp = d / f"{SYNC_FILE}.{host}.tmp"
+                    tmp.write_text(json.dumps({"v": 1, "ledger": merged, "pcs": pcs}, ensure_ascii=False), encoding="utf-8")
+                    os.replace(tmp, f)
+                self.mtime = f.stat().st_mtime_ns
+                self.status["pcs"] = pcs
+                # bring this PC up to date
+                mine = {k: v for k, (v, t) in led.items() if v is not None}
+                theirs = {k: v for k, (v, t) in merged.items() if v is not None}
+                st.config["syncLedger"] = merged
+                if theirs != mine:
+                    _sync_unflat(st.config, json.loads(json.dumps(theirs)))
+                    st.dirty = True
+                    got = True
+                else:
+                    got = False
+                self.status["at"] = int(time.time())
+        if got:
+            RELAY.push({"type": "synced"})                      # the TV page reloads ratings, playlists, pins...
+        return got
+
+
+def _sync_settings(self, a=None):
+    """{"browse": true} / {"path": ...} share with other PCs through this folder; {"off": true} stop; {"now": true}."""
+    a = a or {}
+    if a.get("off"):
+        with self.store.lock:
+            self.store.config.pop("syncDir", None)
+            self.store.touch()
+    elif a.get("browse") or a.get("path"):
+        typed = (a.get("path") or "").strip().strip('"').strip()
+        if typed and not a.get("browse"):              # a new folder inside a share that exists: make it
+            t = os.path.normpath(typed.replace("/", "\\") if typed.startswith("//") else typed)
+            try:
+                if not os.path.isdir(t) and os.path.isdir(os.path.dirname(t)):
+                    os.makedirs(t, exist_ok=True)
+            except OSError:
+                pass
+        path, err = self._resolve_path(a)
+        if err:
+            return dict(_sync_state(self), error=err)
+        if not path:
+            return _sync_state(self)
+        try:                                              # can this PC write there?
+            probe = Path(path) / f".movieguide-test-{socket.gethostname()}"
+            probe.write_text("ok", encoding="utf-8")
+            probe.unlink()
+        except OSError as e:
+            return dict(_sync_state(self), error=f"Movie Guide can't save files in {path}: {e.strerror or e}")
+        with self.store.lock:
+            if self.store.config.get("syncDir") != path:
+                self.store.config["syncDir"] = path
+                self.store.config["syncInit"] = False         # joining: what's already shared wins where both have something
+                self.store.config["syncLedger"] = {}
+            self.store.touch()
+    App.sync.kick.set()
+    if a.get("now") or a.get("browse") or a.get("path"):
+        time.sleep(2)
+    return _sync_state(self)
+
+
+def _sync_state(self):
+    st = dict(App.sync.status) if getattr(App, "sync", None) else {"on": False}
+    st["folder"] = self.store.config.get("syncDir") or ""
+    st["me"] = socket.gethostname()
+    return st
+
+
+App.sync_settings = _sync_settings
+
+
 def _close_other_copy():
     """--replace (used by "Movie Guide.bat"): close a Movie Guide that's already open, so the copy being tested is
     the one you see (and the one the phone talks to)."""
@@ -4989,6 +5232,7 @@ def main():
             pass
     app = App()
     App.store_ref = app.store
+    App.sync = Sync(app)
     UPDATER.start()
     port = int(os.environ.get("MOVIEGUIDE_PORT", "0"))
     server = ThreadingHTTPServer(("127.0.0.1", port), make_handler(app))

@@ -64,6 +64,18 @@ body.pls .grid{display:none}
 .gsec.pin{color:var(--acc)}
 .gsec svg{width:16px;height:16px}
 .gsec[hidden]{display:none}
+/* share with other PCs */
+.syncst{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:rgba(74,222,128,.07);border:1px solid rgba(74,222,128,.3);margin-bottom:10px}
+.syncst.bad{background:rgba(248,113,113,.07);border-color:rgba(248,113,113,.35)}
+.syncst i{flex:none;width:10px;height:10px;border-radius:50%;background:#4ade80;margin-top:6px;box-shadow:0 0 10px #4ade80}
+.syncst.bad i{background:#f87171;box-shadow:0 0 10px #f87171}
+.syncst b{display:block;font-size:14px}
+.syncst code{display:block;font-size:12px;color:var(--mute);margin-top:3px;word-break:break-all}
+.syncst small{display:block;font-size:12px;color:var(--dim);margin-top:3px}
+.syncpcs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.syncpc{display:flex;align-items:baseline;gap:6px;padding:6px 12px;border-radius:999px;background:var(--surf2);font-size:13px;font-weight:650}
+.syncpc.me{border:1px solid var(--line2)}
+.syncpc small{color:var(--dim);font-weight:500;font-size:11.5px}
 #testtag{font-style:normal;font-size:10.5px;font-weight:900;letter-spacing:1px;padding:3px 7px;border-radius:6px;background:#facc15;color:#1a1400;margin-left:2px}
 /* score groups (sorting by a rating): a coloured band per group - green for the best, red for the worst */
 .gsec.rg{--gh:220;margin:30px 0 -4px;padding:12px 18px 12px 12px;gap:14px;border-radius:16px;font-size:22px;letter-spacing:.3px;color:var(--text);text-transform:none;
@@ -1785,6 +1797,55 @@ function fitShelf() {
   sh.style.minHeight = Math.floor(H / z) + "px";
 }
 addEventListener("resize", () => { clearTimeout(fitShelf._t); fitShelf._t = setTimeout(fitShelf, 120); });
+/* ---- share with other PCs (Settings) ---- */
+function bindSync() {
+  const box = $("#syncbox"); if (!box) return;
+  const ago = t => { const s = Math.max(0, Math.round(Date.now() / 1000 - t)); return s < 60 ? "just now" : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} days ago`; };
+  const draw = st => {
+    if (!box.isConnected) return;
+    if (!st.folder) {
+      box.innerHTML = `<div class="row"><input class="field" id="syncpath" placeholder="A folder every PC can reach, e.g. \\\\glados\\Movies\\MovieGuide" spellcheck="false"><button class="btn sec" id="syncbrowse">Browse…</button><button class="btn pri" id="syncgo">Share</button></div><div class="msg" id="syncmsg"></div>`;
+      const go = async browse => {
+        const v = $("#syncpath").value.trim(); if (!browse && !v) { $("#syncpath").focus(); return; }
+        $("#syncmsg").textContent = "Connecting…";
+        const r = await api("sync_settings", browse ? {browse: true} : {path: v});
+        if (r.error) { $("#syncmsg").textContent = r.error; return; }
+        if (r.folder) { toast("Sharing with your other PCs"); await reloadShared(); }
+        draw(r);
+      };
+      $("#syncgo").onclick = () => go(false); $("#syncbrowse").onclick = () => go(true);
+      return;
+    }
+    const pcs = Object.entries(st.pcs || {}).sort((a, b) => b[1].t - a[1].t)
+      .map(([n, v]) => `<span class="syncpc ${n === st.me ? "me" : ""}">${esc(n)}${n === st.me ? " (this PC)" : ""}<small>${ago(v.t)}</small></span>`).join("");
+    box.innerHTML = `<div class="syncst ${st.ok === false ? "bad" : "good"}"><i></i><div><b>${st.ok === false ? "Can't reach the shared folder right now" : "Sharing with your other PCs"}</b>
+        <code>${esc(st.folder)}</code>${st.ok === false ? `<small>${esc(st.error || "")} · changes are kept and shared when it's back.</small>` : st.at ? `<small>Last synced ${ago(st.at)}</small>` : ""}</div></div>
+      ${pcs ? `<div class="syncpcs">${pcs}</div>` : ""}
+      <div class="row"><button class="btn sec" id="syncnow">Sync now</button><button class="btn sec" id="syncoff">Stop sharing</button></div>`;
+    $("#syncnow").onclick = async () => { $("#syncnow").textContent = "Syncing…"; const r = await api("sync_settings", {now: true}); await reloadShared(); draw(r); toast(r.ok === false ? "Couldn't reach the shared folder" : "Up to date"); };
+    $("#syncoff").onclick = async () => {
+      const b = $("#syncoff"); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Sure? (this PC keeps everything)"; return; }
+      draw(await api("sync_settings", {off: true}));
+    };
+  };
+  api("sync_settings").then(draw);
+  const t = setInterval(() => { if (!box.isConnected) return clearInterval(t); api("sync_settings").then(st => { if (st.folder && !document.activeElement?.closest?.("#syncbox")) draw(st); }); }, 5000);
+}
+/* another PC changed ratings / playlists / pins...: load them again and redraw */
+async function reloadShared(quiet = true) {
+  try {
+    setRatings(await api("ratings"));
+    setPlaylists(await api("playlists"));
+    S.pins = (await api("pins")).pins || {};
+    const st = await api("state"); S.titles = st.titles || {}; S.lastW = st.lastWatched || {};
+    S.lib.dirty = true;
+    for (const [id, el] of S.lib.cards) { const v = S.lib.views.get(id); if (v) { el._sig = undefined; fillCard(el, v); } }
+    S.lib.order = ""; applyView();
+    if (S.detailId && S.ep) renderEpisodes();
+    else if (S.detailId) { const v = curItem(S.detailId), w = $("#detBox .myrate"); if (v && w) { w.outerHTML = myRateHTML(v); bindMyRate($("#detBox"), v); } }
+    if (!quiet) toast("Updated from your other PC");
+  } catch (_) {}
+}
 function renderPlaylists(host) {
   const q = S.q.trim().toLowerCase();
   const list = S.playlists.filter(p => !q || p.name.toLowerCase().includes(q) || p.items.some(i => (i.title || "").toLowerCase().includes(q)));
@@ -2667,6 +2728,9 @@ function openSettings() {
     <h4>Phone remote</h4>
     <div class="row"><label class="fsopt"><input type="checkbox" id="remopt"> Let phones on my Wi-Fi control Movie Guide</label></div>
     <div id="reminfo"></div>
+    <h4>Share with other PCs</h4>
+    <div id="syncbox"></div>
+    <p class="note">Shares <b>ratings, playlists, pinned titles and episodes, renamed titles and what you watched last</b> between your PCs, through a folder they can all reach, like a folder on your NAS (e.g. <b>\\\\glados\\...</b>). Pick the <b>same folder</b> on each PC. Changes show up on the other PCs within a few seconds, or the next time they start if they were off.</p>
     <h4>Animations</h4>
     <div class="row"><label class="fsopt"><input type="checkbox" id="motionopt"> Smooth animations everywhere</label></div>
     <p class="note">Turn off if things feel slow on an older PC. Windows' "reduce animations" setting also turns them off.</p>
@@ -2693,6 +2757,7 @@ function openSettings() {
   bindFullscreen();
   bindPlayPrefs();
   bindRemote();
+  bindSync();
   const mo = $("#motionopt"); if (mo) { mo.checked = document.body.classList.contains("motion"); mo.onchange = () => setMotion(mo.checked); }
   $("#fp").oninput = () => { const v = $("#fp").value; if (/\b(downloads?|incoming|torrents?|completed?|unsorted)\b/i.test(v)) $("#fk").value = "mixed"; else if (/\b(tv|shows?|series)\b/i.test(v)) $("#fk").value = "tv"; };
   const add = async browse => {
@@ -3428,6 +3493,7 @@ body.motion #pairov.on .digits b:nth-child(2){animation-delay:.05s}body.motion #
     if (e.type === "pairdone") { hidePair(); if (e.ok) toast(`📱 ${e.device || "Phone"} is connected as a remote`); return; }
     if (e.type === "lastw") { S.lastW = e.lastWatched || {}; if (S.detailId && S.ep) renderEpisodes(); return; }
     if (e.type === "queue") { setQueue(e.queue || []); return; }
+    if (e.type === "synced") { reloadShared(false); return; }
     if (e.type === "ratings") {
       setRatings(e.data || {});
       const v = S.lib.views.get(e.key); if (!v) return;
