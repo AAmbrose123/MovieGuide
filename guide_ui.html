@@ -106,10 +106,11 @@ body.listview #scroller .card.lfirst::after{white-space:nowrap}
     background:radial-gradient(ellipse 55% 45% at 50% 55%,var(--accsoft),transparent 72%)}
 .folder{--fw:380px;--fh:270px;position:relative;width:var(--fw);height:var(--fh);cursor:pointer;perspective:1100px;outline:none;
     transition:transform .5s cubic-bezier(.16,1,.3,1)}
-.folder:hover{transform:translateY(-4px)}
+:is(.folder:hover,body.kbnav .folder.kbcur){transform:translateY(-4px)}
+body.kbnav .folder.kbcur .ffront{outline:3px solid var(--acc);outline-offset:4px}
 .folder::after{content:"";position:absolute;left:8%;right:8%;bottom:-26px;height:34px;border-radius:50%;
     background:radial-gradient(closest-side,rgba(0,0,0,.6),transparent);z-index:0;transition:transform .5s cubic-bezier(.16,1,.3,1),opacity .5s}
-.folder:hover::after{transform:scaleX(1.08);opacity:.85}
+:is(.folder:hover,body.kbnav .folder.kbcur)::after{transform:scaleX(1.08);opacity:.85}
 /* back panel + tab */
 .fback{position:absolute;inset:0;z-index:1;border-radius:8px 22px 22px 22px;
     background:linear-gradient(175deg,hsl(var(--h) 52% 40%),hsl(var(--h) 58% 24%));
@@ -122,7 +123,7 @@ body.listview #scroller .card.lfirst::after{white-space:nowrap}
 .fan{position:absolute;left:50%;bottom:46px;width:0;height:0;z-index:2}
 /* an invisible catch area: keeps the fan open while the mouse travels between posters (no flicker) */
 .fan::before{content:"";position:absolute;left:-280px;width:560px;bottom:0;height:0;pointer-events:none}
-.folder:hover .fan::before{height:440px;pointer-events:auto}
+:is(.folder:hover,body.kbnav .folder.kbcur) .fan::before{height:440px;pointer-events:auto}
 /* .pc = where the poster sits in the fan (never scales, so hovering it is stable); .pci = the poster you see */
 .pc{position:absolute;left:-76px;bottom:0;width:152px;height:226px;transform-origin:50% 100%;z-index:var(--z);pointer-events:none;
     transform:translate3d(calc(var(--x0) * 1px), 10px, 0) rotate(calc(var(--r0) * 1deg));will-change:transform;
@@ -154,9 +155,9 @@ body.listview #scroller .card.lfirst::after{white-space:nowrap}
     background:rgba(0,0,0,.22);color:#fff;font-family:var(--display);font-weight:800;font-size:20px;
     box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
 /* opening: flap tips forward, posters glide up from the centre outwards (smooth ease-out, no bounce) */
-.folder:hover .ffront{transform:rotateX(-34deg);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),0 -4px 14px rgba(0,0,0,.2),0 30px 40px rgba(0,0,0,.35);
+:is(.folder:hover,body.kbnav .folder.kbcur) .ffront{transform:rotateX(-34deg);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),0 -4px 14px rgba(0,0,0,.2),0 30px 40px rgba(0,0,0,.35);
     transition:transform .7s cubic-bezier(.16,1,.3,1),box-shadow .7s ease}
-.folder:hover .pc{transform:translate3d(calc(var(--x) * 1px), calc(-160px + var(--y) * 1px), 0) rotate(calc(var(--r) * 1deg));
+:is(.folder:hover,body.kbnav .folder.kbcur) .pc{transform:translate3d(calc(var(--x) * 1px), calc(-160px + var(--y) * 1px), 0) rotate(calc(var(--r) * 1deg));
     transition:transform .75s cubic-bezier(.16,1,.3,1) calc(var(--dk) * 35ms)}
 /* hovering one poster: it straightens, lifts and grows; the others dim */
 .folder:hover .pc.up .pci{transform:translate3d(0,-38px,0) rotate(calc(var(--r) * -1deg)) scale(1.26);
@@ -1886,13 +1887,13 @@ function renderPlaylists(host) {
           return `<div class="pc" data-key="${esc(i.key)}" style="--x:${(d * spread).toFixed(1)};--r:${(d * (n > 4 ? 7 : 10)).toFixed(1)};--y:${(d * d * 4).toFixed(1)};--x0:${(d * 10).toFixed(1)};--r0:${(d * 3).toFixed(1)};--z:${10 + k};--dk:${Math.abs(d).toFixed(1)}" title="${esc(v?.data?.Title || i.title)}">
             <div class="pci">${src ? `<img src="${src}" alt="" decoding="async">` : `<span>${esc(i.title)}</span>`}</div></div>`;
         }).join("");
-        return `<div class="folder" data-pl="${p.id}" style="--h:${hue}">
+        return `<div class="folder" data-pl="${p.id}" tabindex="0" style="--h:${hue}">
           <div class="fback"></div>
           <div class="fan">${fan}</div>
           <div class="ffront"><div class="lbl"><b>${esc(p.name)}</b><small>${p.items.length} title${p.items.length === 1 ? "" : "s"}${plRuntime(p) ? " · " + plRuntime(p) : ""}</small></div><span class="cnt">${p.items.length}</span></div>
         </div>`;
       }).join("")}
-      <div class="folder fnew" id="plnewbtn"><div class="fback"></div><div class="ffront"><span class="plus">${ICON_PLUS}</span><b>New playlist</b><small style="color:var(--mute)">or right-click any title to add it</small></div></div>
+      <div class="folder fnew" id="plnewbtn" tabindex="0"><div class="fback"></div><div class="ffront"><span class="plus">${ICON_PLUS}</span><b>New playlist</b><small style="color:var(--mute)">or right-click any title to add it</small></div></div>
     </div>
     ${!list.length && q ? `<div class="empty" style="padding:4vh"><p>No playlist matches "${esc(S.q)}".</p></div>` : ""}`;
     // background updates (scores arriving) call this often: don't rebuild the shelf mid-animation if nothing changed
@@ -1931,6 +1932,7 @@ function renderPlaylists(host) {
         const pc = $(".pc.up", el);
         if (pc && S.lib.views.get(pc.dataset.key)) { openDetail(pc.dataset.key); return; }
         S.plSel = el.dataset.pl; S.plOpen = true; applyView(); $("#scroller").scrollTop = 0;
+        if (document.body.classList.contains("kbnav")) requestAnimationFrame(() => { const c = $("#plgrid .card"); if (c) focusCard(c); });   // after the view is drawn   // arrow keys / phone: carry on inside
       };
       el.oncontextmenu = e => {
         e.preventDefault();
@@ -2839,10 +2841,13 @@ function goBack() {
   else if ($("#modal").classList.contains("on")) closeModal();
   else if (S.detailId) {
     const id = S.detailId; closeDetail();
-    const c = S.kbCard && S.lib.grid?.querySelector(`.card[data-id="${CSS.escape(id)}"]`);
-    if (c) setTimeout(() => c.focus({preventScroll: true}), 30);
+    const c = S.kbCard && (S.tab === "playlists" ? $("#plgrid") : S.lib.grid)?.querySelector(`.card[data-id="${CSS.escape(id)}"]`);
+    if (c) setTimeout(() => (document.body.classList.contains("kbnav") ? focusCard(c) : c.focus({preventScroll: true})), 30);
   }
-  else if (S.tab === "playlists" && S.plOpen) { S.plOpen = false; applyView(); }
+  else if (S.tab === "playlists" && S.plOpen) {
+    S.plOpen = false; applyView();
+    if (S.kbCard) requestAnimationFrame(() => { const f = $("#scroller").querySelector(`.folder[data-pl="${CSS.escape(S.plSel || "")}"]`); if (f) focusCard(f); });
+  }
   else if (document.activeElement === $("#q") || S.q) { $("#q").value = ""; S.q = ""; applyView(); $("#q").blur(); }
 }
 // mouse "back" side button (button 3) goes back; stop the page itself from navigating
@@ -2855,6 +2860,10 @@ document.addEventListener("keydown", e => {
   if (!typing && !S.detailId && (e.key === "1" || e.key === "2")) return setTab(e.key === "1" ? "movie" : "series");
   if ((e.key === "/" || (e.ctrlKey && e.key.toLowerCase() === "f")) && !typing) { e.preventDefault(); $("#q").focus(); $("#q").select(); }
   if (e.key.startsWith("Arrow") && !e.ctrlKey && !e.altKey && !e.metaKey) gridArrow(e, typing);
+  if (e.key === "Enter" && !typing && !S.detailId && S.tab === "playlists") {
+    const f = document.activeElement?.closest?.(".folder,#plgrid .card");
+    if (f) { e.preventDefault(); if (f.classList.contains("folder")) f.click(); else if (S.lib.views.get(f.dataset.id)) openDetail(f.dataset.id); return; }
+  }
   if (e.key === "Enter" && !typing && S.detailId && !$("#trailer").classList.contains("on")) {
     const r = document.querySelector("#detail .ep.kbsel");
     if (r) { e.preventDefault(); r.click(); }
@@ -2863,6 +2872,8 @@ document.addEventListener("keydown", e => {
 
 /* arrow keys move around the Movies / Shows grid; Enter opens, Esc / Back returns to the same card */
 function gridCards() {
+  if (S.tab === "playlists" && !S.detailId)                     // the folders, or the titles in the open playlist
+    return [...$("#scroller").querySelectorAll(S.plOpen ? "#plgrid .card" : ".shelf .folder")].filter(c => c.offsetParent);
   const g = S.tab === "movie" || S.tab === "series" ? S.lib.grid : null;
   return g ? [...g.querySelectorAll(".card:not([hidden])")].filter(c => c.offsetParent) : [];
 }
@@ -2870,7 +2881,7 @@ function gridArrow(e, typing) {
   if ($("#ctx") || $("#trailer").classList.contains("on")) return;
   if (S.detailId) { if (!typing) epArrow(e); return; }
   const cards = gridCards(); if (!cards.length) return;
-  const cur = document.activeElement?.closest?.(".card") || S.lib.grid?.querySelector(".card.kbcur:not([hidden])");
+  const cur = document.activeElement?.closest?.(".card,.folder") || $("#scroller").querySelector(".kbcur:not([hidden])");
   if (typing) {                                                     // in the search box: Down jumps into the results
     if (e.key !== "ArrowDown") return;
     e.preventDefault(); $("#q").blur(); focusCard(cards[0]); return;
@@ -2878,7 +2889,7 @@ function gridArrow(e, typing) {
   e.preventDefault();
   const i = cur ? cards.indexOf(cur) : -1;
   if (i < 0) {                                                      // nothing picked yet: start with the first card you can see
-    const top = S.lib.grid.closest("#scroller")?.getBoundingClientRect().top ?? 0;
+    const top = $("#scroller").getBoundingClientRect().top;
     focusCard(cards.find(c => c.getBoundingClientRect().bottom > top + 40) || cards[0]); return;
   }
   if (e.key === "ArrowLeft") return focusCard(cards[Math.max(0, i - 1)]);
@@ -2987,10 +2998,10 @@ function keepInView(c, padFrac = 0.16) {
 function focusCard(c) {
   if (!c) return;
   kbOn();
-  S.kbCard = c.dataset.id;
+  S.kbCard = c.dataset.id || c.dataset.pl || c.id;
   // our own marker drives the highlight: the browser's focus ring isn't drawn while the Movie Guide window
   // isn't the active window (e.g. when the phone remote is used before anything on the PC was touched)
-  document.querySelectorAll("#scroller .card.kbcur").forEach(x => x !== c && x.classList.remove("kbcur"));
+  document.querySelectorAll("#scroller .kbcur").forEach(x => x !== c && x.classList.remove("kbcur"));
   c.classList.add("kbcur");
   c.focus({preventScroll: true});
   keepInView(c);
@@ -3473,8 +3484,9 @@ body.motion #pairov.on .digits b:nth-child(2){animation-delay:.05s}body.motion #
         if (!S.ep) return playItem();
         return press("ArrowDown");                           // show page: first OK picks an episode
       }
-      const c = document.activeElement?.closest?.(".card") || S.lib.grid?.querySelector(".card.kbcur:not([hidden])");
-      if (c) return openDetail(c.dataset.id);
+      const c = document.activeElement?.closest?.(".card,.folder") || $("#scroller").querySelector(".kbcur:not([hidden])");
+      if (c && c.classList.contains("folder")) return c.click();
+      if (c && S.lib.views.get(c.dataset.id)) return openDetail(c.dataset.id);
       return press("ArrowRight");                            // nothing picked yet: pick the first poster
     }
   }
