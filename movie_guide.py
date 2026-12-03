@@ -27,7 +27,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = "Movie Guide"
-VERSION = "1.0.25"                       # set automatically by the GitHub build from the release tag
+VERSION = "1.0.26"                       # set automatically by the GitHub build from the release tag
 GITHUB_REPO = "AAmbrose123/MovieGuide"  # where updates are published
 FROZEN = getattr(sys, "frozen", False)  # True when running as the built MovieGuide.exe
 HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
@@ -3362,11 +3362,15 @@ def _ui_prefs(self, a=None):
     if a.get("view") in ("posters", "list"):
         self.store.config["gridView"] = a["view"]
         self.store.touch()
+    if "smoothScroll" in a:
+        self.store.config["smoothScroll"] = bool(a["smoothScroll"])
+        self.store.touch()
     if isinstance(a.get("listScale"), (int, float)):
         self.store.config["listScale"] = max(0.6, min(2.0, float(a["listScale"])))
         self.store.touch()
     return {"motion": self.store.config.get("motion", True), "view": self.store.config.get("gridView", "posters"),
-            "listScale": self.store.config.get("listScale", 1.0)}
+            "listScale": self.store.config.get("listScale", 1.0),
+            "smoothScroll": self.store.config.get("smoothScroll", False)}
 
 
 App.ui_prefs = _ui_prefs
@@ -4102,6 +4106,8 @@ def make_remote_handler(app):
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", cache)
+            if self.path.startswith("/remote/hello"):          # the phone's "your PCs" list asks every PC from one page
+                self.send_header("Access-Control-Allow-Origin", "*")
             self.end_headers()
             self.wfile.write(body)
 
@@ -4483,6 +4489,9 @@ def _sync_flat(cfg):
     for k, v in (cfg.get("lastWatched") or {}).items():
         f["lastw|" + k] = v
         hint["lastw|" + k] = (v or {}).get("t") or 1
+    for k, v in (cfg.get("remoteTokens") or {}).items():       # a phone paired with one PC works with all of them
+        f["phone|" + k] = v
+        hint["phone|" + k] = (v or {}).get("t") or 1
     return f, hint
 
 
@@ -4514,6 +4523,7 @@ def _sync_unflat(cfg, flat):
     cfg["titles"] = {k[6:]: v for k, v in flat.items() if k.startswith("title|")}
     cfg["pins"] = {k[5:]: v for k, v in flat.items() if k.startswith("epin|")}
     cfg["lastWatched"] = {k[6:]: v for k, v in flat.items() if k.startswith("lastw|")}
+    cfg["remoteTokens"] = {k[6:]: v for k, v in flat.items() if k.startswith("phone|") and v}
 
 
 class _SyncLock:
@@ -4811,20 +4821,22 @@ App.launcher_set = _launcher_set
 LAUNCH_PAGE = r"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"><title>Movie Guide</title>
 <style>
-:root{--bg:#0a0b10;--surf:#12141b;--surf2:#1a1d27;--line:rgba(255,255,255,.08);--text:#f1f2f6;--mute:#a2a7b6;--dim:#6c7284;--acc:#ff7a45}
+:root{--bg:#07080c;--surf:rgba(255,255,255,.045);--surf2:rgba(255,255,255,.08);--line:rgba(255,255,255,.1);--text:#f3f4f8;--mute:#a7acba;--dim:#6f7587;--acc:#ff7a45}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,Roboto,sans-serif}
+body{background:radial-gradient(110% 50% at 50% -8%,rgba(255,122,69,.2),transparent 62%),var(--bg)}
 body{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center;user-select:none}
 .logo{width:96px;height:96px;border-radius:28px;background:linear-gradient(135deg,#ff7a45,#ff4f7a);display:grid;place-items:center;box-shadow:0 24px 60px -16px #ff7a45;margin-bottom:22px}
 body.go .logo{animation:pulse 1.4s ease-in-out infinite}
 @keyframes pulse{50%{transform:scale(1.08);box-shadow:0 30px 70px -12px #ff7a45}}
 h1{margin:0 0 6px;font-size:24px}
 p{color:var(--mute);margin:0 0 28px;max-width:340px}
-button{font:inherit;border:0;border-radius:16px;padding:17px 30px;font-size:17px;font-weight:800;background:var(--acc);color:#111;min-width:240px;transition:transform .15s}
+button{font:inherit;border:0;border-radius:18px;padding:17px 30px;font-size:17px;font-weight:800;background:var(--acc);color:#111;width:min(340px,100%);transition:transform .15s;box-shadow:0 14px 30px -12px #ff7a45}
 button:active{transform:scale(.95)}button:disabled{opacity:.55}
 .sub{margin-top:18px;color:var(--dim);font-size:13px;min-height:20px}
 .alt{margin-top:26px;background:none;color:var(--mute);font-size:14px;font-weight:600;padding:8px;min-width:0}
-.sec{margin-top:12px;background:var(--surf2);color:var(--text);border:1px solid var(--line)}
+.sec{margin-top:12px;background:var(--surf2);color:var(--text);border:1px solid var(--line);box-shadow:none}
+.alt{box-shadow:none;width:auto}
 .note2{margin-top:10px;color:var(--dim);font-size:12.5px;max-width:300px}
 </style></head><body>
 <div class="logo"><svg width="44" height="44" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></div>
@@ -4848,7 +4860,7 @@ async function start(mode) {
   try { MG && MG.vibrate && MG.vibrate(25); } catch (_) {}
   $("#go").disabled = $("#phone").disabled = true; $("#sub").textContent = "";
   const [code, r] = await post("launch", {mode}).catch(() => [0, {}]);
-  if (code === 401) { $("#go").disabled = $("#phone").disabled = false; $("#sub").textContent = "This phone isn't paired yet: open Movie Guide on the PC once, connect, and type the code from the TV."; return; }
+  if (code === 401) { $("#go").disabled = $("#phone").disabled = false; $("#sub").textContent = "This phone isn't paired with this PC yet. Open Movie Guide on the PC once and connect, or turn on Share with other PCs on both PCs so pairing once works everywhere."; return; }
   if (!r.ok) { $("#go").disabled = $("#phone").disabled = false; $("#sub").textContent = r.error || "Couldn't reach the PC."; return; }
   document.body.classList.add("go");
   if (mode === "phone") { $("#h").textContent = "Getting your library…"; $("#p").textContent = "Nothing opens on the PC - this only takes a few seconds."; $("#phone").textContent = "Starting…"; }
@@ -4868,6 +4880,10 @@ if (!MG) $("#other").style.display = "none";
 (async () => {
   try { const h = await (await fetch("/remote/hello")).json(); name = h.name || ""; $("#pc").textContent = "(" + name + ")"; } catch (_) {}
   token = get("mgtoken:" + name);
+  if (!token) {                       // paired with another PC that shares with this one? its key works here too
+    let all = []; try { all = JSON.parse(get("mgtoks") || "[]") || []; } catch (_) {}
+    for (const t of all) { token = t; const [code] = await post("paired").catch(() => [0]); if (code === 200) break; token = ""; }
+  }
   const s = await check().catch(() => ({}));
   if (s.running && s.remotePort) open(s.remotePort);
   if (s.running && !s.remotePort) { $("#h").textContent = "Movie Guide is open"; $("#p").textContent = "But its phone remote is switched off: turn it on in Settings on the PC."; $("#go").style.display = "none"; }
@@ -4924,6 +4940,10 @@ def make_launcher_handler(stop):
                 return stop()
             if name == "status":
                 return self._send(200, _main_status())
+            if name == "paired":                                  # does this phone's key work here?
+                tok = self.headers.get("X-MG-Token") or ""
+                ok = bool(tok) and tok in ((load_json(CONFIG_FILE, {}) or {}).get("remoteTokens") or {})
+                return self._send(200 if ok else 401, {"ok": ok})
             if name == "launch":
                 tok = self.headers.get("X-MG-Token") or ""
                 toks = (load_json(CONFIG_FILE, {}) or {}).get("remoteTokens") or {}
@@ -5271,6 +5291,14 @@ def main():
         return
 
     _win_icon_setup()
+    # crisp scrolling: never show the blurry low-resolution stand-in tiles while scrolling fast, and (unless
+    # "Smooth scrolling" is on) let each wheel notch / arrow press move straight there, like File Explorer
+    # (this setting replaces pywebview's own browser arguments, so its overscroll flag is repeated here)
+    flags = ["--disable-features=ElasticOverscroll", "--disable-low-res-tiling"]
+    if not app.store.config.get("smoothScroll", False):
+        flags.append("--disable-smooth-scrolling")
+    os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = " ".join(
+        [os.environ.get("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "").strip()] + flags).strip()
     title = f"{APP_NAME} {VERSION}" + ("" if FROZEN else " (test copy)")
     # full screen is switched on once the window is up (see _on_window_start): it keeps the taskbar showing
     App.window = webview.create_window(title, url, width=1440, height=920, maximized=True,

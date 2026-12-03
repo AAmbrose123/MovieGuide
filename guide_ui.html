@@ -309,6 +309,9 @@ button,input,select{font:inherit;color:inherit}
 /* ---------- grid ---------- */
 .body{flex:1;display:flex;min-height:0;position:relative}
 .scroller{flex:1;overflow-y:auto;overflow-x:hidden;position:relative}
+/* crisp scrolling: a solid background behind the list lets Windows draw the titles with its sharp ClearType text,
+   like File Explorer (text over the see-through aurora layer can only get the softer kind) */
+body.crisp .scroller{background-color:var(--bg)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--card),1fr));gap:28px 22px;padding:26px 28px 80px;animation:fadein .2s ease}
 @keyframes fadein{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 .card{cursor:pointer;content-visibility:auto;contain-intrinsic-size:180px 320px;outline:none;scroll-margin:24px 0}
@@ -518,6 +521,7 @@ body.motion .pvcard:hover{transform:translateY(-4px)}
 /* ---- motion pack, round three ---- */
 /* (no build-up inside title pages: everything appears at once) */
 #scroller.scrolling .card{pointer-events:none}
+#scroller.scrolling .pw img{transition:none!important;transform:none!important}
 body.kbnav #scroller .card{pointer-events:none}
 /* ---- Posters / Names switch, and the names-only list ---- */
 .viewsw{display:flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:11px;background:var(--surf);flex:none}
@@ -1140,7 +1144,7 @@ function fillCard(el, it) {
   el._sig = undefined;
   if (el._src !== src || !el.firstChild || el._n !== n || el._miss !== (it.status === "missing") || el._pin !== pinned || el._my !== my || el._t !== title) {
     el._t = title; el._n = n; el._miss = it.status === "missing"; el._pin = pinned; el._my = my;
-    el.innerHTML = `<div class="pw"><div class="ph"><b>${esc(title)}</b><small>${esc(it.year || "")}</small></div>${src ? `<img loading="lazy" decoding="async" alt="">` : ""}${it.status === "missing" ? `<span class="warn" title="Couldn't find a match — open it and use Fix match">?</span>` : ""}${S.pinCards.includes(it.id) ? `<span class="pinbadge" title="Pinned — right-click to unpin">${PIN}PINNED</span>` : ""}${n > 1 ? `<span class="copiesb" title="${n} copies — open to choose one"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/></svg>${n} copies</span>` : ""}</div><div class="meta"><div class="t"></div><div class="s"></div></div>`;
+    el.innerHTML = `<div class="pw"><div class="ph"><b>${esc(title)}</b><small>${esc(it.year || "")}</small></div>${src ? `<img decoding="async" alt="">` : ""}${it.status === "missing" ? `<span class="warn" title="Couldn't find a match — open it and use Fix match">?</span>` : ""}${S.pinCards.includes(it.id) ? `<span class="pinbadge" title="Pinned — right-click to unpin">${PIN}PINNED</span>` : ""}${n > 1 ? `<span class="copiesb" title="${n} copies — open to choose one"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/></svg>${n} copies</span>` : ""}</div><div class="meta"><div class="t"></div><div class="s"></div></div>`;
     if (src) {
       const img = $("img", el);
       img.onload = () => img.classList.add("ok");
@@ -1149,14 +1153,35 @@ function fillCard(el, it) {
         const wait = [2000, 5000, 10000, 20000, 40000, 60000][k - 1];
         if (wait && img.isConnected) setTimeout(() => { if (img.isConnected) img.src = src + "?r=" + k; }, wait);
       };
-      img.src = src;
-      if (img.complete && img.naturalWidth) img.classList.add("now", "ok");
+      posterSoon(img, src);
     }
     el._src = src;
   }
   $(".t", el).textContent = title; $(".t", el).title = title;
   $(".s", el).textContent = subline(it);
 }
+/* Posters load and decode well before they scroll into view, so they're already sharp when they arrive
+   (instead of popping in late, fading and settling while you scroll past) */
+let _posterIO = null;
+function posterSoon(img, src) {
+  const sc = $("#scroller");
+  if (!("IntersectionObserver" in window) || !sc) { img.src = src; return; }
+  if (!_posterIO) _posterIO = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    const im = e.target; _posterIO.unobserve(im);
+    const u = im.dataset.src; if (!u || !im.isConnected) return;
+    im.src = u;
+    if (im.complete && im.naturalWidth) { im.classList.add("now", "ok"); return; }
+    im.decode().then(() => { if (!im.classList.contains("ok")) { if (sc.classList.contains("scrolling") || !isOnScreen(im)) im.classList.add("now"); im.classList.add("ok"); } }).catch(() => {});
+  }), {root: sc, rootMargin: "250% 0px"});
+  img.dataset.src = src;
+  _posterIO.observe(img);
+  // a card shown somewhere other than the main list (e.g. a playlist): just load it
+  const check = n => { if (img.src || !img.dataset.src) return; if (!img.isConnected) { if (n < 5) setTimeout(() => check(n + 1), 400); return; }
+    if (!sc.contains(img)) { _posterIO.unobserve(img); img.src = img.dataset.src; } };
+  requestAnimationFrame(() => check(0));
+}
+function isOnScreen(el) { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; }
 /* Posters / Names switch (remembered) */
 function setView(v, save = true) {
   S.listView = v === "list";
@@ -2734,6 +2759,8 @@ function openSettings() {
     <h4>Animations</h4>
     <div class="row"><label class="fsopt"><input type="checkbox" id="motionopt"> Smooth animations everywhere</label></div>
     <p class="note">Turn off if things feel slow on an older PC. Windows' "reduce animations" setting also turns them off.</p>
+    <div class="row"><label class="fsopt"><input type="checkbox" id="smoothopt"> Smooth scrolling</label></div>
+    <p class="note">Off: the wheel and arrow keys move straight to the next spot, like File Explorer, so titles stay sharp and readable while you scroll fast. On: scrolling glides. The wheel part changes the next time Movie Guide starts.</p>
     <h4>Full screen</h4>
     <div class="row"><label class="fsopt"><input type="checkbox" id="fsstart"> Open in full screen</label><button class="btn sec" id="fsnow">Switch now (F11)</button></div>
     <p class="note">Full screen has no title bar but keeps your <b>taskbar</b> showing. Press <b>F11</b> to go back to a window, or <b>Alt+F4</b> to close the app.</p>
@@ -2758,6 +2785,7 @@ function openSettings() {
   bindPlayPrefs();
   bindRemote();
   bindSync();
+  const so = $("#smoothopt"); if (so) { so.checked = !!S.smoothScroll; so.onchange = () => { S.smoothScroll = so.checked; document.body.classList.toggle("crisp", !so.checked); api("ui_prefs", {smoothScroll: so.checked}); toast(so.checked ? "Smooth scrolling on" : "Crisp scrolling on"); }; }
   const mo = $("#motionopt"); if (mo) { mo.checked = document.body.classList.contains("motion"); mo.onchange = () => setMotion(mo.checked); }
   $("#fp").oninput = () => { const v = $("#fp").value; if (/\b(downloads?|incoming|torrents?|completed?|unsorted)\b/i.test(v)) $("#fk").value = "mixed"; else if (/\b(tv|shows?|series)\b/i.test(v)) $("#fk").value = "tv"; };
   const add = async browse => {
@@ -2916,6 +2944,7 @@ const snapPx = v => { const n = pxStep(); return Math.round(v / n) * n; };
 function glideTo(el, top) {
   const max = Math.max(0, el.scrollHeight - el.clientHeight);
   top = Math.max(0, Math.min(max, snapPx(top)));
+  if (!S.smoothScroll) { glideStop(el); el.scrollTop = top; return; }   // crisp: jump straight there, like File Explorer
   let g = _glide.get(el);
   if (!g) { g = {t: 0, pos: 0, raf: 0, last: 0}; _glide.set(el, g); }
   g.t = top;
@@ -3144,7 +3173,7 @@ const UIScale = (() => {
   const on = () => B.classList.contains("motion");
   B.classList.add("booting"); setTimeout(() => B.classList.remove("booting"), 1200);
   // on unless you've switched it off (Settings) or Windows asks for less motion
-  api("ui_prefs").then(r => B.classList.toggle("motion", !reduced && r.motion !== false)).catch(() => B.classList.toggle("motion", !reduced));
+  api("ui_prefs").then(r => { S.smoothScroll = !!r.smoothScroll; B.classList.toggle("crisp", !S.smoothScroll); B.classList.toggle("motion", !reduced && r.motion !== false); }).catch(() => B.classList.toggle("motion", !reduced));
 
   /* tabs: sliding pill */
   const tabs = $("#tabs");

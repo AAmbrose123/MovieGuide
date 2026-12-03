@@ -424,13 +424,114 @@ body.tabletop .np h2{text-align:center;margin-top:8px}body.tabletop .np .st8{tex
 .toast{position:fixed;left:50%;bottom:calc(84px + var(--safe-b));transform:translateX(-50%) translateY(20px);opacity:0;z-index:90;background:var(--surf2);border:1px solid var(--line2);
   padding:10px 16px;border-radius:14px;font-size:13.5px;font-weight:600;transition:opacity .25s,transform .4s var(--spring);max-width:88vw;pointer-events:none;box-shadow:0 12px 30px rgba(0,0,0,.5)}
 .toast.on{opacity:1;transform:translateX(-50%)}
+
+/* =================== look v2: one calm, polished style for the whole remote =================== */
+:root{--bg:#07080c;--surf:rgba(255,255,255,.045);--surf2:rgba(255,255,255,.08);--solid:#12141b;--line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.12);
+  --text:#f3f4f8;--mute:#a7acba;--dim:#6f7587;--r:18px;--glass:rgba(16,18,25,.78)}
+html,body{background:var(--bg)}
+body{background:radial-gradient(120% 55% at 50% -12%,color-mix(in srgb,var(--acc) 16%,transparent),transparent 62%) fixed,var(--bg);transition:background .4s}
+/* header: the PC you're on, tap to switch */
+header{padding:calc(12px + env(safe-area-inset-top,0px)) 14px 8px;gap:10px}
+header .logo{width:36px;height:36px;border-radius:11px;box-shadow:0 8px 22px -8px var(--movie)}
+.pcchip{flex:1;min-width:0;display:flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;margin-left:-4px;border-radius:14px;text-align:left;transition:background .2s}
+.pcchip:active{background:var(--surf2)}
+.pcchip h1{flex:0 1 auto;font-size:17px;letter-spacing:.01em}
+.pcchip h1 small{font-size:11.5px;margin-top:1px}
+.pcchip .chev{width:18px;height:18px;flex:none;color:var(--dim);margin-top:-14px}
+.hbtn{width:40px;height:40px;border-radius:13px;background:var(--surf2);border:1px solid var(--line)}
+.dot{width:7px;height:7px}
+/* bottom bar: a floating glass pill */
+nav{margin:0 12px calc(10px + var(--safe-b));padding:6px;border-radius:24px;background:var(--glass);border:1px solid var(--line2);
+  -webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 18px 40px -12px rgba(0,0,0,.7)}
+nav button{border-radius:18px;padding:8px 0 7px;transition:color .2s,background .25s}
+nav button.on{background:color-mix(in srgb,var(--acc) 15%,transparent)}
+nav button.on svg{transform:translateY(-1px) scale(1.06)}
+.page{padding-bottom:calc(18px + var(--safe-b))}
+/* segmented tabs + search */
+.seg{background:var(--surf);border-color:var(--line);border-radius:16px;padding:4px}
+.seg button{border-radius:12px}
+.seg .pill{border-radius:12px;box-shadow:0 6px 18px -6px var(--acc)}
+.search{background:var(--surf);border-color:var(--line);border-radius:16px;transition:border-color .2s,background .2s}
+.search:focus-within{border-color:color-mix(in srgb,var(--acc) 60%,transparent);background:var(--surf2)}
+.brow select{background:var(--surf);border-color:var(--line);border-radius:16px}
+.btop{background:linear-gradient(var(--bg) 82%,transparent)}
+/* d-pad */
+.pad{background:radial-gradient(circle at 50% 35%,#1f2230,#111319 72%);border:1px solid var(--line2);
+  box-shadow:0 30px 70px -20px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.07),inset 0 -12px 30px rgba(0,0,0,.35)}
+.pad::before{content:"";position:absolute;inset:7%;border-radius:50%;border:1px dashed rgba(255,255,255,.05);pointer-events:none}
+.pad .ar{color:#cfd2dc}
+.pad .ok{background:linear-gradient(150deg,color-mix(in srgb,var(--acc) 78%,#fff),var(--acc) 55%);box-shadow:0 14px 34px -8px var(--acc),inset 0 1px 0 rgba(255,255,255,.35)}
+.padhint{color:var(--dim)}
+.keys{gap:10px}
+.key{background:var(--surf);border-color:var(--line);border-radius:var(--r);color:var(--mute)}
+.key svg{color:var(--text)}
+.key.hit,.key:active{background:color-mix(in srgb,var(--acc) 14%,transparent);border-color:color-mix(in srgb,var(--acc) 40%,transparent)}
+/* posters */
+.card .pw{border-radius:14px;box-shadow:0 10px 24px -10px rgba(0,0,0,.8),inset 0 0 0 1px rgba(255,255,255,.06)}
+.card .pw .sc{background:rgba(8,9,13,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.08);border-radius:8px}
+.card .t{margin-top:8px;font-size:13px}
+.gh{font-size:16px;letter-spacing:.01em}
+/* title sheet */
+#sheet .box{background:linear-gradient(180deg,#11131a,#0a0b10 340px);border-top:1px solid var(--line2)}
+.scores div,.copy,.ep,.seas button{background:var(--surf);border-color:var(--line)}
+.btn{background:var(--surf2);border:1px solid var(--line);border-radius:15px}
+.btn.pri{border-color:transparent;box-shadow:0 10px 26px -10px var(--acc)}
+.btn.ghost{background:transparent;border-color:var(--line2);color:var(--mute)}
+/* touchpad */
+.tpad{background:radial-gradient(circle at 50% 25%,#1b1e29,#0f1117 78%);border-radius:26px}
+.mb{background:var(--surf);border-color:var(--line);border-radius:var(--r)}
+/* playing */
+.np .art{background:linear-gradient(150deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid var(--line)}
+.ctl button{background:var(--surf2);border:1px solid var(--line)}
+.ctl .big{border:0}
+.tracks select{background:var(--surf);border-color:var(--line)}
+.toast{background:var(--glass);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-color:var(--line2);bottom:calc(96px + var(--safe-b))}
+/* your PCs (switch without going back to the search screen) */
+#pcs{position:fixed;inset:0;z-index:88}
+#pcs .back{position:absolute;inset:0;background:rgba(0,0,0,.55);animation:fade .2s both}
+#pcs .pbox{position:absolute;left:0;right:0;bottom:0;max-height:80vh;overflow-y:auto;padding:12px 16px calc(18px + var(--safe-b));border-radius:26px 26px 0 0;
+  background:#10121a;border-top:1px solid var(--line2);box-shadow:0 -30px 60px rgba(0,0,0,.6);animation:up .35s var(--ease) both}
+#pcs.closing .pbox{animation:down .22s ease-in both}#pcs.closing .back{animation:fade .22s reverse both}
+#pcs .grab{position:static;transform:none;margin:0 auto 12px}
+#pcs h3{margin:0 4px 12px;font-size:13px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+#pclist{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.pcrow{display:flex;align-items:center;gap:14px;padding:14px;border-radius:18px;background:var(--surf);border:1px solid var(--line);text-align:left;transition:transform .15s var(--spring),border-color .2s}
+.pcrow:active{transform:scale(.98)}
+.pcrow.me{border-color:color-mix(in srgb,var(--acc) 55%,transparent);background:color-mix(in srgb,var(--acc) 9%,transparent)}
+.pic{position:relative;width:44px;height:44px;border-radius:14px;background:var(--surf2);display:grid;place-items:center;flex:none;color:var(--mute)}
+.pic svg{width:22px;height:22px}
+.pic i{position:absolute;right:-2px;bottom:-2px;width:12px;height:12px;border-radius:50%;background:var(--dim);border:2px solid #10121a}
+.pcrow.on .pic i,.pcrow.me .pic i{background:var(--green);box-shadow:0 0 8px var(--green)}
+.pcrow.sleep .pic i{background:#f5b942}
+.pcrow.me .pic{color:var(--acc)}
+.pt{flex:1;min-width:0}.pt b{display:block;font-size:16px}.pt small{display:block;color:var(--dim);font-size:12.5px;margin-top:1px}
+.pcrow.off{opacity:.6}
+.pcrow .tick{color:var(--acc);font-weight:900;font-size:17px}.pcrow .go{color:var(--dim);font-size:24px;line-height:1}
+.pcrow.going small{color:var(--acc)}
+#pcfind{width:100%}
+/* pairing */
+#pair{background:radial-gradient(90% 50% at 50% 0%,color-mix(in srgb,var(--movie) 18%,transparent),transparent 70%),var(--bg)}
+#pair .pcard{display:flex;flex-direction:column;align-items:center;width:min(420px,100%)}
+#pair p b{color:var(--text)}
+#pair .btn{width:100%;margin-top:8px}
+#pair .pnote{font-size:12.5px;color:var(--dim);margin:18px 0 0;line-height:1.5}
+.code input{background:var(--surf);border-color:var(--line2);border-radius:18px;transition:border-color .15s,transform .15s var(--spring)}
+.code input:focus{transform:translateY(-2px);box-shadow:0 10px 24px -10px var(--acc)}
+#gone{background:radial-gradient(90% 50% at 50% 0%,rgba(255,255,255,.05),transparent 70%),var(--bg)}
+@media (min-width:600px){
+  header{padding-left:24px;padding-right:24px}
+  .pcchip h1{font-size:19px}
+  nav{margin-left:auto;margin-right:auto;width:min(720px,calc(100% - 24px))}
+  #pcs .pbox{left:50%;right:auto;width:min(560px,100%);transform:translateX(-50%);animation:none}
+}
 </style>
 </head>
 <body>
 <header>
   <div class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></div>
-  <h1 id="pcname">Movie Guide<small><span class="dot" id="tvdot"></span><span id="tvstate">Connecting…</span></small></h1>
-  <button class="hbtn" id="switchpc" title="Other PC"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></button>
+  <button class="pcchip" id="pcbtn" aria-label="Switch PC"><h1 id="pcname">Movie Guide<small><span class="dot" id="tvdot"></span><span id="tvstate">Connecting…</span></small></h1>
+    <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+  <button class="hbtn" id="switchpc" title="Your PCs"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></button>
 </header>
 <div id="upd" class="hidden"><div class="ut"><b>Movie Remote update</b><span id="updtxt">A newer version of this app is ready.</span><i id="updbar"></i></div>
   <button id="updlater">Later</button><button id="updgo">Update</button></div>
@@ -547,14 +648,22 @@ body.tabletop .np h2{text-align:center;margin-top:8px}body.tabletop .np .st8{tex
     <button class="vmi" id="vfromstart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Start from the beginning</button>
     <button class="vmi" id="vmenux">Done</button></div></div>
 </div>
-<div id="pair" class="hidden">
-  <div class="logo"><svg width="34" height="34" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></div>
+<div id="pcs" class="hidden"><div class="back" id="pcsback"></div><div class="pbox">
+  <div class="grab"></div>
+  <h3>Your PCs</h3>
+  <div id="pclist"></div>
+  <button class="btn" id="pcfind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Find another PC on this Wi-Fi</button>
+</div></div>
+<div id="pair" class="hidden"><div class="pcard">
+  <div class="logo"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></div>
   <h2 id="pairtitle">Connect to your PC</h2>
-  <p id="pairp">Tap the button and a 4-digit code will pop up on the TV.</p>
-  <div class="code hidden" id="pcode"><input inputmode="numeric" maxlength="1"><input inputmode="numeric" maxlength="1"><input inputmode="numeric" maxlength="1"><input inputmode="numeric" maxlength="1"></div>
+  <p id="pairp">Asking the PC for a code…</p>
+  <div class="code hidden" id="pcode"><input inputmode="numeric" maxlength="4" autocomplete="one-time-code"><input inputmode="numeric" maxlength="4"><input inputmode="numeric" maxlength="4"><input inputmode="numeric" maxlength="4"></div>
   <div class="err" id="perr"></div>
   <button class="btn pri" id="pgo">Show code on the TV</button>
-</div>
+  <button class="btn ghost" id="pother">Choose a different PC</button>
+  <p class="pnote">You only do this once: every PC that shares its ratings and playlists with this one will know this phone too.</p>
+</div></div>
 <div id="switching" class="hidden"><span class="spin"></span><b>Opening Movie Guide on the TV…</b><small>This takes a few seconds</small></div>
 <div id="gone" class="hidden"><div class="logo"><svg width="34" height="34" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></div>
   <h2>Movie Guide was closed</h2><p>It's no longer running on the PC. To start it from this phone next time, tick <b>Let my phone start Movie Guide</b> in its Settings.</p>
@@ -589,7 +698,7 @@ async function post(name, body = {}, timeoutMs = 0) {
   try { r = await fetch("/remote/" + name, {method: "POST", headers: {"Content-Type": "application/json", "X-MG-Token": S.token}, body: JSON.stringify({device: DEVICE, ...body}), signal: ctl ? ctl.signal : undefined}); }
   finally { if (tm) clearTimeout(tm); }
   const j = await r.json().catch(() => ({}));
-  if (r.status === 401 || j.unpaired) { if (S.token) { S.token = ""; store("mgtoken:" + S.name, ""); } showPair(); throw new Error("not paired"); }
+  if (r.status === 401 || j.unpaired) { if (S.token) { dropToken(S.token); S.token = ""; store("mgtoken:" + S.name, ""); } borrowToken().then(ok => ok ? start() : showPair()); throw new Error("not paired"); }
   return j;
 }
 const posterSrc = p => p ? "/remote" + p + (p.includes("?") ? "&" : "?") + "t=" + encodeURIComponent(S.token) : "";
@@ -601,27 +710,32 @@ function showPair(msg) {
   if (pairing()) { if (msg) $("#perr").textContent = msg; return; }
   $("#pair").classList.remove("hidden"); $("#pcode").classList.add("hidden");
   $("#pairtitle").textContent = "Connect to " + (S.name || "your PC");
-  $("#pairp").textContent = "Tap the button and a 4-digit code will pop up on the TV.";
-  $("#perr").textContent = msg || ""; $("#pgo").textContent = "Show code on the TV"; $("#pgo").classList.remove("hidden");
+  $("#pairp").textContent = "Asking " + (S.name || "the PC") + " for a code…";
+  $("#perr").textContent = msg || ""; $("#pgo").textContent = "Show code on the TV"; $("#pgo").classList.add("hidden");
+  $("#pother").classList.toggle("hidden", !(MG && MG.home));
+  askCode();                                             // no extra tap: the code goes up on the TV right away
 }
-$("#pgo").onclick = async () => {
+async function askCode() {
   $("#perr").textContent = "";
   try {
     const r = await (await fetch("/remote/pair_start", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({device: DEVICE})})).json();
     if (!r.ok) throw 0;
-    $("#pairp").textContent = r.tv ? "Type the code that's showing on the TV." : "Type the code from the TV. (Is Movie Guide open on the PC? The code shows up there.)";
-    $("#pcode").classList.remove("hidden"); $("#pgo").textContent = "New code";
-    const ins = $$("#pcode input"); ins.forEach(i => i.value = ""); ins[0].focus();
-  } catch (_) { $("#perr").textContent = "Couldn't reach the PC."; }
-};
+    $("#pairp").innerHTML = r.tv ? "Type the 4-digit code that just popped up on the TV." : `Type the code that shows on ${esc(S.name || "the PC")}'s screen. <b>Movie Guide needs to be open there</b> to show it.`;
+    $("#pcode").classList.remove("hidden"); $("#pgo").textContent = "Send a new code"; $("#pgo").classList.remove("hidden"); $("#pgo").classList.add("ghost"); $("#pgo").classList.remove("pri");
+    const ins = $$("#pcode input"); ins.forEach(i => i.value = ""); setTimeout(() => ins[0].focus(), 50);
+  } catch (_) { $("#pairp").textContent = "Couldn't reach " + (S.name || "the PC") + "."; $("#pgo").textContent = "Try again"; $("#pgo").classList.remove("hidden", "ghost"); $("#pgo").classList.add("pri"); }
+}
+$("#pgo").onclick = () => { buzz(); askCode(); };
+$("#pother").onclick = () => { if (MG && MG.home) MG.home(); };
 $$("#pcode input").forEach((inp, i, all) => {
   inp.oninput = async () => {
-    inp.value = inp.value.replace(/\D/g, "").slice(-1);
-    if (inp.value && i < 3) all[i + 1].focus();
+    const d = inp.value.replace(/\D/g, "");
+    if (d.length > 1) { [...d.slice(0, 4 - i)].forEach((c, j) => all[i + j].value = c); all[Math.min(3, i + d.length - 1)].focus(); }   // a pasted / auto-filled code
+    else { inp.value = d; if (d && i < 3) all[i + 1].focus(); }
     const code = all.map(x => x.value).join("");
     if (code.length === 4) {
       const r = await (await fetch("/remote/pair", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({code, device: DEVICE})})).json().catch(() => ({}));
-      if (r.token) { S.token = r.token; store("mgtoken:" + S.name, r.token); $("#pair").classList.add("hidden"); buzz(30); toast("Connected!"); start(); }
+      if (r.token) { setToken(r.token); $("#pair").classList.add("hidden"); buzz(30); toast("Connected to " + (S.name || "your PC")); start(); }
       else { $("#perr").textContent = r.error || "That didn't work."; all.forEach(x => x.value = ""); all[0].focus(); buzz(80); }
     }
   };
@@ -1308,7 +1422,67 @@ window.mgBack = () => {
 };
 $("#goneretry").onclick = () => location.reload();
 $("#gonepick").onclick = () => { if (MG && MG.home) MG.home(); else location.reload(); };
-$("#switchpc").onclick = () => { if (MG && MG.home) MG.home(); else toast("Open the Movie Guide Remote app to pick another PC"); };
+/* ---------------- your PCs: switch straight from here ---------------- */
+function savedPcs() { try { return JSON.parse(store("mgpcs") || "[]") || []; } catch (_) { return []; } }
+function rememberPc() {
+  if (!S.name) return;
+  const port = +location.port || 80; if (port === 47803) return;              // the "start Movie Guide" helper: not the real thing
+  const list = savedPcs().filter(p => p.name !== S.name);
+  list.unshift({name: S.name, ip: location.hostname, port, t: Date.now()});
+  store("mgpcs", JSON.stringify(list.slice(0, 12)));
+  try { MG && MG.set("last", JSON.stringify({ip: location.hostname, port, name: S.name})); } catch (_) {}
+}
+function setToken(t) {
+  S.token = t; store("mgtoken:" + S.name, t);
+  if (!t) return;
+  let all = []; try { all = JSON.parse(store("mgtoks") || "[]") || []; } catch (_) {}
+  store("mgtoks", JSON.stringify([t, ...all.filter(x => x !== t)].slice(0, 12)));
+}
+function dropToken(t) { let all = []; try { all = JSON.parse(store("mgtoks") || "[]") || []; } catch (_) {} store("mgtoks", JSON.stringify(all.filter(x => x !== t))); }
+// a phone paired with one PC is known to the others that share with it: try those before asking for a code
+async function borrowToken() {
+  let all = []; try { all = JSON.parse(store("mgtoks") || "[]") || []; } catch (_) {}
+  for (const t of all) {
+    try {
+      const r = await fetch("/remote/ping", {method: "POST", headers: {"Content-Type": "application/json", "X-MG-Token": t}, body: JSON.stringify({device: DEVICE})});
+      if (r.status === 200 && !(await r.json().catch(() => ({}))).unpaired) { setToken(t); return true; }
+    } catch (_) {}
+  }
+  return false;
+}
+const pcState = {};
+function drawPcs() {
+  const list = savedPcs();
+  if (!list.some(p => p.name === S.name) && S.name) list.unshift({name: S.name, ip: location.hostname, port: +location.port || 80});
+  const ic = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>`;
+  $("#pclist").innerHTML = list.map(p => {
+    const me = p.name === S.name, st = me ? "on" : pcState[p.name] || "?";
+    const sub = me ? "Connected" : st === "on" ? "Ready" : st === "sleep" ? "Movie Guide is closed · tap to start it" : st === "off" ? "Not answering right now" : "Checking…";
+    return `<button class="pcrow ${me ? "me" : ""} ${st}" data-n="${esc(p.name)}"><span class="pic">${ic}<i></i></span><span class="pt"><b>${esc(p.name)}</b><small>${sub}</small></span>${me ? `<span class="tick">✓</span>` : `<span class="go">›</span>`}</button>`;
+  }).join("");
+  $$("#pclist .pcrow").forEach(b => b.onclick = () => {
+    const p = savedPcs().find(x => x.name === b.dataset.n); if (!p || p.name === S.name) { closePcs(); return; }
+    buzz(15); b.classList.add("going"); $("small", b).textContent = "Connecting…";
+    const port = pcState[p.name] === "sleep" ? 47803 : p.port || 47800;
+    location.href = `http://${p.ip}:${port}/remote/ui`;
+  });
+}
+function openPcs() {
+  buzz(10); drawPcs(); $("#pcs").classList.remove("hidden", "closing");
+  // ask each saved PC if it's there (Movie Guide open, or only its little "start me" helper)
+  for (const p of savedPcs()) {
+    if (p.name === S.name) continue;
+    const ask = async port => { const c = new AbortController(); setTimeout(() => c.abort(), 2500); const h = await (await fetch(`http://${p.ip}:${port}/remote/hello`, {cache: "no-store", signal: c.signal})).json(); return h; };
+    ask(p.port || 47800).then(h => { pcState[p.name] = h && h.launcher ? "sleep" : "on"; })
+      .catch(() => ask(47803).then(h => { pcState[p.name] = h ? "sleep" : "off"; }).catch(() => { pcState[p.name] = "off"; }))
+      .finally(() => { if (!$("#pcs").classList.contains("hidden")) drawPcs(); });
+  }
+}
+function closePcs() { const el = $("#pcs"); el.classList.add("closing"); setTimeout(() => el.classList.add("hidden"), 220); }
+$("#pcbtn").onclick = openPcs;
+$("#switchpc").onclick = openPcs;
+$("#pcsback").onclick = closePcs;
+$("#pcfind").onclick = () => { if (MG && MG.home) MG.home(); else toast("Open the Movie Guide Remote app to find another PC"); };
 
 /* ---------------- start ---------------- */
 /* ---------------- updates for the Android app itself (the screens here come from the PC and are always current) ---------------- */
@@ -1386,9 +1560,11 @@ let started = false;
 function start() { segPill($("#tvtabs")); segPill($("#btabs")); ping(); watch(); if (started) return; started = true; setInterval(() => { if (!document.hidden && !gone) ping(); }, 4000); }
 (async () => {
   try { const h = await (await fetch("/remote/hello")).json(); S.name = h.name || ""; $("#pcname").firstChild.textContent = h.name || "Movie Guide"; } catch (_) {}
+  rememberPc();
   S.token = store("mgtoken:" + S.name);
+  if (S.token) setToken(S.token);                          // keep it on the list other PCs can try
   requestAnimationFrame(() => { segPill($("#tvtabs")); segPill($("#btabs")); });
-  if (!S.token) return showPair();
+  if (!S.token && !(await borrowToken())) return showPair();
   start();
 })();
 </script>
