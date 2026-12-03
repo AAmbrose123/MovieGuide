@@ -538,6 +538,22 @@ nav button.on svg{transform:translateY(-1px) scale(1.06)}
 .plrow .card{flex:none;width:116px;scroll-snap-align:start;content-visibility:visible}
 .plnone{color:var(--dim);font-size:13px;padding:4px 2px 12px}
 @media (min-width:600px){.plrow{margin:0 -24px;padding:0 24px 10px;gap:14px;scroll-padding-inline:24px}.plrow .card{width:150px}.plt2 b{font-size:19px}}
+
+/* ratings for seasons and episodes */
+.our{display:inline-flex;align-items:center;gap:3px;height:28px;min-width:32px;padding:0 8px;border-radius:9px;border:1px dashed rgba(255,255,255,.2);color:var(--dim);font-weight:850;font-size:12.5px;flex:none;justify-content:center}
+.our svg{width:13px;height:13px;fill:currentColor}
+.our.on{border:0}
+.searate{display:flex;align-items:center;gap:10px;margin:10px 2px 4px}
+.searate b{font-size:15px}
+.our.sea{height:30px;padding:0 11px}
+.our.sea:not(.on)::after{content:"Rate season";font-size:12px;font-weight:750;margin-left:2px}
+#rpop{position:fixed;inset:0;z-index:89}
+#rpop .back{position:absolute;inset:0;background:rgba(0,0,0,.55);animation:fade .2s both}
+#rpop .pbox{position:absolute;left:0;right:0;bottom:0;padding:12px 18px calc(18px + var(--safe-b));border-radius:26px 26px 0 0;background:#10121a;border-top:1px solid var(--line2);animation:up .3s var(--ease) both}
+#rpop .grab{position:static;transform:none;margin:0 auto 12px}
+#rpop h3{margin:0 0 10px;font-size:16px}
+#rpop .btn{width:100%;margin-top:12px}
+@media (min-width:600px){#rpop .pbox{left:50%;right:auto;width:min(560px,100%);transform:translateX(-50%);animation:none}}
 </style>
 </head>
 <body>
@@ -662,6 +678,8 @@ nav button.on svg{transform:translateY(-1px) scale(1.06)}
     <button class="vmi" id="vfromstart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Start from the beginning</button>
     <button class="vmi" id="vmenux">Done</button></div></div>
 </div>
+<div id="rpop" class="hidden"><div class="back" id="rpback"></div><div class="pbox"><div class="grab"></div><h3 id="rptitle"></h3><div id="rprows"></div>
+  <div class="rhint">Tap a star · its left half for a half star · tap the number to clear</div><button class="btn" id="rpdone">Done</button></div></div>
 <div id="pcs" class="hidden"><div class="back" id="pcsback"></div><div class="pbox">
   <div class="grab"></div>
   <h3>Your PCs</h3>
@@ -1037,21 +1055,39 @@ async function playFile(c, show) {
   toast(r.english ? "Playing on the TV · English audio, no subtitles" : "Playing on the TV");
   setTimeout(() => { closeItem(); setPage("play"); }, 500);
 }
-function drawRates() {
-  const it = S.item, e = rEntry(it) || {by: {}}, raters = S.lib?.raters || [];
-  $("#rates").innerHTML = raters.map((w, i) => { const v = e.by[w] || 0, col = RCOLS[i % RCOLS.length];
+function drawRates() { rateRows($("#rates"), rEntry(S.item) || {by: {}}, rate); }
+function rateRows(host, e, onRate) {
+  const raters = S.lib?.raters || [];
+  host.innerHTML = raters.map((w, i) => { const v = e.by[w] || 0, col = RCOLS[i % RCOLS.length];
     return `<div class="rrow" data-who="${esc(w)}" style="--rc:${col}"><span class="who"><i>${esc(w[0])}</i>${esc(w)}</span>
       <span class="stars">${[1,2,3,4,5,6,7,8,9,10].map(k => `<span class="st" style="--f:${starFill(v, k)}">${STAR}<i>${STAR}</i></span>`).join("")}</span><button class="rv">${v || "–"}</button></div>`; }).join("");
-  $$(".rrow", $("#rates")).forEach(row => {
+  $$(".rrow", host).forEach(row => {
     const who = row.dataset.who, stars = $(".stars", row), sts = $$(".st", row);
     const valAt = x => { let best = 1, bd = 1e9, left = false; sts.forEach((s, i) => { const r = s.getBoundingClientRect(), c = r.left + r.width / 2, d = Math.abs(x - c); if (d < bd) { bd = d; best = i + 1; left = x < c; } }); return left ? best - .5 : best; };
     const paint = v => sts.forEach((s, i) => s.style.setProperty("--f", starFill(v, i + 1)));
     let cur = 0;
     stars.addEventListener("pointerdown", e => { stars.setPointerCapture(e.pointerId); cur = valAt(e.clientX); paint(cur); $(".rv", row).textContent = cur; buzz(8); });
     stars.addEventListener("pointermove", e => { if (!stars.hasPointerCapture(e.pointerId)) return; const v = valAt(e.clientX); if (v !== cur) { cur = v; paint(v); $(".rv", row).textContent = v; buzz(5); } });
-    stars.addEventListener("pointerup", () => rate(who, cur));
-    $(".rv", row).onclick = () => rate(who, 0);
+    stars.addEventListener("pointerup", () => onRate(who, cur));
+    $(".rv", row).onclick = () => onRate(who, 0);
   });
+}
+/* seasons and episodes get their own ratings: "ep:<show>:S2" / "ep:<show>:S2E5" (the TV uses the same keys) */
+const epRk = (it, sn, en) => `ep:${it.imdbID || it.path}:S${sn}${en != null ? "E" + en : ""}`;
+function avgK(k) { const e = S.lib?.ratings?.[k]; if (!e || !e.by) return 0; const v = Object.values(e.by).filter(Boolean); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; }
+const heatCol = a => a >= 9 ? ["#0e8a3e", "#fff"] : a >= 8 ? ["#5cb85c", "#06210c"] : a >= 7 ? ["#d9c62b", "#2a2400"] : a >= 6 ? ["#f0912e", "#2b1300"] : a >= 5 ? ["#e5484d", "#fff"] : ["#7d3cb8", "#fff"];
+function ourChip(k, cls) {
+  const a = avgK(k), c = a ? heatCol(a) : null;
+  return `<span class="our ${a ? "on" : ""} ${cls || ""}" data-rk="${esc(k)}" role="button"${c ? ` style="background:${c[0]};color:${c[1]}"` : ""}>${STAR}${a ? Math.round(a * 10) / 10 : ""}</span>`;
+}
+function openRatePop(k, title) {
+  buzz(10);
+  const pop = $("#rpop"); $("#rptitle").textContent = title;
+  const draw = () => rateRows($("#rprows"), S.lib?.ratings?.[k] || {by: {}}, async (who, v) => {
+    const r = await post("rate", {key: k, who, rating: v, imdbID: null, title}).catch(() => null);
+    if (r && r.ratings) { S.lib.ratings = r.ratings; draw(); drawEps(); buzz(20); toast(v ? `★ ${who}: ${v}/10 · ${RLAB[Math.max(1, Math.floor(v))]}` : `${who}'s rating cleared`); }
+  });
+  draw(); pop.classList.remove("hidden");
 }
 async function rate(who, v) {
   const it = S.item; if (!it) return;
@@ -1080,12 +1116,15 @@ async function drawEps() {
   const Q = S.queue || [], qi = p => Q.findIndex(x => x.path === p);
   el.innerHTML = (Q.length ? `<div class="qstrip"><div class="qtx"><b>Up next · ${Q.length} episode${Q.length === 1 ? "" : "s"}</b><small>${esc(Q[0].label + " · " + (Q[0].title || ""))}</small></div><button class="qclr">Clear</button><button class="qgo">${PLAYI}Play queue</button></div>` : "")
     + `${r.seasons.length > 1 ? `<div class="seas">${r.seasons.map(s => `<button data-s="${s.season}" class="${s.season === sea.season ? "on" : ""}">${s.season === 0 ? "Extras" : "Season " + s.season}</button>`).join("")}</div>` : ""}
+    ${sea.season > 0 ? `<div class="searate"><b>${sea.season === 0 ? "Extras" : "Season " + sea.season}</b>${ourChip(epRk(it, sea.season), "sea")}</div>` : ""}
     <div class="eps">${sea.episodes.map((e, i) => { const nm = names[e.episode]; const last = e.path === S.lastW;
       const q = qi(e.path);
-      return `<button class="ep ${last ? "last" : ""} ${q >= 0 ? "inq" : ""}" data-i="${i}"><span class="n">${e.episode ?? "•"}</span><span class="tt">${last ? `<span class="lt">Last watched</span>` : ""}<b>${esc(nm?.title || e.title || e.name)}</b><small>${esc(e.name)}</small></span>${nm?.imdb ? `<span class="r">★ ${nm.imdb.toFixed(1)}</span>` : ""}<span class="qa" role="button" aria-label="Queue">${q >= 0 ? q + 1 : QADDI}</span><span class="pl">${PLAYI}</span></button>`; }).join("")}</div>`;
+      return `<button class="ep ${last ? "last" : ""} ${q >= 0 ? "inq" : ""}" data-i="${i}"><span class="n">${e.episode ?? "•"}</span><span class="tt">${last ? `<span class="lt">Last watched</span>` : ""}<b>${esc(nm?.title || e.title || e.name)}</b><small>${esc(e.name)}</small></span>${nm?.imdb ? `<span class="r">★ ${nm.imdb.toFixed(1)}</span>` : ""}${sea.season > 0 && e.episode != null ? ourChip(epRk(it, sea.season, e.episode)) : ""}<span class="qa" role="button" aria-label="Queue">${q >= 0 ? q + 1 : QADDI}</span><span class="pl">${PLAYI}</span></button>`; }).join("")}</div>`;
   $$(".seas button", el).forEach(b => b.onclick = () => { buzz(); S.season = +b.dataset.s; drawEps(); });
+  const sc = $(".searate .our", el); if (sc) sc.onclick = () => openRatePop(sc.dataset.rk, `${it.title} · Season ${sea.season}`);
   $$(".ep", el).forEach(b => b.onclick = ev => {
     const e = sea.episodes[+b.dataset.i];
+    if (ev.target.closest(".our")) { const nm = names[e.episode]; openRatePop(ev.target.closest(".our").dataset.rk, `S${sea.season} E${String(e.episode).padStart(2, "0")} · ${nm?.title || e.title || it.title}`); return; }
     if (ev.target.closest(".qa")) {                         // + : add to / take off the queue
       buzz(15);
       const nm = names[e.episode], label = sea.season === 0 ? "Extra" : `S${sea.season} E${String(e.episode ?? "?").padStart(2, "0")}`;
@@ -1250,10 +1289,15 @@ function seekBy(d) { const v = $("#vvid"); if (!v.duration) return; v.currentTim
   }
   async function toTv() {                                   // carry on from the same spot on the TV
     const at = Math.floor(v.currentTime || 0); v.pause();
-    const r = await post("play", {play: V.path, path: V.path, show: V.show}).catch(() => null);
+    const r = await post("play", {play: V.path, path: V.path, show: V.show, start: at > 5 ? at : 0}).catch(() => null);
     if (!r || r.ok === false) return toast((r && r.error) || "Couldn't play it on the TV");
     closePhonePlayer(); toast(at > 5 ? `Continuing on the TV at ${fmtT(at)}` : "Playing on the TV");
-    if (at > 5) setTimeout(() => post("vlc", {cmd: "seek", val: String(at)}).catch(() => {}), 2600);
+    if (at > 5 && !r.start) {                                // an older Movie Guide on the PC: jump there once VLC is going
+      for (const ms of [2600, 5000, 8000]) setTimeout(async () => {
+        const st = await post("vlc", {cmd: "status"}).catch(() => null);
+        if (st && st.length > 0 && Math.abs((st.time || 0) - at) > 8) post("vlc", {cmd: "seek", val: String(at)}).catch(() => {});
+      }, ms);
+    }
     setTimeout(() => setPage("play"), 400);
   }
   window.nextEp = () => {
@@ -1519,6 +1563,7 @@ function openPcs() {
 }
 function closePcs() { const el = $("#pcs"); el.classList.add("closing"); setTimeout(() => el.classList.add("hidden"), 220); }
 $("#pcbtn").onclick = openPcs;
+$("#rpback").onclick = $("#rpdone").onclick = () => $("#rpop").classList.add("hidden");
 $("#switchpc").onclick = openPcs;
 $("#pcsback").onclick = closePcs;
 $("#pcfind").onclick = () => { if (MG && MG.home) MG.home(); else toast("Open the Movie Guide Remote app to find another PC"); };

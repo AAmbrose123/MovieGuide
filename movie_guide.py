@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = "Movie Guide"
-VERSION = "1.0.28"                       # set automatically by the GitHub build from the release tag
+VERSION = "1.0.29"                       # set automatically by the GitHub build from the release tag
 GITHUB_REPO = "AAmbrose123/MovieGuide"  # where updates are published
 FROZEN = getattr(sys, "frozen", False)  # True when running as the built MovieGuide.exe
 HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
@@ -3653,9 +3653,12 @@ def _vlc_status(st):
             "subId": st.get("subtitletrack") if isinstance(st.get("subtitletrack"), int) else None}
 
 
-def _vlc_play(vlc, target, english):
-    """Play in VLC with remote control on. If our VLC is already open, hand it the file instead of opening another."""
+def _vlc_play(vlc, target, english, start=0):
+    """Play in VLC with remote control on. If our VLC is already open, hand it the file instead of opening another.
+    start: seconds in (carrying on from the phone)."""
     opts = [":audio-language=en,eng", ":no-sub-autodetect-file", ":sub-track-id=-1"] if english else []
+    if start:
+        opts.append(f":start-time={int(start)}")
     try:
         _vlc_req({"command": "in_play", "input": target, **({"option": opts} if opts else {})})
         return True
@@ -3664,6 +3667,8 @@ def _vlc_play(vlc, target, english):
     args = [vlc, *_vlc_args(), "--no-one-instance"]
     if english:
         args += ["--audio-language=en,eng", "--no-spu"]
+    if start:
+        args += [f"--start-time={int(start)}", "--qt-continue=0"]     # our spot, not VLC's own "continue from…" one
     App._vlc_proc = subprocess.Popen(args + [target], close_fds=True, creationflags=getattr(subprocess, "DETACHED_PROCESS", 0))
     return True
 
@@ -3754,8 +3759,29 @@ def _vlc_close():
     return bool(pids)
 
 
+def _vlc_land(start):
+    """Make sure VLC really ends up at `start` seconds once the file is playing (some files ignore start-time)."""
+    for _ in range(40):
+        time.sleep(0.5)
+        try:
+            st = _vlc_req({})
+        except Exception:
+            continue
+        if st.get("state") in ("playing", "paused") and (st.get("length") or 0) > 0:
+            if abs((st.get("time") or 0) - start) > 8:
+                try:
+                    _vlc_req({"command": "seek", "val": str(int(start))})
+                except Exception:
+                    pass
+            return
+
+
 def _play(self, a):
     target = a.get("play") or a.get("path")
+    try:
+        start = max(0, int(float(a.get("start") or 0)))
+    except (TypeError, ValueError):
+        start = 0
     if target and Path(target).suffix.lower() in VIDEO_EXT:
         vlc = _find_vlc()
         if vlc:
@@ -3765,9 +3791,11 @@ def _play(self, a):
             except Exception:
                 pass
             try:
-                _vlc_play(vlc, target, english)
+                _vlc_play(vlc, target, english, start)
                 threading.Thread(target=lambda: (time.sleep(0.8), _front_vlc(_vlc_pids())), daemon=True).start()
-                return {"ok": True, "english": english}
+                if start:
+                    threading.Thread(target=_vlc_land, args=(start,), daemon=True).start()
+                return {"ok": True, "english": english, "start": start}
             except Exception:
                 pass                                   # anything odd: just open it the normal way
     return self._open(target)
@@ -4335,14 +4363,15 @@ def make_remote_handler(app):
                 target = a.get("play") or a.get("path")
                 if not target or not _known_path(app, target):
                     return {"ok": False, "error": "That file isn't in your library."}
-                r = app.play({"play": target, "path": a.get("path") or target})
+                r = app.play({"play": target, "path": a.get("path") or target, "start": a.get("start")})
                 if a.get("show") and r.get("ok") is not False:
                     app.set_last({"show": a["show"], "path": target})
                     RELAY.push({"type": "lastw", "lastWatched": app.store.config.get("lastWatched", {})})
                 return r
             if name == "rate":
                 out = app.rate({k: a.get(k) for k in ("key", "who", "rating", "imdbID", "title")})
-                RELAY.push({"type": "ratings", "data": out, "key": a.get("key"), "who": a.get("who"), "rating": a.get("rating")})
+                RELAY.push({"type": "ratings", "data": out, "key": a.get("key"), "who": a.get("who"), "rating": a.get("rating"),
+                            "title": a.get("title")})
                 return out
             if name == "ratings":
                 return app.ratings()

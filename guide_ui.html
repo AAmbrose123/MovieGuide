@@ -977,6 +977,17 @@ table.heat tfoot td{height:30px;font-size:12.5px;border-top:2px solid var(--line
 .spin{width:16px;height:16px;border:2px solid #3a3f4d;border-top-color:var(--acc);border-radius:50%;animation:rot .8s linear infinite;display:inline-block;vertical-align:middle}
 @keyframes rot{to{transform:rotate(360deg)}}
 @media (max-width:1150px){.det .in.mov{grid-template-columns:300px 1fr}.mleft{padding:72px 28px 28px}.mright{padding:44px 34px}.det .in.split{grid-template-columns:340px 1fr}.lcol{padding:72px 24px 32px 28px}.shead{grid-template-columns:105px 1fr;gap:16px}.shead h2{font-size:26px}.rcol{padding:26px 28px 32px}.hero{grid-template-columns:230px 1fr;gap:28px}.det .in{padding:36px}.bigscores{grid-template-columns:1fr}.brand span{display:none}}
+
+/* our ratings on seasons and episodes */
+.ourr{display:inline-flex;align-items:center;gap:3px;height:26px;min-width:30px;padding:0 7px;margin-right:6px;border-radius:7px;border:1px dashed rgba(255,255,255,.18);
+  background:transparent;color:var(--dim);font-weight:800;font-size:13px;line-height:1;font-family:inherit;cursor:pointer;vertical-align:middle;opacity:.55;transition:opacity .15s,border-color .15s}
+.ourr svg{width:13px;height:13px;fill:currentColor}
+.ourr small{font-size:9.5px;opacity:.75;margin-left:1px}
+.ourr.on{border:0;opacity:1}
+.ep:hover .ourr,.ourr:hover,.ourr.sea{opacity:1}
+.ourr:hover{border-color:var(--acc);color:var(--text)}
+.ourr.sea{height:30px;padding:0 10px;font-size:14px;align-self:center}
+.ourr.sea:not(.on)::after{content:"Rate season";font-size:12px;font-weight:700;margin-left:3px}
 </style>
 </head>
 <body>
@@ -2178,6 +2189,23 @@ async function loadEpisodes(v, cp) {
   renderEpisodes();
 }
 function seasonName(n) { return n === 0 ? "Extras" : "Season " + n; }
+/* our own ratings for single seasons and episodes: "ep:<show>:S2" / "ep:<show>:S2E5" (same raters and stars as titles) */
+const epRk = (ep, sn, en) => `ep:${ep.imdbID || ep.path}:S${sn}${en != null ? "E" + en : ""}`;
+function avgK(k) { const e = S.ratings[k]; if (!e || !e.by) return 0; const v = S.raters.map(w => e.by[w]).filter(Boolean); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; }
+function ourChip(k, cls) {
+  const a = avgK(k), e = S.ratings[k], n = e ? S.raters.filter(w => e.by?.[w]).length : 0;
+  const tip = a ? S.raters.filter(w => e.by[w]).map(w => `${w}: ${e.by[w]}`).join(" · ") : "Rate it";
+  return `<button class="ourr ${a ? "on" : ""} ${cls || ""}" data-rk="${esc(k)}" title="${esc(tip)}"${a ? ` style="${heatStyle(a)}"` : ""}>${STAR}${a ? fmtAvg(a) + (n > 1 ? `<small>${n}</small>` : "") : ""}</button>`;
+}
+function rateMenuItems(k, title) {
+  const e = S.ratings[k] || {by: {}};
+  return [{header: "Our ratings · " + title}, ...S.raters.map(w => ({stars: 1, who: w, value: (e.by || {})[w] || 0, run: r => rateK(k, w, r, title)}))];
+}
+async function rateK(k, who, r, title) {
+  setRatings(await api("rate", {key: k, who, rating: r, imdbID: null, title}));
+  if (S.ep) renderEpisodes();
+  toast(r ? `★ ${who} rated ${title} ${rLabel(r)}` : `${who}'s rating cleared`);
+}
 /* rating colours, like the IMDb heat-map sites */
 const HEAT = [[9, "#0e8a3e", "#fff", "Awesome"], [8, "#5cb85c", "#06210c", "Great"], [7, "#d9c62b", "#2a2400", "Good"],
               [6, "#f0912e", "#2b1300", "Regular"], [5, "#e5484d", "#fff", "Bad"], [0, "#7d3cb8", "#fff", "Garbage"]];
@@ -2227,24 +2255,27 @@ function renderEpisodes() {
   const pinRows = pinned.map(([p, v]) => {
     const found = epFile(p); if (!found) return "";
     const [sn, e] = found, o = imdbFor(ep, sn, e), title = o.title || e.title || v.title || (sn === 0 || e.episode == null ? e.name : `Episode ${e.episode}`);
-    return `<div class="ep pinned ${p === lastP ? "lastw" : ""} ${qIndex(p) >= 0 ? "inq" : ""}" data-path="${esc(p)}" title="${esc(p)}"><span class="num sm">${sn === 0 ? "EX" : "S" + sn}<small>E${String(e.episode ?? "").padStart(2, "0")}</small></span><span class="tt"><b>${esc(title)}</b><small>${esc([o.released, fmtSize(e.size)].filter(Boolean).join("  ·  "))}</small></span><span class="rt">${o.imdb != null ? `<b class="hb" style="${heatStyle(o.imdb)}">${o.imdb.toFixed(1)}</b>` : ""}</span>${qbHTML(p)}<span class="pl">${PLAY}</span><span class="pinmark">${PIN}</span></div>`;
+    return `<div class="ep pinned ${p === lastP ? "lastw" : ""} ${qIndex(p) >= 0 ? "inq" : ""}" data-path="${esc(p)}" title="${esc(p)}"><span class="num sm">${sn === 0 ? "EX" : "S" + sn}<small>E${String(e.episode ?? "").padStart(2, "0")}</small></span><span class="tt"><b>${esc(title)}</b><small>${esc([o.released, fmtSize(e.size)].filter(Boolean).join("  ·  "))}</small></span><span class="rt">${sn > 0 && e.episode != null ? ourChip(epRk(ep, sn, e.episode)) : ""}${o.imdb != null ? `<b class="hb" style="${heatStyle(o.imdb)}">${o.imdb.toFixed(1)}</b>` : ""}</span>${qbHTML(p)}<span class="pl">${PLAY}</span><span class="pinmark">${PIN}</span></div>`;
   }).join("");
   pinned.forEach(([p, v]) => { if (v.season > 0) loadSeason(ep, v.season); });
   host.innerHTML = (pinRows ? `<div class="pinsec"><div class="pinhead">${PIN}<b>Pinned</b><span>${pinned.length}</span></div><div class="pinlist">${pinRows}</div></div>` : "") + `
     ${ordered.length > 1 ? `<div class="seasonbar">${ordered.map(x => `<button class="sbtn ${x.season === sea.season ? "on" : ""} ${x.ghost ? "ghost" : ""} ${x.episodes.some(e => e.path === lastP) ? "haslast" : ""}" data-s="${x.season}"><b>${seasonName(x.season)}</b><small>${x.ghost ? "not in your folder" : `${x.episodes.length} episode${x.episodes.length === 1 ? "" : "s"}`}${missBadge(ep, x)}</small></button>`).join("")}</div>` : ""}
-    <div class="seahead"><h4>${seasonName(sea.season)}</h4><span>${sea.ghost ? `Not in your folder · ${missHere.length} episode${missHere.length === 1 ? "" : "s"} on IMDb`
+    <div class="seahead"><h4>${seasonName(sea.season)}</h4>${sea.season > 0 && !sea.ghost ? ourChip(epRk(ep, sea.season), "sea") : ""}<span>${sea.ghost ? `Not in your folder · ${missHere.length} episode${missHere.length === 1 ? "" : "s"} on IMDb`
       : `${sea.episodes.length} episode${sea.episodes.length === 1 ? "" : "s"}${size ? " · " + fmtSize(size) : ""}${missHere.length ? ` · <i class="misscount">${missHere.length} missing</i>` : ""} · click one to play`}</span></div>
     <div class="eplist">${[...sea.episodes.map((e, i) => {
       const o = imdbFor(ep, sea.season, e), num = e.episode ?? i + 1;
       const title = o.title || e.title || (sea.season === 0 ? e.name : `Episode ${num}`);   // IMDb's name first; the file itself is never renamed
       const sub = [o.released && o.released !== "N/A" ? o.released : "", fmtSize(e.size), e.name].filter(Boolean).join("  ·  ");
-      return `<div class="ep ${S.pins[e.path] ? "ispin" : ""} ${e.path === lastP ? "lastw" : ""} ${qIndex(e.path) >= 0 ? "inq" : ""}" data-i="${i}" title="${esc(e.path)}"><span class="num">${String(num).padStart(2, "0")}${e.episode2 ? `<small style="font-size:12px">–${String(e.episode2).padStart(2, "0")}</small>` : ""}</span><span class="tt"><b>${esc(title)}</b><small>${e.path === lastP ? lastTag(lastW.t) : ""}${esc(sub)}</small></span><span class="rt">${o.imdb != null ? `<b class="hb" style="${heatStyle(o.imdb)}" title="IMDb ${o.imdb.toFixed(1)} · ${heat(o.imdb)[3]}">${o.imdb.toFixed(1)}</b>` : (o.title ? `<b class="hb nv" title="Not enough IMDb votes yet">–</b>` : "")}</span>${qbHTML(e.path)}<span class="pl">${PLAY}</span><span class="pinmark">${S.pins[e.path] ? PIN : ""}</span></div>`;
+      return `<div class="ep ${S.pins[e.path] ? "ispin" : ""} ${e.path === lastP ? "lastw" : ""} ${qIndex(e.path) >= 0 ? "inq" : ""}" data-i="${i}" title="${esc(e.path)}"><span class="num">${String(num).padStart(2, "0")}${e.episode2 ? `<small style="font-size:12px">–${String(e.episode2).padStart(2, "0")}</small>` : ""}</span><span class="tt"><b>${esc(title)}</b><small>${e.path === lastP ? lastTag(lastW.t) : ""}${esc(sub)}</small></span><span class="rt">${sea.season > 0 && e.episode != null ? ourChip(epRk(ep, sea.season, e.episode)) : ""}${o.imdb != null ? `<b class="hb" style="${heatStyle(o.imdb)}" title="IMDb ${o.imdb.toFixed(1)} · ${heat(o.imdb)[3]}">${o.imdb.toFixed(1)}</b>` : (o.title ? `<b class="hb nv" title="Not enough IMDb votes yet">–</b>` : "")}</span>${qbHTML(e.path)}<span class="pl">${PLAY}</span><span class="pinmark">${S.pins[e.path] ? PIN : ""}</span></div>`;
     }).map((html, i) => ({n: sea.episodes[i].episode ?? i + 1, html})), ...missHere.map(o => ({n: o.episode, html: missRow(o)}))]
       .sort((a, b) => a.n - b.n).map(x => x.html).join("")}</div>`;
   const em = $("#epmiss");
   if (em) em.innerHTML = missAll ? `<span class="misschip" title="Aired on IMDb but not in your folder">${missAll} missing</span>` : "";
   layoutEps();
   host.querySelectorAll(".sbtn").forEach(b => b.onclick = () => { ep.sel = +b.dataset.s; renderEpisodes(); });
+  const rkTitle = k => { const m = /:S(\d+)(?:E(\d+))?$/.exec(k), sv = curItem(S.detailId), st = sv?.data?.Title || sv?.title || "";
+    return m ? `${st} ${m[2] ? `S${m[1]} E${String(m[2]).padStart(2, "0")}` : "Season " + m[1]}`.trim() : st; };
+  host.querySelectorAll(".ourr").forEach(b => b.onclick = ev => { ev.stopPropagation(); const r = b.getBoundingClientRect(); showCtx(r.left, r.bottom + 6, rateMenuItems(b.dataset.rk, rkTitle(b.dataset.rk))); });
   const togglePin = async row => {
     let path, e, sn = sea.season;
     if (row.dataset.path) { path = row.dataset.path; const f = epFile(path); if (f) [sn, e] = f; }
@@ -2268,6 +2299,7 @@ function renderEpisodes() {
     const path = rowPath(row), on = !!S.pins[path], qi = qIndex(path);
     const rest = row.dataset.path ? [] : sea.episodes.slice(+row.dataset.i).map(e => e.path);
     const label = row.querySelector(".num").textContent.trim().replace(/\s+/g, " ");
+    const ork = row.querySelector(".ourr")?.dataset.rk;
     showCtx(ev.clientX, ev.clientY, [
       {head: {icon: `<span class="enum">${esc(row.dataset.path ? label : (sea.season === 0 ? "EX" : "S" + sea.season) + " E" + label)}</span>`, title: row.querySelector("b").textContent, sub: on ? "📌 Pinned" : ""}},
       {label: "Play", icon: PLAY, tone: "#4ade80", run: () => row.click()},
@@ -2278,6 +2310,7 @@ function renderEpisodes() {
       {label: "Show file", icon: ICON_REVEAL, run: () => api("reveal", {path})},
       {sep: 1},
       {label: on ? "Unpin" : "Pin to top", icon: PIN, accent: !on, tone: "var(--acc)", run: () => togglePin(row)},
+      ...(ork ? [{sep: 1}, ...rateMenuItems(ork, rkTitle(ork))] : []),
     ]);
   });
   const playEp = (row, path) => api("play", {play: path, path}).then(async r => {
@@ -3537,6 +3570,7 @@ body.motion #pairov.on .digits b:nth-child(2){animation-delay:.05s}body.motion #
     if (e.type === "synced") { reloadShared(false); return; }
     if (e.type === "ratings") {
       setRatings(e.data || {});
+      if (String(e.key || "").startsWith("ep:")) { if (S.ep) renderEpisodes(); if (e.who) toast(+e.rating ? `★ ${e.who} rated ${e.title || "an episode"} ${rLabel(+e.rating)} (phone)` : `${e.who}'s rating cleared`); return; }
       const v = S.lib.views.get(e.key); if (!v) return;
       const c = S.lib.cards.get(e.key); if (c) fillCard(c, v);
       if (S.detailId === e.key) { const w = $("#detBox .myrate"); if (w) { w.outerHTML = myRateHTML(v); bindMyRate($("#detBox"), v); } }
