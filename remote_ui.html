@@ -604,6 +604,9 @@ nav button.on svg{transform:translateY(-1px) scale(1.06)}
   background:conic-gradient(var(--hc) calc(var(--p) * 1%),rgba(255,255,255,.15) 0);box-shadow:0 5px 14px rgba(0,0,0,.6),0 0 12px -2px var(--hc)}
 .card .pw .ob::before{content:"";position:absolute;inset:3.5px;border-radius:50%;background:rgba(10,12,18,.92)}
 .card .pw .ob b{position:relative;font-size:12.5px;font-weight:900;color:#fff}
+
+#pcquit{width:100%;margin-bottom:8px;color:#ff9a9a;border-color:rgba(229,72,77,.3);background:rgba(229,72,77,.08)}
+#pcquit.arm{background:#e5484d;color:#fff;border-color:transparent}
 </style>
 </head>
 <body>
@@ -734,6 +737,7 @@ nav button.on svg{transform:translateY(-1px) scale(1.06)}
   <div class="grab"></div>
   <h3>Your PCs</h3>
   <div id="pclist"></div>
+  <button class="btn quitpc" id="pcquit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg><span>Close Movie Guide on the PC</span></button>
   <button class="btn" id="pcfind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Find another PC on this Wi-Fi</button>
 </div></div>
 <div id="pair" class="hidden"><div class="pcard">
@@ -1637,6 +1641,18 @@ function openPcs() {
 }
 function closePcs() { const el = $("#pcs"); el.classList.add("closing"); setTimeout(() => el.classList.add("hidden"), 220); }
 $("#pcbtn").onclick = openPcs;
+// close Movie Guide on the PC you're connected to (tap twice: first tap asks)
+let _quitArm = 0;
+$("#pcquit").onclick = async () => {
+  const b = $("#pcquit"), sp = $("span", b);
+  if (Date.now() - _quitArm > 3500) { _quitArm = Date.now(); buzz(15); b.classList.add("arm"); sp.textContent = `Tap again to close Movie Guide on ${S.name || "the PC"}`;
+    setTimeout(() => { if (Date.now() - _quitArm >= 3400) { b.classList.remove("arm"); sp.textContent = "Close Movie Guide on the PC"; } }, 3600); return; }
+  _quitArm = 0; buzz([20, 40, 20]); sp.textContent = "Closing…";
+  S.quitting = true;
+  try { await post("quit_app"); } catch (_) {}
+  closePcs(); toast(`Closed Movie Guide on ${S.name || "the PC"}`);
+  b.classList.remove("arm"); sp.textContent = "Close Movie Guide on the PC";
+};
 $("#rpback").onclick = $("#rpdone").onclick = () => $("#rpop").classList.add("hidden");
 $("#switchpc").onclick = openPcs;
 $("#pcsback").onclick = closePcs;

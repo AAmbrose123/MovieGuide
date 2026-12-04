@@ -74,7 +74,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = "Movie Guide"
-VERSION = "1.0.30"                       # set automatically by the GitHub build from the release tag
+VERSION = "1.0.31"                       # set automatically by the GitHub build from the release tag
 GITHUB_REPO = "AAmbrose123/MovieGuide"  # where updates are published
 FROZEN = getattr(sys, "frozen", False)  # True when running as the built MovieGuide.exe
 HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
@@ -3726,7 +3726,28 @@ def _vlc_req(params, timeout=2.5):
 
 
 def _vlc_args():
-    return ["--extraintf=http", "--http-host=127.0.0.1", f"--http-port={VLC_HTTP_PORT}", f"--http-password={VLC_PW}"]
+    return ["--extraintf=http", "--http-host=127.0.0.1", f"--http-port={VLC_HTTP_PORT}", f"--http-password={VLC_PW}", "--fullscreen"]
+
+
+def _vlc_full():
+    """Movies and episodes always start in full screen - also when VLC was already open in a window."""
+    for _ in range(30):
+        time.sleep(0.5)
+        try:
+            st = _vlc_req({})
+        except Exception:
+            continue
+        if st.get("state") == "playing" and (st.get("length") or 0) > 0:
+            if not st.get("fullscreen"):
+                try:
+                    _vlc_req({"command": "fullscreen"})
+                except Exception:
+                    pass
+            return
+
+
+def _vlc_full_soon():
+    threading.Thread(target=_vlc_full, daemon=True).start()
 
 
 def _vlc_status(st):
@@ -3763,6 +3784,7 @@ def _vlc_play(vlc, target, english, start=0):
         opts.append(f":start-time={int(start)}")
     try:
         _vlc_req({"command": "in_play", "input": target, **({"option": opts} if opts else {})})
+        _vlc_full_soon()
         return True
     except Exception:
         pass
@@ -3983,6 +4005,7 @@ def _queue_play(self, a=None):
         for t in targets[1:]:
             _vlc_req({"command": "in_enqueue", "input": t, **extra})
         started = True
+        _vlc_full_soon()
     else:
         args = [vlc, *_vlc_args(), "--no-one-instance"]
         if english:
@@ -4449,6 +4472,13 @@ def make_remote_handler(app):
                     if r:
                         return r
                 return _export_lib(app)                           # no TV window (background mode): build it here
+            if name == "quit_app":                                # the phone's "Close Movie Guide on the PC"
+                RELAY.push({"type": "toast", "text": "Closing - asked from the phone"})
+                if getattr(App, "_background", False):
+                    threading.Thread(target=lambda: (time.sleep(0.3), os._exit(0)), daemon=True).start()
+                else:
+                    threading.Thread(target=lambda: (time.sleep(0.6), app.quit()), daemon=True).start()
+                return {"ok": True}
             if name == "open_tv":
                 # running in the background for the phone: open the real Movie Guide window on the TV instead
                 if getattr(App, "_background", False):
@@ -4456,7 +4486,8 @@ def make_remote_handler(app):
                     return {"ok": True, "switching": True}
                 return {"ok": True}
             if name == "episodes":
-                out = app.episodes({"path": a["path"], "title": a.get("title") or ""})
+                more = [p for p in (a.get("paths") or [])[:20] if isinstance(p, str) and _known_path(app, p)]
+                out = app.episodes({"path": a["path"], "paths": more, "title": a.get("title") or ""})
                 out["lastWatched"] = (app.store.config.get("lastWatched") or {}).get(a["path"])
                 return out
             if name == "season":

@@ -3675,6 +3675,7 @@ body.motion #pairov.on .digits b:nth-child(2){animation-delay:.05s}body.motion #
     if (e.type === "queue") { setQueue(e.queue || []); return; }
     if (e.type === "synced") { reloadShared(false); return; }
     if (e.type === "libshared") { libShared(e); return; }
+    if (e.type === "toast") { toast(e.text || ""); return; }
     if (e.type === "ratings") {
       setRatings(e.data || {});
       if (String(e.key || "").startsWith("ep:")) { if (S.ep) renderEpisodes(); if (e.who) toast(+e.rating ? `★ ${e.who} rated ${e.title || "an episode"} ${rLabel(+e.rating)} (phone)` : `${e.who}'s rating cleared`); return; }
