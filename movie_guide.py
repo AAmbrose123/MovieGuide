@@ -74,7 +74,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = "Movie Guide"
-VERSION = "2.1.0"                       # set automatically by the GitHub build from the release tag
+VERSION = "2.2.0"                       # set automatically by the GitHub build from the release tag
 GITHUB_REPO = "AAmbrose123/MovieGuide"  # where updates are published
 FROZEN = getattr(sys, "frozen", False)  # True when running as the built MovieGuide.exe
 HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
@@ -3756,7 +3756,7 @@ def _probe(path):
         return {}
     if key in _PROBES:
         return _PROBES[key]
-    out = {"dur": 0, "audio": None}
+    out = {"dur": 0, "audio": None, "acodec": "", "vcodec": "", "naudio": 0}
     ff = _ffmpeg()
     if ff:
         try:
@@ -3766,14 +3766,36 @@ def _probe(path):
             m = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", txt)
             if m:
                 out["dur"] = round(int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3)), 2)
-            auds = re.findall(r"Stream #0:(\d+)(?:\[\w+\])?(?:\((\w+)\))?: Audio", txt)
+            auds = re.findall(r"Stream #0:(\d+)(?:\[\w+\])?(?:\((\w+)\))?: Audio: (\w+)", txt)
             if auds:
-                eng = [i for i, lang in auds if (lang or "").lower() in ("eng", "en")]
-                out["audio"] = int((eng or [auds[0][0]])[0])
+                eng = [a for a in auds if (a[1] or "").lower() in ("eng", "en")]
+                pick = (eng or auds)[0]
+                out["audio"], out["acodec"], out["naudio"] = int(pick[0]), pick[2].lower(), len(auds)
+                out["afirst"] = auds[0][0] == pick[0]
+            mv = re.search(r"Stream #0:\d+(?:\[\w+\])?(?:\(\w+\))?: Video: (\w+)", txt)
+            out["vcodec"] = mv.group(1).lower() if mv else ""
         except Exception:
             pass
     _PROBES[key] = out
     return out
+
+
+def _keyframe_before(ff, path, t):
+    """Where a copy started at t really starts: the keyframe at or before t (seconds)."""
+    if t <= 0:
+        return 0
+    try:
+        r = subprocess.run([ff, "-hide_banner", "-loglevel", "error", "-ss", f"{t:.2f}", "-i", path, "-map", "0:v:0", "-c", "copy",
+                            "-copyts", "-frames:v", "1", "-f", "framemd5", "-"], capture_output=True, text=True, timeout=20,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        tb = re.search(r"#tb 0: (\d+)/(\d+)", r.stdout)
+        row = [ln for ln in r.stdout.splitlines() if ln and not ln.startswith("#")]
+        if tb and row:
+            pts = int(row[0].split(",")[2])
+            return round(pts * int(tb.group(1)) / int(tb.group(2)), 3)
+    except Exception:
+        pass
+    return t
 
 
 def _ffmpeg_get():
@@ -4589,7 +4611,8 @@ def make_remote_handler(app):
                 ss = max(0.0, float((q.get("ss") or ["0"])[0]))
             except ValueError:
                 ss = 0.0
-            qual = SMALL_Q.get((q.get("q") or ["720"])[0], SMALL_Q["720"])
+            qname = (q.get("q") or ["720"])[0]
+            qual = SMALL_Q.get(qname, SMALL_Q["720"])
             info = _probe(target)
             tok = (q.get("t") or [""])[0]
             old = _TRANSCODES.pop(tok, None)                    # one at a time per phone: a seek replaces the last one
@@ -4604,12 +4627,16 @@ def make_remote_handler(app):
             cmd += ["-i", target, "-map", "0:v:0"]
             if info.get("audio") is not None:
                 cmd += ["-map", f"0:{info['audio']}"]
-            enc = _encoder(ff)
-            cmd += ["-vf", f"scale=-2:'min({qual[0]},ih)',format=yuv420p", "-c:v", enc]
-            cmd += ["-preset", "p4", "-tune", "ll", "-rc", "vbr"] if enc == "h264_nvenc" else ["-preset", "veryfast", "-tune", "zerolatency"]
-            cmd += ["-b:v", qual[1], "-maxrate", qual[1], "-bufsize", qual[2], "-g", "60", "-profile:v", "high",
-                    "-c:a", "aac", "-ac", "2", "-b:a", qual[3], "-sn", "-dn",
-                    "-movflags", "frag_keyframe+empty_moov+default_base_moof", "-frag_duration", "1000000", "-f", "mp4", "pipe:1"]
+            if qname == "orig":
+                cmd += ["-c:v", "copy"] + (["-tag:v", "hvc1"] if info.get("vcodec") == "hevc" else [])
+                cmd += ["-c:a", "aac", "-ac", "2", "-b:a", "192k", "-sn", "-dn"]
+            else:
+                enc = _encoder(ff)
+                cmd += ["-vf", f"scale=-2:'min({qual[0]},ih)',format=yuv420p", "-c:v", enc]
+                cmd += ["-preset", "p4", "-tune", "ll", "-rc", "vbr"] if enc == "h264_nvenc" else ["-preset", "veryfast", "-tune", "zerolatency"]
+                cmd += ["-b:v", qual[1], "-maxrate", qual[1], "-bufsize", qual[2], "-g", "60", "-profile:v", "high",
+                        "-c:a", "aac", "-ac", "2", "-b:a", qual[3], "-sn", "-dn"]
+            cmd += ["-movflags", "frag_keyframe+empty_moov+default_base_moof", "-frag_duration", "1000000", "-f", "mp4", "pipe:1"]
             try:
                 proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
                                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
@@ -4797,9 +4824,18 @@ def make_remote_handler(app):
                 url = "/remote/stream/" + urllib.parse.quote(os.path.basename(target)) + "?" + urllib.parse.urlencode({"t": tok, "p": target})
                 ff = _ffmpeg()
                 small = ("/remote/small/" + urllib.parse.quote(Path(target).stem) + ".mp4?" + urllib.parse.urlencode({"t": tok, "p": target})) if ff else ""
-                return {"ok": True, "url": url, "small": small, "dur": _probe(target).get("dur") if ff else 0,
+                pr = _probe(target) if ff else {}
+                # the phone can't play the file's own sound (AC3, DTS, TrueHD...) or would pick a non-English track
+                fix = bool(ff) and (pr.get("acodec") not in ("", "aac", "mp3", "opus", "vorbis", "flac") or pr.get("afirst") is False)
+                return {"ok": True, "url": url, "small": small, "dur": pr.get("dur") or 0, "fixAudio": fix,
                         "ffmpeg": bool(ff), "mime": STREAM_MIME.get(Path(target).suffix.lower(), "video/*"),
                         "size": os.path.getsize(target) if os.path.isfile(target) else 0}
+            if name == "seekpoint":                               # "Original" (picture copied as-is) can only start on a keyframe
+                target = a.get("path") or ""
+                ff = _ffmpeg()
+                if not ff or not target or not _known_path(app, target):
+                    return {"t": a.get("t") or 0}
+                return {"t": _keyframe_before(ff, target, float(a.get("t") or 0))}
             if name == "ffmpeg_get":                              # set up "data saver": download ffmpeg once
                 return _ffmpeg_get()
             if name == "ffmpeg_state":

@@ -1248,18 +1248,23 @@ async function drawEps() {
 const fmtT = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
 const epOf = p => { const m = /s(\d{1,2})\s*e(\d{1,3})/i.exec(String(p).split(/[\\/]/).pop() || ""); return m ? `S${+m[1]} E${String(+m[2]).padStart(2, "0")}` : ""; };
 const V = {path: "", show: null, url: "", mime: "", title: "", fit: +(store("mgvfit") || 0), rot: 0, speed: 1, fs: false, list: [], idx: -1, nextT: 0,
-  q: "orig", small: "", dur: 0, base: 0, ff: false, pend: 0};
+  q: "orig", small: "", dur: 0, base: 0, ff: false, pend: 0, fixAudio: false};
 /* quality: the original file, or a smaller copy the PC makes on the fly (for mobile data / away from home) */
 const QS = [["orig", "Original"], ["1080", "1080p"], ["720", "720p"], ["480", "480p"]];
-const QNOTE = {orig: "The file as it is - best picture, uses the most data", "1080": "About 2.3 GB an hour", "720": "About 1.2 GB an hour - good on 5G", "480": "About 0.5 GB an hour - weak signal"};
+const QNOTE = {orig: "Best picture, uses the most data", "1080": "About 2.3 GB an hour", "720": "About 1.2 GB an hour - good on 5G", "480": "About 0.5 GB an hour - weak signal"};
 const isLanHost = h => /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.|127\.|localhost)/.test(h);
 const awayKey = () => isLanHost(location.hostname) ? "mgq:home" : "mgq:away";
-const isSmall = () => V.q !== "orig" && !!V.small;
+const isSmall = () => !!V.small && (V.q !== "orig" || V.fixAudio);   // "Original" still goes through the PC when its sound needs converting
 const tNow = () => (isSmall() ? V.base : 0) + ($("#vvid").currentTime || 0);
 const tDur = () => isSmall() ? V.dur : $("#vvid").duration;
-const smallUrl = t => location.origin + V.small + `&q=${V.q}&ss=${Math.floor(t)}`;
-function loadAt(t) {                                         // (re)start the video at t seconds in the current quality
+const smallUrl = t => location.origin + V.small + `&q=${V.q}&ss=${(Math.floor(t * 1000) / 1000 + 0.001).toFixed(3)}`;
+async function loadAt(t) {                                   // (re)start the video at t seconds in the current quality
   const v = $("#vvid"); $("#vplay").classList.add("buf");
+  if (isSmall() && V.q === "orig" && t > 0) {                 // picture copied as-is: it starts on the keyframe before t
+    const want = t, r = await post("seekpoint", {path: V.path, t}).catch(() => null);
+    t = r && r.t != null ? +r.t : t;
+    if (Math.abs(t - want) > 0.5) V.base = t;
+  }
   if (isSmall()) { V.base = Math.max(0, t); V.pend = 0; v.src = smallUrl(V.base); }
   else { V.base = 0; V.pend = t; if (v.getAttribute("src") !== V.url) v.src = V.url; else if (v.duration) { v.currentTime = t; V.pend = 0; } }
   v.play().catch(() => {});
@@ -1295,7 +1300,7 @@ async function askFfmpeg(q) {
 }
 function drawQs() {
   $("#vqs").innerHTML = QS.map(([k, l]) => `<button class="${k === V.q ? "on" : ""}" data-q="${k}">${l}</button>`).join("");
-  $("#vqnote").textContent = QNOTE[V.q] + (isLanHost(location.hostname) ? "" : " · you're away from home");
+  $("#vqnote").textContent = QNOTE[V.q] + (V.q === "orig" && V.fixAudio ? " · its sound is converted so the phone can play it" : "") + (isLanHost(location.hostname) ? "" : " · you're away from home");
   $$("#vqs button").forEach(b => b.onclick = e => { e.stopPropagation(); buzz(8); setQ(b.dataset.q, true); drawQs(); });
 }
 async function watchHere(c, show) {
@@ -1309,7 +1314,7 @@ async function watchHere(c, show) {
     const sea = S.eps.seasons.find(x => x.episodes.some(e => e.path === path));
     if (sea) { list = sea.episodes.map(e => e.path); idx = list.indexOf(path); }
   }
-  openPhonePlayer({url: location.origin + r.url, mime: r.mime, small: r.small || "", dur: r.dur || 0, ff: !!r.ffmpeg, path, show: show || null, title: S.item?.title || path.split(/[\\/]/).pop(), list, idx});
+  openPhonePlayer({url: location.origin + r.url, mime: r.mime, small: r.small || "", dur: r.dur || 0, ff: !!r.ffmpeg, fixAudio: !!r.fixAudio, path, show: show || null, title: S.item?.title || path.split(/[\\/]/).pop(), list, idx});
 }
 function openPhonePlayer(o) {
   Object.assign(V, o);
