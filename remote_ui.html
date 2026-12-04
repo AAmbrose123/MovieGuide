@@ -554,6 +554,56 @@ nav button.on svg{transform:translateY(-1px) scale(1.06)}
 #rpop h3{margin:0 0 10px;font-size:16px}
 #rpop .btn{width:100%;margin-top:12px}
 @media (min-width:600px){#rpop .pbox{left:50%;right:auto;width:min(560px,100%);transform:translateX(-50%);animation:none}}
+
+/* ratings, front and centre */
+.our{height:32px;min-width:58px;gap:4px;padding:0 9px;border:1.5px solid color-mix(in srgb,var(--acc) 55%,transparent);color:var(--acc);background:color-mix(in srgb,var(--acc) 9%,transparent);font-size:13px}
+.our.on{border:0;box-shadow:0 4px 12px -5px rgba(0,0,0,.6)}
+.our .dots{display:inline-flex;gap:2px}
+.our .dots i{width:5px;height:5px;border-radius:50%;background:var(--rc)}
+.seacard{display:flex;align-items:center;gap:14px;margin:12px 0 6px;padding:12px;border-radius:18px;border:1px solid color-mix(in srgb,var(--acc) 35%,transparent);
+  background:linear-gradient(120deg,color-mix(in srgb,var(--acc) 13%,transparent),rgba(255,255,255,.02));transition:transform .15s var(--spring)}
+.seacard:active{transform:scale(.98)}
+.seacard .sbig{width:64px;height:64px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none;font-size:25px;font-weight:900;line-height:1;background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--acc)}
+.seacard .sbig svg{width:26px;height:26px;fill:currentColor}
+.seacard .sbig small{font-size:9px;font-weight:850;letter-spacing:.06em;text-transform:uppercase;margin-top:4px}
+.seacard .smid{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.seacard .smid>b{font-size:15.5px}
+.seacard .smid>small{color:var(--mute);font-size:12px}
+.swho{display:flex;flex-wrap:wrap;gap:5px}
+.sw{display:inline-flex;align-items:center;gap:5px;padding:2px 9px 2px 2px;border-radius:999px;background:rgba(255,255,255,.07);font-weight:850;font-size:12.5px}
+.sw i{width:20px;height:20px;border-radius:50%;background:var(--rc);color:#111;font-style:normal;font-size:10.5px;display:grid;place-items:center}
+.sw.no{opacity:.5}
+.seas .sbr{margin-left:6px;padding:1px 5px;border-radius:6px;font-size:11px;font-weight:850}
+
+/* ===== ratings v2 ===== */
+@property --p{syntax:"<number>";inherits:true;initial-value:0}
+@keyframes ringin{from{--p:0}}
+.rhero{display:flex;align-items:center;gap:16px;padding:14px;margin-bottom:6px;border-radius:20px;
+  background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,var(--hc) 24%,transparent),transparent 60%),var(--surf);border:1px solid color-mix(in srgb,var(--hc) 35%,var(--line))}
+.rhero.has{box-shadow:0 20px 46px -26px var(--hc)}
+.rhero .ring{width:80px;height:80px;border-radius:50%;flex:none;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:conic-gradient(var(--hc) calc(var(--p) * 1%),rgba(255,255,255,.09) 0);animation:ringin 1.1s cubic-bezier(.16,1,.3,1) both;filter:drop-shadow(0 6px 16px color-mix(in srgb,var(--hc) 45%,transparent))}
+.rhero .ring::before{content:"";position:absolute;inset:7px;border-radius:50%;background:#14161e}
+.rhero .ring b{position:relative;font-size:27px;font-weight:900;line-height:1}
+.rhero .ring b svg{width:26px;height:26px;fill:rgba(255,255,255,.25)}
+.rhero .ring small{position:relative;font-size:8.5px;font-weight:850;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-top:3px}
+.rhero .mrt{display:flex;flex-direction:column;gap:1px;min-width:0}
+.rhero .mrt span{font-size:11px;font-weight:850;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.rhero .mrt b{font-size:24px;font-weight:900;line-height:1.15;color:color-mix(in srgb,var(--hc) 70%,#fff)}
+.rhero:not(.has) .mrt b{color:var(--text);font-size:19px}
+.rhero .mrt small{color:var(--mute);font-size:12.5px}
+.rhero i{font-style:normal;font-weight:850}.rhero i.up{color:#5be08b}.rhero i.down{color:#ff8c8c}
+.rrow{position:relative;padding-left:10px}
+.rrow::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--rc);opacity:.25}
+.rrow.set::before{opacity:1;box-shadow:0 0 8px var(--rc)}
+.st i svg{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--rc) 60%,transparent))}
+.stars.pop .st i svg{animation:spop .55s calc(var(--k) * 35ms) cubic-bezier(.2,1.6,.4,1) both}
+@keyframes spop{0%{transform:scale(.4) rotate(-25deg)}60%{transform:scale(1.35) rotate(6deg)}100%{transform:none}}
+.rv{font-size:15px}
+.card .pw .ob{position:absolute;right:6px;bottom:6px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;z-index:2;
+  background:conic-gradient(var(--hc) calc(var(--p) * 1%),rgba(255,255,255,.15) 0);box-shadow:0 5px 14px rgba(0,0,0,.6),0 0 12px -2px var(--hc)}
+.card .pw .ob::before{content:"";position:absolute;inset:3.5px;border-radius:50%;background:rgba(10,12,18,.92)}
+.card .pw .ob b{position:relative;font-size:12.5px;font-weight:900;color:#fff}
 </style>
 </head>
 <body>
@@ -887,6 +937,8 @@ function list() {
   return a.sort((x, y) => by(x, y) || t(x).localeCompare(t(y)));
 }
 let gridObs = null;
+const ourBadge = it => { const a = avgOf(it); if (!a) return ""; const c = heatCol(a); return `<span class="ob" style="--hc:${c[0]};--p:${a * 10}"><b>${Math.round(a * 10) / 10}</b></span>`; };
+let _dgT = 0; function drawGridSoon() { clearTimeout(_dgT); _dgT = setTimeout(() => { if (S.lib) { const y = $("#p-browse").scrollTop; drawGrid(); $("#p-browse").scrollTop = y; } }, 400); }
 const cardHTML = (it, i) => `<button class="card${i < 24 ? " anim" : ""}" data-id="${esc(it.id)}"${i < 24 ? ` style="animation-delay:${i * 22}ms"` : ""}><div class="pw"><span class="ph">${esc(it.title)}</span>${it.poster ? `<img data-src="${esc(posterSrc(it.poster))}" alt="" decoding="async">` : ""}${it.imdb ? `<span class="sc">★ ${it.imdb.toFixed(1)}</span>` : ""}</div><div class="t">${esc(it.title)}</div><div class="y">${esc(it.year)}</div></button>`;
 function rGroup(it) {                                  // IMDb / our-rating sorts: which score band a title is in
   if (S.sort === "imdb") { const v = it.imdb; if (v == null) return [-1, "No IMDb score"]; const f = Math.min(9, Math.floor(v)); return [f, f === 9 ? "IMDb 9.0 and up" : `IMDb ${f}.0 – ${f}.9`]; }
@@ -1030,7 +1082,7 @@ function drawItem() {
       ${it.imdbID ? `<button class="btn" id="dtrail"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 9 5 3-5 3z" fill="currentColor"/></svg>Trailer</button>` : ""}</div>
     ${!show && copies.length > 1 ? `<div class="sect"><h3>Which copy</h3><div class="copies">${copies.map((c, i) => `<button class="copy ${i === S.copy ? "on" : ""}" data-i="${i}"><b>${i + 1}</b><span>${esc(c.label || c.path.split(/[\\/]/).pop())}</span></button>`).join("")}</div></div>` : ""}
     ${show ? `<div class="sect" id="epsect"><h3>Episodes</h3><div id="eps"><span class="spin"></span></div></div>` : ""}
-    <div class="sect"><h3>Our ratings</h3><div id="rates"></div><div class="rhint">Tap a star · tap its left half for a half star · tap the number to clear</div></div>
+    <div class="sect"><h3>Our ratings</h3><div id="rhero"></div><div id="rates"></div><div class="rhint">Tap a star · tap its left half for a half star · tap the number to clear</div></div>
     ${it.plot ? `<div class="sect"><h3>Story</h3><p class="plot">${esc(it.plot)}</p></div>` : ""}
     ${it.actors ? `<div class="sect"><h3>Cast</h3><p class="plot" style="color:var(--mute)">${esc(it.actors)}</p></div>` : ""}`;
   drawRates();
@@ -1055,12 +1107,21 @@ async function playFile(c, show) {
   toast(r.english ? "Playing on the TV · English audio, no subtitles" : "Playing on the TV");
   setTimeout(() => { closeItem(); setPage("play"); }, 500);
 }
-function drawRates() { rateRows($("#rates"), rEntry(S.item) || {by: {}}, rate); }
+function drawRates() {
+  const it = S.item, e = rEntry(it) || {by: {}}, raters = S.lib?.raters || [], who = raters.filter(w => e.by[w]);
+  const avg = who.length ? who.reduce((a, w) => a + e.by[w], 0) / who.length : 0, c = avg ? heatCol(avg) : null;
+  const diff = avg && it.imdb != null ? avg - it.imdb : null;
+  $("#rhero").innerHTML = `<div class="rhero ${avg ? "has" : ""}" style="--hc:${c ? c[0] : "rgba(255,255,255,.22)"}">
+    <div class="ring" style="--p:${avg * 10}"><b>${avg ? r1(avg) : STAR}</b><small>${avg ? "out of 10" : "unrated"}</small></div>
+    <div class="mrt"><span>Our verdict</span><b>${avg ? RLAB[Math.max(1, Math.floor(avg))] : "Not rated yet"}</b>
+      <small>${avg ? `${who.length > 1 ? `Average of ${who.length}` : "1 rating"}${diff != null ? ` · <i class="${diff >= 0 ? "up" : "down"}">${diff >= 0 ? "▲" : "▼"} ${Math.abs(diff).toFixed(1)} vs IMDb</i>` : ""}` : "Drag along your row of stars"}</small></div></div>`;
+  rateRows($("#rates"), e, rate);
+}
 function rateRows(host, e, onRate) {
   const raters = S.lib?.raters || [];
   host.innerHTML = raters.map((w, i) => { const v = e.by[w] || 0, col = RCOLS[i % RCOLS.length];
-    return `<div class="rrow" data-who="${esc(w)}" style="--rc:${col}"><span class="who"><i>${esc(w[0])}</i>${esc(w)}</span>
-      <span class="stars">${[1,2,3,4,5,6,7,8,9,10].map(k => `<span class="st" style="--f:${starFill(v, k)}">${STAR}<i>${STAR}</i></span>`).join("")}</span><button class="rv">${v || "–"}</button></div>`; }).join("");
+    return `<div class="rrow ${v ? "set" : ""}" data-who="${esc(w)}" style="--rc:${col}"><span class="who"><i>${esc(w[0])}</i>${esc(w)}</span>
+      <span class="stars">${[1,2,3,4,5,6,7,8,9,10].map(k => `<span class="st" style="--f:${starFill(v, k)};--k:${k}">${STAR}<i>${STAR}</i></span>`).join("")}</span><button class="rv">${v || "–"}</button></div>`; }).join("");
   $$(".rrow", host).forEach(row => {
     const who = row.dataset.who, stars = $(".stars", row), sts = $$(".st", row);
     const valAt = x => { let best = 1, bd = 1e9, left = false; sts.forEach((s, i) => { const r = s.getBoundingClientRect(), c = r.left + r.width / 2, d = Math.abs(x - c); if (d < bd) { bd = d; best = i + 1; left = x < c; } }); return left ? best - .5 : best; };
@@ -1076,9 +1137,22 @@ function rateRows(host, e, onRate) {
 const epRk = (it, sn, en) => `ep:${it.imdbID || it.path}:S${sn}${en != null ? "E" + en : ""}`;
 function avgK(k) { const e = S.lib?.ratings?.[k]; if (!e || !e.by) return 0; const v = Object.values(e.by).filter(Boolean); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; }
 const heatCol = a => a >= 9 ? ["#0e8a3e", "#fff"] : a >= 8 ? ["#5cb85c", "#06210c"] : a >= 7 ? ["#d9c62b", "#2a2400"] : a >= 6 ? ["#f0912e", "#2b1300"] : a >= 5 ? ["#e5484d", "#fff"] : ["#7d3cb8", "#fff"];
+const r1 = a => Math.round(a * 10) / 10;
+const heatSt = a => { const c = heatCol(a); return `background:${c[0]};color:${c[1]}`; };
 function ourChip(k, cls) {
-  const a = avgK(k), c = a ? heatCol(a) : null;
-  return `<span class="our ${a ? "on" : ""} ${cls || ""}" data-rk="${esc(k)}" role="button"${c ? ` style="background:${c[0]};color:${c[1]}"` : ""}>${STAR}${a ? Math.round(a * 10) / 10 : ""}</span>`;
+  const a = avgK(k), e = S.lib?.ratings?.[k], raters = S.lib?.raters || [];
+  const dots = a ? raters.map((w, i) => e.by[w] ? `<i style="--rc:${RCOLS[i % RCOLS.length]}"></i>` : "").join("") : "";
+  return `<span class="our ${a ? "on" : ""} ${cls || ""}" data-rk="${esc(k)}" role="button"${a ? ` style="${heatSt(a)}"` : ""}>${STAR}<b>${a ? r1(a) : "Rate"}</b>${dots ? `<span class="dots">${dots}</span>` : ""}</span>`;
+}
+function seasonCard(it, sea) {
+  const k = epRk(it, sea.season), e = S.lib?.ratings?.[k] || {by: {}}, a = avgK(k), raters = S.lib?.raters || [];
+  const eps = sea.episodes.filter(x => x.episode != null).map(x => avgK(epRk(it, sea.season, x.episode))).filter(Boolean);
+  const ea = eps.length ? eps.reduce((p, q) => p + q, 0) / eps.length : 0;
+  return `<div class="seacard ${a ? "on" : ""}" data-rk="${esc(k)}" role="button">
+    <div class="sbig"${a ? ` style="${heatSt(a)}"` : ""}>${a ? r1(a) : STAR}<small>${a ? "our score" : "rate it"}</small></div>
+    <div class="smid"><b>Season ${sea.season}</b>
+      <div class="swho">${raters.map((w, i) => `<span class="sw ${e.by[w] ? "" : "no"}" style="--rc:${RCOLS[i % RCOLS.length]}"><i>${esc(w[0])}</i>${e.by[w] || "–"}</span>`).join("")}</div>
+      <small>${eps.length ? `${eps.length}/${sea.episodes.length} episodes rated · avg <b style="${heatSt(ea)};padding:1px 5px;border-radius:5px">${r1(ea)}</b>` : "Tap ★ Rate on an episode"}</small></div></div>`;
 }
 function openRatePop(k, title) {
   buzz(10);
@@ -1092,12 +1166,12 @@ function openRatePop(k, title) {
 async function rate(who, v) {
   const it = S.item; if (!it) return;
   const r = await post("rate", {key: it.id, who, rating: v, imdbID: it.imdbID, title: it.title}).catch(() => null);
-  if (r && r.ratings) { S.lib.ratings = r.ratings; drawRates(); buzz(20); toast(v ? `★ ${who}: ${v}/10 · ${RLAB[Math.max(1, Math.floor(v))]}` : `${who}'s rating cleared`); }
+  if (r && r.ratings) { S.lib.ratings = r.ratings; drawRates(); buzz(20); const st = $(`#rates .rrow[data-who="${CSS.escape(who)}"] .stars`); if (st && v) st.classList.add("pop"); drawGridSoon(); toast(v ? `★ ${who}: ${v}/10 · ${RLAB[Math.max(1, Math.floor(v))]}` : `${who}'s rating cleared`); }
 }
 async function loadEps() {
   const it = S.item;
   try {
-    const r = await post("episodes", {path: it.path, title: it.title});
+    const r = await post("episodes", {path: it.path, paths: (it.copies || []).map(c => c.path), title: it.title});
     if (S.item !== it) return;
     S.eps = r; S.lastW = r.lastWatched?.path || null;
     post("queue", {op: "get"}).then(q => { if (q && q.queue) { S.queue = q.queue; if (S.item === it) drawEps(); } }).catch(() => {});
@@ -1115,13 +1189,13 @@ async function drawEps() {
   const key = it.imdbID + "|" + sea.season, names = seasonNames[key] || {};
   const Q = S.queue || [], qi = p => Q.findIndex(x => x.path === p);
   el.innerHTML = (Q.length ? `<div class="qstrip"><div class="qtx"><b>Up next · ${Q.length} episode${Q.length === 1 ? "" : "s"}</b><small>${esc(Q[0].label + " · " + (Q[0].title || ""))}</small></div><button class="qclr">Clear</button><button class="qgo">${PLAYI}Play queue</button></div>` : "")
-    + `${r.seasons.length > 1 ? `<div class="seas">${r.seasons.map(s => `<button data-s="${s.season}" class="${s.season === sea.season ? "on" : ""}">${s.season === 0 ? "Extras" : "Season " + s.season}</button>`).join("")}</div>` : ""}
-    ${sea.season > 0 ? `<div class="searate"><b>${sea.season === 0 ? "Extras" : "Season " + sea.season}</b>${ourChip(epRk(it, sea.season), "sea")}</div>` : ""}
+    + `${r.seasons.length > 1 ? `<div class="seas">${r.seasons.map(s => { const a = s.season > 0 ? avgK(epRk(it, s.season)) : 0; return `<button data-s="${s.season}" class="${s.season === sea.season ? "on" : ""}">${s.season === 0 ? "Extras" : "Season " + s.season}${a ? `<span class="sbr" style="${heatSt(a)}">★${r1(a)}</span>` : ""}</button>`; }).join("")}</div>` : ""}
+    ${sea.season > 0 ? seasonCard(it, sea) : ""}
     <div class="eps">${sea.episodes.map((e, i) => { const nm = names[e.episode]; const last = e.path === S.lastW;
       const q = qi(e.path);
       return `<button class="ep ${last ? "last" : ""} ${q >= 0 ? "inq" : ""}" data-i="${i}"><span class="n">${e.episode ?? "•"}</span><span class="tt">${last ? `<span class="lt">Last watched</span>` : ""}<b>${esc(nm?.title || e.title || e.name)}</b><small>${esc(e.name)}</small></span>${nm?.imdb ? `<span class="r">★ ${nm.imdb.toFixed(1)}</span>` : ""}${sea.season > 0 && e.episode != null ? ourChip(epRk(it, sea.season, e.episode)) : ""}<span class="qa" role="button" aria-label="Queue">${q >= 0 ? q + 1 : QADDI}</span><span class="pl">${PLAYI}</span></button>`; }).join("")}</div>`;
   $$(".seas button", el).forEach(b => b.onclick = () => { buzz(); S.season = +b.dataset.s; drawEps(); });
-  const sc = $(".searate .our", el); if (sc) sc.onclick = () => openRatePop(sc.dataset.rk, `${it.title} · Season ${sea.season}`);
+  const sc = $(".seacard", el); if (sc) sc.onclick = () => openRatePop(sc.dataset.rk, `${it.title} · Season ${sea.season}`);
   $$(".ep", el).forEach(b => b.onclick = ev => {
     const e = sea.episodes[+b.dataset.i];
     if (ev.target.closest(".our")) { const nm = names[e.episode]; openRatePop(ev.target.closest(".our").dataset.rk, `S${sea.season} E${String(e.episode).padStart(2, "0")} · ${nm?.title || e.title || it.title}`); return; }

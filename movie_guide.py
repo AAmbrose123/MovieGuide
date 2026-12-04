@@ -23,12 +23,58 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import webbrowser
+import ssl
+
+
+def _setup_tls():
+    """Trust what Windows trusts AND Mozilla's list of certificate authorities (certifi, bundled in the exe).
+    Python only sees the root certificates a PC already has saved, and Windows only saves them as they're
+    needed, so on some PCs every HTTPS request (updates, IMDb, posters) failed with
+    "certificate verify failed: unable to get local issuer certificate"."""
+    try:
+        ctx = ssl.create_default_context()
+        try:
+            import certifi
+            ctx.load_verify_locations(certifi.where())
+        except Exception:
+            pass
+        urllib.request.install_opener(urllib.request.build_opener(urllib.request.HTTPSHandler(context=ctx)))
+    except Exception:
+        pass
+
+
+_setup_tls()
+
+
+def _is_cert_error(e):
+    while e is not None:
+        if isinstance(e, ssl.SSLCertVerificationError) or "CERTIFICATE_VERIFY_FAILED" in str(e):
+            return True
+        e = getattr(e, "reason", None) if not isinstance(e, ssl.SSLError) else None
+    return False
+
+
+def _win_download(url, dest=None, headers=None, timeout=120):
+    """Last resort: Windows' own curl.exe, which checks certificates the way Windows itself does
+    (and fetches a missing root certificate from Microsoft when it needs one)."""
+    curl = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "curl.exe"
+    if os.name != "nt" or not curl.exists():
+        raise OSError("no fallback downloader")
+    args = [str(curl), "-sSfL", "--max-time", str(int(timeout))]
+    for k, v in (headers or {}).items():
+        args += ["-H", f"{k}: {v}"]
+    args += ["-o", str(dest)] if dest else []
+    r = subprocess.run(args + [url], capture_output=True, timeout=timeout + 15,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    if r.returncode:
+        raise OSError((r.stderr or b"").decode("utf-8", "replace").strip() or f"curl failed ({r.returncode})")
+    return r.stdout
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = "Movie Guide"
-VERSION = "1.0.29"                       # set automatically by the GitHub build from the release tag
+VERSION = "1.0.30"                       # set automatically by the GitHub build from the release tag
 GITHUB_REPO = "AAmbrose123/MovieGuide"  # where updates are published
 FROZEN = getattr(sys, "frozen", False)  # True when running as the built MovieGuide.exe
 HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
@@ -1613,6 +1659,10 @@ class Store:
             self.touch()
         return found
 
+    def override(self, path):
+        """The IMDb match picked by hand for this file/folder - here, or on another PC sharing with this one."""
+        return self.config["overrides"].get(path) or (self.cache.get("sharedOv") or {}).get(_ov_name(path))
+
     def poster_path(self, imdb_id, big=False):
         size = "H" if big is True else (big or "")
         return POSTER_DIR / f"{imdb_id}{'_' + size if size else ''}.jpg"
@@ -1805,7 +1855,7 @@ class Library:
 
     def resolve(self, it):
         """Attach cached metadata to a scanned item (no network)."""
-        ov = self.s.config["overrides"].get(it["path"])
+        ov = self.s.override(it["path"])
         data = None
         if ov:
             data = self.s.cache["titles"].get(ov)
@@ -1945,7 +1995,7 @@ class Library:
         try:
             if gen != self.gen:
                 return
-            ov = self.s.config["overrides"].get(it["path"])
+            ov = self.s.override(it["path"])
             try:
                 if ov:
                     data = self.s.by_id(ov, force=force)
@@ -1984,7 +2034,7 @@ class Library:
             self.total = max(self.total, self.pending)
         key = f"{it['type']}|{norm(it['title'])}|{it['year'] or ''}"
         with self.s.lock:
-            iid = self.s.config["overrides"].get(it["path"]) or self.s.cache["lookup"].get(key)
+            iid = self.s.override(it["path"]) or self.s.cache["lookup"].get(key)
             if iid and iid in self.s.cache["titles"]:
                 self.s.cache["titles"][iid]["webChecked"] = 0     # re-check RT / Metacritic too
                 for k in ("rt", "mc"):
@@ -2048,6 +2098,9 @@ class Library:
         with lock:
             if path.exists() and path.stat().st_size > 0:
                 return path
+            got = LibShare.fetch_poster(self.s, path)
+            if got:
+                return got
             data = self.s.cache["titles"].get(imdb_id) or {}
             urls = []
             if data.get("posterUrl"):
@@ -2465,24 +2518,42 @@ class App:
     def episodes(self, a):
         """Seasons and episode files for a show (scanned on demand, remembered for the session)."""
         path, title = a["path"], a.get("title") or ""
-        key = path
+        # the same show in several folders (e.g. TV Shows and Downloads) is one show: all its seasons together
+        roots = [path] + [p for p in (a.get("paths") or []) if p and p != path]
+        key = "|".join(roots)
         hit = self._ep_cache.get(key)
         if hit and time.time() - hit[0] < 300 and not a.get("refresh"):
             return {"seasons": hit[1]}
-        if not os.path.exists(path):
+        roots = [p for p in roots if os.path.exists(p)]
+        if not roots:
             return {"seasons": [], "error": "Can't reach this show's folder right now."}
         # a show can be spread out: its folder plus loose episodes / single-episode folders elsewhere
-        parts = [path] + [m for m in self._members_of(path) if os.path.exists(m)]
+        parts = []
+        for r in roots:
+            for p in [r] + [m for m in self._members_of(r) if os.path.exists(m)]:
+                if p not in parts:
+                    parts.append(p)
         if len(parts) == 1:
-            seasons = list_episodes(path, title)
+            seasons = list_episodes(parts[0], title)
         else:
-            by_season, seen = {}, set()
+            by_season, seen, slot = {}, set(), {}
             for p in parts:
                 for sea in list_episodes(p, title):
                     for e in sea["episodes"]:
-                        if e["path"] not in seen:
-                            seen.add(e["path"])
-                            by_season.setdefault(sea["season"], []).append(e)
+                        if e["path"] in seen:
+                            continue
+                        seen.add(e["path"])
+                        if e.get("episode") is not None:          # the same episode in two folders: keep the bigger file
+                            k = (sea["season"], e["episode"], e.get("episode2"))
+                            had = slot.get(k)
+                            if had:
+                                if (e.get("size") or 0) > (had.get("size") or 0):
+                                    lst = by_season[sea["season"]]
+                                    lst[lst.index(had)] = e
+                                    slot[k] = e
+                                continue
+                            slot[k] = e
+                        by_season.setdefault(sea["season"], []).append(e)
             for lst in by_season.values():
                 lst.sort(key=lambda x: (x["episode"] if x["episode"] is not None else 9999, collator_key(x["name"])))
             seasons = [{"season": k, "episodes": v} for k, v in sorted(by_season.items(), key=lambda kv: (kv[0] == 0, kv[0]))]
@@ -2644,10 +2715,15 @@ class Updater:
 
     def check(self):
         try:
-            req = urllib.request.Request(self.API, headers={"User-Agent": f"MovieGuide/{VERSION}",
-                                                            "Accept": "application/vnd.github+json"})
-            with urllib.request.urlopen(req, timeout=15) as r:
-                rel = json.loads(r.read().decode("utf-8"))
+            hdr = {"User-Agent": f"MovieGuide/{VERSION}", "Accept": "application/vnd.github+json"}
+            req = urllib.request.Request(self.API, headers=hdr)
+            try:
+                with urllib.request.urlopen(req, timeout=15) as r:
+                    rel = json.loads(r.read().decode("utf-8"))
+            except Exception as e:
+                if not _is_cert_error(e):
+                    raise
+                rel = json.loads(_win_download(self.API, headers=hdr, timeout=20).decode("utf-8"))
             tag = rel.get("tag_name", "")
             asset = next((a for a in rel.get("assets", []) if a.get("name") == self.ASSET), None)
             info = {"current": VERSION, "latest": tag.lstrip("vV"), "notes": (rel.get("body") or "")[:2000],
@@ -2682,12 +2758,17 @@ class Updater:
         try:
             upd.mkdir(parents=True, exist_ok=True)
             req = urllib.request.Request(info["url"], headers={"User-Agent": f"MovieGuide/{VERSION}"})
-            with urllib.request.urlopen(req, timeout=60) as r, open(dl, "wb") as f:
-                while True:
-                    chunk = r.read(1 << 20)
-                    if not chunk:
-                        break
-                    f.write(chunk)
+            try:
+                with urllib.request.urlopen(req, timeout=60) as r, open(dl, "wb") as f:
+                    while True:
+                        chunk = r.read(1 << 20)
+                        if not chunk:
+                            break
+                        f.write(chunk)
+            except Exception as e:
+                if not _is_cert_error(e):
+                    raise
+                _win_download(info["url"], dest=dl, headers={"User-Agent": f"MovieGuide/{VERSION}"}, timeout=600)
             if info.get("size") and dl.stat().st_size != info["size"]:
                 raise IOError("the download was incomplete")
             with open(dl, "rb") as f:
@@ -3076,6 +3157,9 @@ def _fs_watch():
         try:
             if _is_fs():
                 hwnd = _hwnd()
+                from ctypes import wintypes
+                if _u32().IsIconic(wintypes.HWND(hwnd)):                     # minimized: leave it be until you bring it back
+                    continue
                 want = _fs_rect(hwnd)
                 if _wrect(hwnd) != want:
                     _setpos(hwnd, *want)
@@ -3164,6 +3248,23 @@ def _quit(self, a=None):
 
 
 App.quit = _quit
+
+
+def _minimize(self, a=None):
+    """The - button next to the X (full screen has no title bar)."""
+    try:
+        h = _hwnd()
+        if h:
+            from ctypes import wintypes
+            _u32().ShowWindow(wintypes.HWND(h), 6)            # SW_MINIMIZE
+        elif App.window is not None:
+            App.window.minimize()
+    except Exception as e:
+        return {"error": str(e)}
+    return {"ok": True}
+
+
+App.minimize = _minimize
 
 
 # ---------------------------------------------------------------- delete movies / shows from disk
@@ -3489,6 +3590,7 @@ App.trailer = _trailer
 # /remote/... requests (the main one stays on this PC only). A phone has to be paired first with a code shown
 # on the TV; after that it sends its token with every request. Phones find the PC with a UDP "who's there?".
 import secrets
+import shutil
 import socket
 import base64
 
@@ -4625,8 +4727,8 @@ def _sync_unflat(cfg, flat):
 
 class _SyncLock:
     """A lock file next to the shared file, so two PCs never write it at the same moment."""
-    def __init__(self, folder):
-        self.f = Path(folder) / (SYNC_FILE + ".lock")
+    def __init__(self, folder, name=None):
+        self.f = Path(folder) / ((name or SYNC_FILE) + ".lock")
 
     def __enter__(self):
         t0 = time.time()
@@ -4753,6 +4855,212 @@ class Sync:
         return got
 
 
+# ------------------------------------------------------------------ sharing the library itself between PCs
+LIB_FILE = "MovieGuide-library.json"
+
+
+def _ov_name(path):
+    """A file/folder's name, which is the same on every PC even when the drive letter or share path isn't."""
+    return re.split(r"[\\/]+", str(path or "").rstrip("\\/"))[-1].lower()
+
+
+class LibShare:
+    """Along with ratings and playlists, PCs that share a folder share what they've worked out about the library:
+    which IMDb title each movie/show is (the lookups and your Fix match choices), the details downloaded for it,
+    the posters and your own cover art. A new PC gets the lot from the others instead of looking everything up
+    again, and anything it can't find itself, another PC may already have."""
+    EVERY = 60
+
+    def __init__(self, app):
+        self.app = app
+        self.kick = threading.Event()
+        self.mtime = None
+        self.status = {}
+        threading.Thread(target=self._loop, daemon=True).start()
+
+    @staticmethod
+    def fetch_poster(store, path):
+        d = store.config.get("syncDir")
+        if not d:
+            return None
+        try:
+            src = Path(d) / "posters" / path.name
+            if src.exists() and src.stat().st_size > 500:
+                tmp = path.with_suffix(".part")
+                shutil.copyfile(src, tmp)
+                os.replace(tmp, path)
+                return path
+        except OSError:
+            pass
+        return None
+
+    def _loop(self):
+        time.sleep(6)                                    # let the library open first
+        while True:
+            d = self.app.store.config.get("syncDir")
+            if d:
+                try:
+                    self.run(Path(d))
+                    self.status = {"ok": True, "at": int(time.time())}
+                except Exception as e:
+                    self.status = {"ok": False, "error": str(e)}
+            self.kick.wait(self.EVERY)
+            self.kick.clear()
+
+    def run(self, d):
+        st = self.app.store
+        new_ids, changed = set(), False
+        f = d / LIB_FILE
+        with st.lock:
+            sig = hashlib.sha1(json.dumps([st.cache["lookup"], {k: (v or {}).get("fetched") for k, v in st.cache["titles"].items()},
+                                           st.config["overrides"]], sort_keys=True).encode()).hexdigest()
+        try:
+            mt = f.stat().st_mtime_ns
+        except OSError:
+            mt = None
+        if mt is not None and mt == self.mtime and sig == getattr(self, "sig", None):
+            got_p, got_c = self._posters(d), self._covers(d)
+            if got_p or got_c:
+                RELAY.push({"type": "libshared", "rescan": False, "posters": sorted(got_p)[:800], "covers": bool(got_c)})
+            return
+        with _SyncLock(d, LIB_FILE):
+            shared = load_json(f, {}) if f.exists() else {}
+            slk, sti, sov = shared.get("lookup") or {}, shared.get("titles") or {}, shared.get("ov") or {}
+            now = time.time()
+            with st.lock:
+                lk, ti = st.cache["lookup"], st.cache["titles"]
+                recheck = getattr(st, "recheck", set())
+                # 1) theirs -> mine: a match this PC hasn't got (or couldn't find), and details it lacks
+                for k, iid in slk.items():
+                    if iid and not lk.get(k) and k not in recheck:
+                        lk[k] = iid
+                        changed = True
+                        new_ids.add(iid)
+                for iid, dt in sti.items():
+                    mine = ti.get(iid)
+                    if not isinstance(dt, dict):
+                        continue
+                    if mine is None or (dt.get("fetched") or 0) > (mine.get("fetched") or 0) or \
+                            (dt.get("posterUrl") and not mine.get("posterUrl")):
+                        ti[iid] = dict(mine or {}, **dt)
+                        changed = True
+                        new_ids.add(iid)
+                # Fix match choices: newest wins, by file/folder name
+                led = st.cache.setdefault("ovLedger", {})
+                seen = st.cache.setdefault("ovSeen", {})
+                cur = {_ov_name(p): iid for p, iid in st.config["overrides"].items() if iid}
+                for n, iid in cur.items():
+                    if (led.get(n) or [None])[0] != iid:
+                        led[n] = [iid, now]
+                for n in list(seen):
+                    if n not in cur and (led.get(n) or [None])[0] is not None:
+                        led[n] = [None, now]               # un-fixed here
+                for n, e in sov.items():
+                    if isinstance(e, list) and len(e) == 2 and (n not in led or e[1] > led[n][1]):
+                        if (led.get(n) or [None])[0] != e[0]:
+                            changed = True
+                            if e[0]:
+                                new_ids.add(e[0])
+                        led[n] = e
+                        if e[0] is None:                  # un-fixed on another PC: drop it here too
+                            for p in [p for p in st.config["overrides"] if _ov_name(p) == n]:
+                                st.config["overrides"].pop(p, None)
+                st.cache["ovSeen"] = {n: 1 for n in cur if (led.get(n) or [None])[0]}
+                st.cache["sharedOv"] = {n: e[0] for n, e in led.items() if e[0]}
+                # 2) mine -> theirs
+                out_lk = dict(slk)
+                for k, iid in lk.items():
+                    if k not in out_lk or (iid and not out_lk[k]):
+                        out_lk[k] = iid
+                out_ti = dict(sti)
+                for iid, dt in ti.items():
+                    o = out_ti.get(iid)
+                    if o is None or (dt.get("fetched") or 0) > (o.get("fetched") or 0) or (dt.get("posterUrl") and not o.get("posterUrl")):
+                        out_ti[iid] = dt
+                out_ov = {n: e for n, e in led.items() if e[0] or e[1] > now - SYNC_TOMB_DAYS * 86400}
+                if changed:
+                    st.touch()
+            if out_lk != slk or out_ti != sti or out_ov != sov:
+                tmp = d / f"{LIB_FILE}.{socket.gethostname()}.tmp"
+                tmp.write_text(json.dumps({"v": 1, "lookup": out_lk, "titles": out_ti, "ov": out_ov}, ensure_ascii=False), encoding="utf-8")
+                os.replace(tmp, f)
+            self.mtime = f.stat().st_mtime_ns if f.exists() else None
+        with st.lock:
+            self.sig = hashlib.sha1(json.dumps([st.cache["lookup"], {k: (v or {}).get("fetched") for k, v in st.cache["titles"].items()},
+                                                st.config["overrides"]], sort_keys=True).encode()).hexdigest()
+        posters = self._posters(d)
+        covers = self._covers(d)
+        if changed or posters or covers:
+            RELAY.push({"type": "libshared", "rescan": bool(changed), "posters": sorted(posters)[:800], "covers": bool(covers)})
+
+    def _posters(self, d):
+        """Both ways: every poster one PC has downloaded, the others get (the big full-screen ones stay put)."""
+        sd = d / "posters"
+        sd.mkdir(exist_ok=True)
+        mine = {p.name for p in POSTER_DIR.glob("*.jpg") if not p.stem.endswith("_H")}
+        theirs = {p.name for p in sd.glob("*.jpg")}
+        got, budget = set(), 400                          # a few hundred a minute: a new PC catches up without a long stall
+        for n in sorted(theirs - mine):
+            if budget <= 0:
+                break
+            try:
+                if (sd / n).stat().st_size > 500:
+                    tmp = POSTER_DIR / (n + ".part")
+                    shutil.copyfile(sd / n, tmp)
+                    os.replace(tmp, POSTER_DIR / n)
+                    got.add(n.split("_")[0].split(".")[0])
+                    budget -= 1
+            except OSError:
+                pass
+        for n in sorted(mine - theirs):
+            if budget <= 0:
+                break
+            try:
+                tmp = sd / (n + f".{socket.gethostname()}.part")
+                shutil.copyfile(POSTER_DIR / n, tmp)
+                os.replace(tmp, sd / n)
+                budget -= 1
+            except OSError:
+                pass
+        return got
+
+    def _covers(self, d):
+        """Your own cover art (C:\\MovieGuide\\custom posters): the newest picture for each title wins everywhere."""
+        sd = d / "custom posters"
+        sd.mkdir(exist_ok=True)
+        CUSTOM_POSTER_DIR.mkdir(parents=True, exist_ok=True)
+        def pics(folder):
+            out = {}
+            for p in folder.iterdir():
+                if p.suffix.lower() in COVER_EXTS and re.match(r"^tt\d+$", p.stem):
+                    out[p.stem] = p
+            return out
+        mine, theirs, got = pics(CUSTOM_POSTER_DIR), pics(sd), False
+        rev = self.app.store.config.setdefault("coverRev", {})
+        for iid in set(mine) | set(theirs):
+            a, b = mine.get(iid), theirs.get(iid)
+            try:
+                if b and (not a or b.stat().st_mtime > a.stat().st_mtime + 2):
+                    if a:
+                        a.unlink()
+                    dst = CUSTOM_POSTER_DIR / b.name
+                    shutil.copyfile(b, dst)
+                    os.utime(dst, (b.stat().st_mtime, b.stat().st_mtime))
+                    rev[iid] = int(time.time())
+                    got = True
+                elif a and (not b or a.stat().st_mtime > b.stat().st_mtime + 2):
+                    if b:
+                        b.unlink()
+                    dst = sd / a.name
+                    shutil.copyfile(a, dst)
+                    os.utime(dst, (a.stat().st_mtime, a.stat().st_mtime))
+            except OSError:
+                pass
+        if got:
+            self.app.store.touch()
+        return got
+
+
 def _sync_settings(self, a=None):
     """{"browse": true} / {"path": ...} share with other PCs through this folder; {"off": true} stop; {"now": true}."""
     a = a or {}
@@ -4787,6 +5095,8 @@ def _sync_settings(self, a=None):
                 self.store.config["syncLedger"] = {}
             self.store.touch()
     App.sync.kick.set()
+    if getattr(App, "libshare", None):
+        App.libshare.kick.set()
     if a.get("now") or a.get("browse") or a.get("path"):
         time.sleep(2)
     return _sync_state(self)
@@ -5350,6 +5660,7 @@ def main():
     app = App()
     App.store_ref = app.store
     App.sync = Sync(app)
+    App.libshare = LibShare(app)
     UPDATER.start()
     port = int(os.environ.get("MOVIEGUIDE_PORT", "0"))
     server = ThreadingHTTPServer(("127.0.0.1", port), make_handler(app))
