@@ -74,7 +74,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = "Movie Guide"
-VERSION = "2.0.0"                       # set automatically by the GitHub build from the release tag
+VERSION = "2.1.0"                       # set automatically by the GitHub build from the release tag
 GITHUB_REPO = "AAmbrose123/MovieGuide"  # where updates are published
 FROZEN = getattr(sys, "frozen", False)  # True when running as the built MovieGuide.exe
 HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
@@ -3819,6 +3819,68 @@ def _ffmpeg_get():
     return {"ok": True, "state": "busy"}
 
 
+FW_RULE = "Movie Guide - phone away from home (Tailscale)"
+
+
+def _tailscale_exe():
+    for c in (Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Tailscale" / "tailscale.exe",
+              Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")) / "Tailscale" / "tailscale.exe"):
+        if c.is_file():
+            return str(c)
+    return shutil.which("tailscale")
+
+
+def _tailscale_ip():
+    """This PC's Tailscale address (100.x.y.z), if Tailscale is installed and signed in."""
+    hit = getattr(_tailscale_ip, "hit", None)
+    if hit and time.time() - hit[0] < 60:
+        return hit[1]
+    ip = next((x for x in _local_ips() if re.match(r"^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.", x)), None)
+    exe = _tailscale_exe()
+    if not ip and exe:
+        try:
+            r = subprocess.run([exe, "ip", "-4"], capture_output=True, text=True, timeout=6,
+                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            m = re.search(r"\b100\.\d+\.\d+\.\d+\b", r.stdout or "")
+            ip = m.group(0) if m else None
+        except Exception:
+            pass
+    _tailscale_ip.hit = (time.time(), ip)
+    return ip
+
+
+def _fw_rule_ok():
+    if os.name != "nt":
+        return True
+    try:
+        r = subprocess.run(["netsh", "advfirewall", "firewall", "show", "rule", f"name={FW_RULE}"], capture_output=True,
+                           timeout=8, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        return r.returncode == 0
+    except Exception:
+        return False
+
+
+def _fw_rule_add():
+    """Windows treats the Tailscale connection as a public network, where it blocks Movie Guide - so let the phone
+    in through Tailscale only (its 100.64.0.0/10 addresses), on Movie Guide's ports. Asks for permission (UAC)."""
+    if os.name != "nt":
+        return {"ok": True}
+    args = (f'advfirewall firewall add rule name="{FW_RULE}" dir=in action=allow protocol=TCP '
+            f'localport={REMOTE_PORT},47803 remoteip=100.64.0.0/10 profile=any')
+    try:
+        import ctypes
+        rc = ctypes.windll.shell32.ShellExecuteW(None, "runas", "netsh", args, None, 0)
+        if rc <= 32:
+            return {"error": "Windows didn't allow it (the permission prompt was declined)."}
+    except Exception as e:
+        return {"error": str(e)}
+    for _ in range(20):
+        time.sleep(0.5)
+        if _fw_rule_ok():
+            return {"ok": True}
+    return {"error": "The firewall rule didn't appear - try again and choose Yes when Windows asks."}
+
+
 def _phone_ips():
     """The addresses the phone can try, home network first, then VPNs like Tailscale (100.64.x.x - 100.127.x.x)."""
     def rank(ip):
@@ -3831,7 +3893,7 @@ def _phone_ips():
             return 3                                   # usually WSL / Hyper-V: rarely useful to a phone
         return 2
     ips = []
-    for ip in _local_ips():
+    for ip in _local_ips() + [x for x in (_tailscale_ip(),) if x]:
         if re.match(r"^\d+\.\d+\.\d+\.\d+$", ip) and ip not in ips:
             ips.append(ip)
     return sorted(ips, key=rank)
@@ -4285,11 +4347,17 @@ def _remote_info(self, a=None):
             for t, v in (self.store.config.get("remoteTokens") or {}).items()]
     return {"on": bool(self.store.config.get("remote")), "running": bool(srv), "port": srv.server_address[1] if srv else REMOTE_PORT,
             "launcher": bool(self.store.config.get("launcher")), "launcherRunning": bool(_launcher_hello(0.4)),
-            "ips": _local_ips(), "devices": devs, "apk": APK_URL, "error": getattr(App, "_remote_err", None)}
+            "ips": _local_ips(), "devices": devs, "apk": APK_URL, "error": getattr(App, "_remote_err", None),
+            "away": {"tailscale": bool(_tailscale_exe()), "ip": _tailscale_ip(), "fw": _fw_rule_ok(), "ffmpeg": bool(_ffmpeg())}}
 
 
 def _remote_set(self, a):
     a = a or {}
+    if a.get("awayFix"):
+        r = _fw_rule_add()
+        return dict(self.remote_info(), awayError=r.get("error"))
+    if a.get("ffmpegGet"):
+        _ffmpeg_get()
     if "on" in a:
         self.store.config["remote"] = bool(a["on"])
         self.store.touch()

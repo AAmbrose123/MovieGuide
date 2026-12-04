@@ -1054,6 +1054,16 @@ table.heat tfoot td{height:30px;font-size:12.5px;border-top:2px solid var(--line
 .mybadge .ob b{position:relative;font-size:16px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums}
 .mybadge .odots{display:flex;flex-direction:column;gap:2px;margin-left:-4px;order:-1;margin-right:-4px;z-index:1}
 .mybadge .odots i{width:17px;height:17px;border-radius:50%;background:var(--rc);color:#0c0e14;font-style:normal;font-size:8.5px;font-weight:900;display:grid;place-items:center;box-shadow:0 0 0 1.5px rgba(10,12,18,.9)}
+
+.awaybox{margin:14px 0;padding:14px 16px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03)}
+.awaybox.ok{border-color:rgba(74,222,128,.35)}
+.awaybox>b{font-size:15px}
+.awaybox ul{list-style:none;margin:10px 0 4px;padding:0;display:flex;flex-direction:column;gap:8px}
+.awaybox li{display:flex;align-items:center;gap:10px;font-size:13.5px;flex-wrap:wrap}
+.awaybox li i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:12px;flex:none}
+.awaybox li.ok i{background:rgba(74,222,128,.18);color:#4ade80}
+.awaybox li.no i{background:rgba(255,170,60,.18);color:#ffb347}
+.awaybox li .btn{padding:6px 12px;font-size:12.5px;margin-left:4px}
 </style>
 </head>
 <body>
@@ -3703,6 +3713,17 @@ body.motion #pairov.on .digits b:nth-child(2){animation-delay:.05s}body.motion #
   /* Settings: switch it on, get the app, see / forget paired phones */
   let qrLib = null;
   const loadQR = () => qrLib || (qrLib = new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"; s.onload = () => ok(window.qrcode); s.onerror = no; document.head.appendChild(s); }));
+  /* using the phone away from home: Tailscale on both, plus letting it through Windows Firewall */
+  const awayHTML = info => {
+    const a = info.away || {}, ok = a.ip && a.fw;
+    const line = (good, txt) => `<li class="${good ? "ok" : "no"}"><i>${good ? "✓" : "!"}</i><span>${txt}</span></li>`;
+    return `<div class="awaybox ${ok ? "ok" : ""}"><b>Away from home</b>
+      <ul>${line(a.tailscale && a.ip, a.ip ? `Tailscale is on: this PC is <b>${esc(a.ip)}</b>` : a.tailscale ? "Tailscale is installed but not signed in / connected" : `Install <b>Tailscale</b> on this PC and on the phone, and sign in to the same account on both`)}
+      ${line(a.fw, a.fw ? "Windows Firewall lets the phone in through Tailscale" : `Windows Firewall blocks the phone through Tailscale <button class="btn" id="awayfix">Allow it</button>`)}
+      ${line(a.ffmpeg, a.ffmpeg ? "Smaller video for mobile data is ready" : `Smaller video for mobile data needs ffmpeg (about 150 MB) <button class="btn sec" id="awayff">Download it</button>`)}</ul>
+      ${info.awayError ? `<div class="msg err">${esc(info.awayError)}</div>` : ""}
+      <p class="note">Then open the phone app once at home: it learns this PC's Tailscale address and switches to it by itself when you're out.</p></div>`;
+  };
   window.bindRemote = async () => {
     const box = $("#remopt"), host = $("#reminfo"); if (!box || !host) return;
     const draw = info => {
@@ -3718,8 +3739,11 @@ body.motion #pairov.on .digits b:nth-child(2){animation-delay:.05s}body.motion #
         <p class="note">Keeps a tiny helper running in the background (it starts with Windows, has no window and uses almost nothing). When Movie Guide is closed, the phone app shows a <b>Start Movie Guide</b> button. The PC has to be on and awake.${info.launcher ? (info.launcherRunning ? ` <span style="color:var(--green,#4ade80)">● Running</span>` : ` <span style="color:#ff8a8a">● Not running yet</span>`) : ""}</p>
         ${info.launcherError ? `<div class="msg err">${esc(info.launcherError)}</div>` : ""}
         <p class="note">This PC: <b>${esc((info.ips || []).join(", ") || "?")}</b>, port ${info.port}. If the phone can't find it, Windows may have blocked it: allow Movie Guide on <b>private networks</b> when Windows asks.</p>
+        ${awayHTML(info)}
         ${devs.length ? devs.map(d => `<div class="remdev"><b>📱 ${esc(d.device || "Phone")}</b><span>paired ${d.t ? new Date(d.t * 1000).toLocaleDateString() : ""}</span><button class="btn sec" data-forget="${esc(d.id)}">Remove</button></div>`).join("") : ""}`;
       host.querySelectorAll("[data-forget]").forEach(b => b.onclick = async () => draw(await api("remote_set", {forget: b.dataset.forget})));
+      const af = $("#awayfix"); if (af) af.onclick = async () => { af.disabled = true; af.textContent = "Choose Yes on the Windows prompt…"; draw(await api("remote_set", {awayFix: true})); };
+      const fg = $("#awayff"); if (fg) fg.onclick = async () => { fg.disabled = true; fg.textContent = "Downloading…"; await api("remote_set", {ffmpegGet: true}); const t = setInterval(async () => { const i = await api("remote_info"); if (i.away?.ffmpeg) { clearInterval(t); draw(i); } }, 3000); };
       const rl = $("#remlaunch"); if (rl) rl.onchange = async () => { rl.disabled = true; draw(await api("launcher_set", {on: rl.checked})); setTimeout(async () => draw(await api("remote_info")), 1500); };
       loadQR().then(qr => { const q = qr(0, "M"); q.addData(info.apk); q.make(); const el = $("#remqr"); if (el) el.innerHTML = q.createSvgTag({cellSize: 4, margin: 2, scalable: true}); }).catch(() => {});
     };

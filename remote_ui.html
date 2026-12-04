@@ -768,7 +768,7 @@ nav button.on svg{transform:translateY(-1px) scale(1.06)}
 </div></div>
 <div id="switching" class="hidden"><span class="spin"></span><b>Opening Movie Guide on the TV…</b><small>This takes a few seconds</small></div>
 <div id="gone" class="hidden"><div class="logo"><svg width="34" height="34" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></div>
-  <h2>Movie Guide was closed</h2><p>It's no longer running on the PC. To start it from this phone next time, tick <b>Let my phone start Movie Guide</b> in its Settings.</p>
+  <h2 id="goneh">Movie Guide was closed</h2><p id="gonep">It's no longer running on the PC. To start it from this phone next time, tick <b>Let my phone start Movie Guide</b> in its Settings.</p>
   <button class="btn pri" id="goneretry">Try again</button><button class="btn" id="gonepick" style="margin-top:10px">Pick a PC</button></div>
 <div class="toast" id="toast"></div>
 <script>
@@ -1791,6 +1791,11 @@ async function pcGone() {
     const r = await reach({...me, ip: "", ips: (me.ips || []).filter(ip => ip !== location.hostname)}, 3000);
     if (r && !r.launcher) { toast("Switching to " + r.ip); location.href = `http://${r.ip}:${r.port}/remote/ui`; return; }
     if (r && r.launcher) { location.href = `http://${r.ip}:${r.port}/remote/ui`; return; }
+  }
+  // not on the home Wi-Fi and no other way to reach the PC: say how to get it working away from home
+  if (isLanHost(location.hostname) && !(me && (me.ips || []).some(ip => !isLanHost(ip)))) {
+    $("#goneh").textContent = "Can't reach " + (S.name || "the PC");
+    $("#gonep").innerHTML = `If you're away from home: install <b>Tailscale</b> on the PC and this phone (same account), then in Movie Guide on the PC open <b>Settings → Phone remote → Away from home</b> and tap <b>Allow it</b>. Open this app once at home afterwards so it learns the PC's Tailscale address.`;
   }
   const base = `http://${location.hostname}:47803`;
   try {
