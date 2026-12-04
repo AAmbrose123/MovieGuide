@@ -74,7 +74,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = "Movie Guide"
-VERSION = "2.2.0"                       # set automatically by the GitHub build from the release tag
+VERSION = "2.3.0"                       # set automatically by the GitHub build from the release tag
 GITHUB_REPO = "AAmbrose123/MovieGuide"  # where updates are published
 FROZEN = getattr(sys, "frozen", False)  # True when running as the built MovieGuide.exe
 HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
@@ -3731,21 +3731,36 @@ def _ffmpeg():
     return None
 
 
-def _encoder(ff):
-    """The graphics card's video encoder when there is one (fast, PC stays quiet), otherwise the CPU."""
-    if getattr(_encoder, "pick", None):
-        return _encoder.pick
-    pick = "libx264"
+def _encoder(ff, hevc=False):
+    """The graphics card's video encoder when there is one (fast, PC stays quiet), otherwise the CPU.
+    HEVC (H.265) looks noticeably better than H.264 at the same data rate - used when the phone can play it."""
+    cache = _encoder.__dict__.setdefault("picks", {})
+    if hevc in cache:
+        return cache[hevc]
+    want = "hevc_nvenc" if hevc else "h264_nvenc"
+    pick = None if hevc else "libx264"
     try:
         r = subprocess.run([ff, "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "color=s=256x256:d=0.2",
-                            "-c:v", "h264_nvenc", "-f", "null", "-"], capture_output=True, timeout=20,
+                            "-c:v", want, "-f", "null", "-"], capture_output=True, timeout=20,
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         if r.returncode == 0:
-            pick = "h264_nvenc"
+            pick = want
     except Exception:
         pass
-    _encoder.pick = pick
+    cache[hevc] = pick
     return pick
+
+
+def _has_filter(ff, name):
+    got = _has_filter.__dict__.setdefault("got", {})
+    if name not in got:
+        try:
+            r = subprocess.run([ff, "-hide_banner", "-filters"], capture_output=True, text=True, timeout=15,
+                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            got[name] = bool(re.search(rf"\s{re.escape(name)}\s", r.stdout or ""))
+        except Exception:
+            got[name] = False
+    return got[name]
 
 
 def _probe(path):
@@ -3772,8 +3787,9 @@ def _probe(path):
                 pick = (eng or auds)[0]
                 out["audio"], out["acodec"], out["naudio"] = int(pick[0]), pick[2].lower(), len(auds)
                 out["afirst"] = auds[0][0] == pick[0]
-            mv = re.search(r"Stream #0:\d+(?:\[\w+\])?(?:\(\w+\))?: Video: (\w+)", txt)
+            mv = re.search(r"Stream #0:\d+(?:\[\w+\])?(?:\(\w+\))?: Video: (\w+)(.*)", txt)
             out["vcodec"] = mv.group(1).lower() if mv else ""
+            out["hdr"] = bool(mv and re.search(r"smpte2084|arib-std-b67", mv.group(2)))
         except Exception:
             pass
     _PROBES[key] = out
@@ -4574,6 +4590,26 @@ def make_remote_handler(app):
                 return self._stream(q)
             if u.path.startswith("/remote/small/"):                        # ...made smaller for mobile data
                 return self._small(q)
+            if u.path == "/remote/speed":                                   # how fast is the line to the phone?
+                if not self._authed(q):
+                    return self._send(403, b"", "text/plain")
+                try:
+                    n = max(64 * 1024, min(8 << 20, int((q.get("n") or ["2000000"])[0])))
+                except ValueError:
+                    n = 2000000
+                self.send_response(200)
+                self.send_header("Content-Type", "application/octet-stream")
+                self.send_header("Content-Length", str(n))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                blk = os.urandom(64 * 1024)
+                try:
+                    while n > 0:
+                        self.wfile.write(blk[:min(n, len(blk))])
+                        n -= len(blk)
+                except OSError:
+                    pass
+                return
             if u.path == "/remote/mousews":                                 # the touchpad's live line to the mouse
                 return self._mousews(q)
             m = re.match(r"^/remote/poster/(tt\d+|[\w-]+?)(?:_(M|H))?\.jpg$", u.path)
@@ -4621,9 +4657,11 @@ def make_remote_handler(app):
                     old.kill()
                 except OSError:
                     pass
-            cmd = [ff, "-hide_banner", "-loglevel", "error", "-nostdin"]
+            cmd = [ff, "-hide_banner", "-loglevel", "error", "-nostdin", "-probesize", "5M", "-analyzeduration", "3M"]
+            if qname != "orig":
+                cmd += ["-hwaccel", "auto"]                       # decode on the graphics card too (4K HEVC is heavy)
             if ss:
-                cmd += ["-ss", f"{ss:.2f}"]
+                cmd += ["-ss", f"{ss:.3f}"]
             cmd += ["-i", target, "-map", "0:v:0"]
             if info.get("audio") is not None:
                 cmd += ["-map", f"0:{info['audio']}"]
@@ -4631,11 +4669,28 @@ def make_remote_handler(app):
                 cmd += ["-c:v", "copy"] + (["-tag:v", "hvc1"] if info.get("vcodec") == "hevc" else [])
                 cmd += ["-c:a", "aac", "-ac", "2", "-b:a", "192k", "-sn", "-dn"]
             else:
-                enc = _encoder(ff)
-                cmd += ["-vf", f"scale=-2:'min({qual[0]},ih)',format=yuv420p", "-c:v", enc]
-                cmd += ["-preset", "p4", "-tune", "ll", "-rc", "vbr"] if enc == "h264_nvenc" else ["-preset", "veryfast", "-tune", "zerolatency"]
-                cmd += ["-b:v", qual[1], "-maxrate", qual[1], "-bufsize", qual[2], "-g", "60", "-profile:v", "high",
-                        "-c:a", "aac", "-ac", "2", "-b:a", qual[3], "-sn", "-dn"]
+                hevc = (q.get("c") or [""])[0] == "hevc" and bool(_encoder(ff, True))
+                enc = _encoder(ff, True) if hevc else _encoder(ff)
+                # the data rate the phone asked for (fits its connection), or the quality's usual one
+                try:
+                    kb = int((q.get("b") or ["0"])[0])
+                except ValueError:
+                    kb = 0
+                kb = max(400, min(20000, kb)) if kb else int(qual[1].rstrip("k").replace("M", "000"))
+                # picture: sharp downscale; HDR (4K Blu-ray rips) mapped to normal colours instead of looking washed out
+                vf = f"scale=-2:'min({qual[0]},ih)':flags=lanczos"
+                if info.get("hdr") and _has_filter(ff, "zscale") and _has_filter(ff, "tonemap"):
+                    vf += ",zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv"
+                vf += ",format=yuv420p"
+                cmd += ["-vf", vf, "-c:v", enc]
+                if enc.endswith("_nvenc"):                      # the RTX card: its high-quality mode is still far faster than real time
+                    cmd += ["-preset", "p5", "-tune", "hq", "-rc", "vbr", "-multipass", "qres", "-spatial-aq", "1", "-aq-strength", "8",
+                            "-rc-lookahead", "20", "-bf", "3"]
+                else:
+                    cmd += ["-preset", "superfast", "-tune", "zerolatency", "-threads", "0"]
+                cmd += ["-b:v", f"{kb}k", "-maxrate", f"{int(kb * 1.5)}k", "-bufsize", f"{kb * 2}k", "-g", "96"]
+                cmd += ["-tag:v", "hvc1", "-profile:v", "main"] if hevc else ["-profile:v", "high"]
+                cmd += ["-c:a", "aac", "-ac", "2", "-b:a", qual[3], "-sn", "-dn"]
             cmd += ["-movflags", "frag_keyframe+empty_moov+default_base_moof", "-frag_duration", "1000000", "-f", "mp4", "pipe:1"]
             try:
                 proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
@@ -4828,6 +4883,7 @@ def make_remote_handler(app):
                 # the phone can't play the file's own sound (AC3, DTS, TrueHD...) or would pick a non-English track
                 fix = bool(ff) and (pr.get("acodec") not in ("", "aac", "mp3", "opus", "vorbis", "flac") or pr.get("afirst") is False)
                 return {"ok": True, "url": url, "small": small, "dur": pr.get("dur") or 0, "fixAudio": fix,
+                        "hevc": bool(ff) and bool(_encoder(ff, True)), "hdr": bool(pr.get("hdr")),
                         "ffmpeg": bool(ff), "mime": STREAM_MIME.get(Path(target).suffix.lower(), "video/*"),
                         "size": os.path.getsize(target) if os.path.isfile(target) else 0}
             if name == "seekpoint":                               # "Original" (picture copied as-is) can only start on a keyframe

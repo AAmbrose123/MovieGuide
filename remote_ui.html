@@ -1248,18 +1248,44 @@ async function drawEps() {
 const fmtT = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
 const epOf = p => { const m = /s(\d{1,2})\s*e(\d{1,3})/i.exec(String(p).split(/[\\/]/).pop() || ""); return m ? `S${+m[1]} E${String(+m[2]).padStart(2, "0")}` : ""; };
 const V = {path: "", show: null, url: "", mime: "", title: "", fit: +(store("mgvfit") || 0), rot: 0, speed: 1, fs: false, list: [], idx: -1, nextT: 0,
-  q: "orig", small: "", dur: 0, base: 0, ff: false, pend: 0, fixAudio: false};
+  q: "orig", mode: "auto", small: "", dur: 0, base: 0, ff: false, pend: 0, fixAudio: false, size: 0, loadedAt: 0, stalls: [], stallAt: 0};
 /* quality: the original file, or a smaller copy the PC makes on the fly (for mobile data / away from home) */
-const QS = [["orig", "Original"], ["1080", "1080p"], ["720", "720p"], ["480", "480p"]];
+const QS = [["auto", "Auto"], ["orig", "Original"], ["1080", "1080p"], ["720", "720p"], ["480", "480p"]];
+const LADDER = ["orig", "1080", "720", "480"];
+/* Auto: test how fast the line to the PC is, start at a quality it can carry, and step down if it keeps stalling */
+async function lineSpeed() {
+  const n = 1500000, t0 = performance.now(), c = new AbortController(), tm = setTimeout(() => c.abort(), 6000);
+  try {
+    const r = await fetch(`/remote/speed?t=${encodeURIComponent(S.token)}&n=${n}`, {cache: "no-store", signal: c.signal});
+    const b = await r.arrayBuffer(); clearTimeout(tm);
+    return b.byteLength * 8 / ((performance.now() - t0) / 1000) / 1e6;      // Mbit/s
+  } catch (_) { return 1; }
+}
+async function autoPick() {
+  if (!V.ff || !V.small) return "orig";
+  const mbps = await lineSpeed(), fileMbps = V.size && V.dur ? V.size * 8 / V.dur / 1e6 : 40;
+  V.mbps = mbps;
+  if (mbps > fileMbps * 1.6) return "orig";
+  const k = mbps * 650;                                         // what we'd send, kbit/s
+  return k >= 3500 ? "1080" : k >= 1500 ? "720" : "480";
+}
 const QNOTE = {orig: "Best picture, uses the most data", "1080": "About 2.3 GB an hour", "720": "About 1.2 GB an hour - good on 5G", "480": "About 0.5 GB an hour - weak signal"};
 const isLanHost = h => /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.|127\.|localhost)/.test(h);
-const awayKey = () => isLanHost(location.hostname) ? "mgq:home" : "mgq:away";
+const awayKey = () => isLanHost(location.hostname) ? "mgq2:home" : "mgq2:away";
 const isSmall = () => !!V.small && (V.q !== "orig" || V.fixAudio);   // "Original" still goes through the PC when its sound needs converting
 const tNow = () => (isSmall() ? V.base : 0) + ($("#vvid").currentTime || 0);
 const tDur = () => isSmall() ? V.dur : $("#vvid").duration;
-const smallUrl = t => location.origin + V.small + `&q=${V.q}&ss=${(Math.floor(t * 1000) / 1000 + 0.001).toFixed(3)}`;
+// HEVC (H.265): same data, clearly better picture - when this phone can play it and the PC can make it
+const PHONE_HEVC = (() => { try { const v = document.createElement("video"); return !!(v.canPlayType('video/mp4; codecs="hvc1.1.6.L120.90"') || (window.MediaSource && MediaSource.isTypeSupported('video/mp4; codecs="hvc1.1.6.L120.90"'))); } catch (_) { return false; } })();
+const useHevc = () => PHONE_HEVC && V.hevc && !store("mgnohevc") && V.q !== "orig";
+const QCAP = {"1080": 6000, "720": 3000, "480": 1200};         // kbit/s each quality is allowed to use
+function qRate() {                                             // in Auto: use ~65% of the measured line, up to the quality's cap
+  const cap = QCAP[V.q] || 3000;
+  return V.mode === "auto" && V.mbps ? Math.max(500, Math.min(cap, Math.round(V.mbps * 650))) : cap;
+}
+const smallUrl = t => location.origin + V.small + `&q=${V.q}&ss=${(Math.floor(t * 1000) / 1000 + 0.001).toFixed(3)}` + (V.q === "orig" ? "" : `&b=${qRate()}${useHevc() ? "&c=hevc" : ""}`);
 async function loadAt(t) {                                   // (re)start the video at t seconds in the current quality
-  const v = $("#vvid"); $("#vplay").classList.add("buf");
+  const v = $("#vvid"); $("#vplay").classList.add("buf"); V.loadedAt = performance.now(); V.stallAt = 0;
   if (isSmall() && V.q === "orig" && t > 0) {                 // picture copied as-is: it starts on the keyframe before t
     const want = t, r = await post("seekpoint", {path: V.path, t}).catch(() => null);
     t = r && r.t != null ? +r.t : t;
@@ -1274,13 +1300,28 @@ function seekTo(t) {
   t = Math.max(0, Math.min(d - 1, t));
   if (isSmall()) loadAt(t); else $("#vvid").currentTime = t;
 }
-function setQ(q, say) {
-  if (q !== "orig" && !V.ff) return askFfmpeg(q);
-  const at = tNow(); V.q = q; store(awayKey(), q); qLabel();
+async function setQ(q, say) {
+  if (q !== "orig" && q !== "auto" && !V.ff) return askFfmpeg(q);
+  const at = tNow(); V.mode = q; store(awayKey(), q);
+  if (q === "auto") { if (say) hud("Testing your connection…", 1500); q = await autoPick(); }
+  V.q = q; V.stalls = []; qLabel();
   if ($("#vvid").getAttribute("src")) loadAt(at);
-  if (say) hud(q === "orig" ? "Original quality" : `${q}p · ${QNOTE[q].split(" - ")[0]}`, 1600);
+  if (say) hud((V.mode === "auto" ? "Auto · " : "") + (q === "orig" ? "Original quality" : `${q}p · ${QNOTE[q].split(" - ")[0]}`), 1800);
 }
-function qLabel() { $("#vq span").textContent = QS.find(x => x[0] === V.q)[1]; $("#vq").classList.toggle("on", V.q !== "orig"); }
+function qLabel() { $("#vq span").textContent = (V.mode === "auto" ? "Auto · " : "") + QS.find(x => x[0] === V.q)[1]; $("#vq").classList.toggle("on", V.q !== "orig"); }
+// in Auto: a stall longer than a moment, twice within 45 s (or one long one) = drop a step
+function stalled(ms) {
+  if (V.mode !== "auto" || performance.now() - V.loadedAt < 5000) return;
+  const now = performance.now(); V.stalls = V.stalls.filter(t => now - t < 45000);
+  if (ms > 1200) V.stalls.push(now);
+  if (V.stalls.length >= 2 || ms > 5000) {
+    const i = LADDER.indexOf(V.q);
+    if (i < LADDER.length - 1 && V.ff && V.small) {
+      V.q = LADDER[i + 1]; V.stalls = []; if (V.mbps) V.mbps *= 0.6; qLabel(); loadAt(tNow());
+      hud(`Lowered to ${V.q}p to keep it smooth`, 2200);
+    }
+  }
+}
 async function askFfmpeg(q) {
   const n = $("#vqnote");
   n.innerHTML = `Smaller video needs a free tool on the PC (ffmpeg, about 150 MB, one time). <button class="vgo" id="vffget">Set it up on ${esc(S.name || "the PC")}</button>`;
@@ -1299,8 +1340,8 @@ async function askFfmpeg(q) {
   };
 }
 function drawQs() {
-  $("#vqs").innerHTML = QS.map(([k, l]) => `<button class="${k === V.q ? "on" : ""}" data-q="${k}">${l}</button>`).join("");
-  $("#vqnote").textContent = QNOTE[V.q] + (V.q === "orig" && V.fixAudio ? " · its sound is converted so the phone can play it" : "") + (isLanHost(location.hostname) ? "" : " · you're away from home");
+  $("#vqs").innerHTML = QS.map(([k, l]) => `<button class="${k === V.mode ? "on" : ""}" data-q="${k}">${l}${k === "auto" && V.mode === "auto" ? ` · ${V.q === "orig" ? "Original" : V.q + "p"}` : ""}</button>`).join("");
+  $("#vqnote").textContent = (V.q !== "orig" && useHevc() ? "HEVC · " : "") + (V.q !== "orig" && V.hdr ? "HDR colours adjusted · " : "") + (V.mode === "auto" ? `Picks what your connection can carry${V.mbps ? ` (${V.mbps.toFixed(V.mbps < 10 ? 1 : 0)} Mbit/s)` : ""} and steps down if it stalls · now: ` : "") + QNOTE[V.q] + (V.q === "orig" && V.fixAudio ? " · its sound is converted so the phone can play it" : "") + (isLanHost(location.hostname) ? "" : " · you're away from home");
   $$("#vqs button").forEach(b => b.onclick = e => { e.stopPropagation(); buzz(8); setQ(b.dataset.q, true); drawQs(); });
 }
 async function watchHere(c, show) {
@@ -1314,7 +1355,7 @@ async function watchHere(c, show) {
     const sea = S.eps.seasons.find(x => x.episodes.some(e => e.path === path));
     if (sea) { list = sea.episodes.map(e => e.path); idx = list.indexOf(path); }
   }
-  openPhonePlayer({url: location.origin + r.url, mime: r.mime, small: r.small || "", dur: r.dur || 0, ff: !!r.ffmpeg, fixAudio: !!r.fixAudio, path, show: show || null, title: S.item?.title || path.split(/[\\/]/).pop(), list, idx});
+  openPhonePlayer({url: location.origin + r.url, mime: r.mime, small: r.small || "", dur: r.dur || 0, ff: !!r.ffmpeg, fixAudio: !!r.fixAudio, size: r.size || 0, hevc: !!r.hevc, hdr: !!r.hdr, path, show: show || null, title: S.item?.title || path.split(/[\\/]/).pop(), list, idx});
 }
 function openPhonePlayer(o) {
   Object.assign(V, o);
@@ -1326,10 +1367,12 @@ function openPhonePlayer(o) {
   p.classList.remove("hidden", "idle"); p.classList.add("buf"); document.body.classList.add("vplaying");
   applyFit(); v.playbackRate = V.speed; $("#vspeed span").textContent = V.speed + "×";
   // away from home: the smaller copy by default; at home: the original (each remembered)
-  const want = store(awayKey()) || (isLanHost(location.hostname) ? "orig" : "720");
-  V.q = want !== "orig" && V.ff && V.small ? want : "orig"; qLabel();
+  let want = store(awayKey()) || "auto";
+  if (want !== "orig" && want !== "auto" && !(V.ff && V.small)) want = "orig";
+  V.mode = want; V.q = want === "auto" ? "orig" : want; V.stalls = [];
   const at = +(store(posKey()) || 0), resume = at > 30 && (!V.dur || at < V.dur - 60) ? at : 0;
-  v.removeAttribute("src"); loadAt(resume);
+  v.removeAttribute("src");
+  (want === "auto" ? autoPick() : Promise.resolve(want)).then(q => { V.q = q; qLabel(); loadAt(resume); });
   if (resume) { $("#vrestxt").textContent = "Resumed at " + fmtT(resume); $("#vresume").classList.remove("hidden"); setTimeout(() => $("#vresume").classList.add("hidden"), 7000); }
   try { MG && MG.volumeKeys(false); } catch (_) {}
   setFull(true); poke();
@@ -1392,14 +1435,23 @@ function seekBy(d) { if (!tDur()) return; seekTo(tNow() + d); }
   const icon = () => { $("#vppi").innerHTML = v.paused ? '<path d="M7 4v16l13-8z"/>' : '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>'; };
   v.addEventListener("timeupdate", paint); v.addEventListener("progress", paint);
   v.addEventListener("play", () => { icon(); poke(); }); v.addEventListener("pause", () => { icon(); poke(); savePos(); });
-  v.addEventListener("waiting", () => p.classList.add("buf"));
-  ["playing", "canplay", "seeked"].forEach(e => v.addEventListener(e, () => p.classList.remove("buf")));
+  v.addEventListener("waiting", () => { p.classList.add("buf"); if (!v.seeking) V.stallAt = performance.now(); });
+  ["playing", "canplay", "seeked"].forEach(e => v.addEventListener(e, () => {
+    p.classList.remove("buf");
+    if (V.stallAt && e === "playing") { const ms = performance.now() - V.stallAt; V.stallAt = 0; stalled(ms); }
+  }));
+  setInterval(() => { if (V.stallAt && !p.classList.contains("hidden") && performance.now() - V.stallAt > 5000) { V.stallAt = 0; stalled(6000); } }, 1000);
   v.addEventListener("loadedmetadata", () => {
     $("#vdur").textContent = fmtT(tDur()); p.classList.remove("buf");
+    if (!v.videoWidth && isSmall() && /[?&]c=hevc/.test(v.getAttribute("src") || "")) { store("mgnohevc", "1"); loadAt(tNow()); return; }
     if (!v.videoWidth) return showErr("No picture", isSmall() ? "The smaller copy has no picture - try Original quality." : "This file plays sound only here: its video format (common with 4K, HDR or HEVC files) isn't supported in the app. Try a smaller quality (it's converted to a format the phone plays).");
     if (!isSmall() && V.pend > 0 && V.pend < v.duration - 1) { v.currentTime = V.pend; } V.pend = 0;
   });
-  v.addEventListener("error", () => { if (!p.classList.contains("hidden") && v.getAttribute("src")) showErr(); });
+  v.addEventListener("error", () => {
+    if (p.classList.contains("hidden") || !v.getAttribute("src")) return;
+    if (isSmall() && /[?&]c=hevc/.test(v.getAttribute("src"))) { store("mgnohevc", "1"); loadAt(tNow()); return; }
+    showErr();
+  });
   v.addEventListener("ended", () => {
     store(posKey(), "");
     if (V.idx >= 0 && V.idx < V.list.length - 1) { hud("Next episode in 5 s", 5000); V.nextT = setTimeout(nextEp, 5000); }
