@@ -362,20 +362,31 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;heigh
   .row2 .btn{padding:16px 10px;font-size:15px}
   #pair .code input{width:72px;height:88px;font-size:38px}
 }
-/* unfolded: Browse shows the posters and the picked title side by side */
+/* unfolded: the picked title fills the whole big screen - the same page, just bigger */
 @media (min-width:700px){
-  #sheet{pointer-events:none}
-  #sheet .back{display:none}
-  #sheet .box{pointer-events:auto;left:auto;right:0;top:var(--hdr,64px);bottom:var(--nav,72px);width:min(50vw,640px);border-radius:22px 0 0 22px;
-    border:1px solid var(--line2);border-right:0;box-shadow:-24px 0 60px rgba(0,0,0,.45);animation:sidein .35s var(--ease) both;padding-bottom:24px}
-  #sheet.closing .box{animation:sideout .22s ease-in both}
+  #sheet .box{top:0;border-radius:0;border-top:0;animation:bigin .32s var(--ease) both;
+    padding:env(safe-area-inset-top,0px) max(24px, calc((100vw - 1180px) / 2)) calc(40px + var(--safe-b))}
+  #sheet.closing .box{animation:bigout .22s ease-in both}
   #sheet .box.swap{animation:swapin .28s var(--ease) both}
-  body.sheeton #p-browse{padding-right:calc(min(50vw,640px) + 20px)}
-  body.sheeton .grid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:18px 12px}
   .grab{display:none}
-  .dhead .pw{width:min(40%,230px)}
-  .dhead h2{font-size:26px}
+  .sx{top:18px;right:18px;width:52px;height:52px}.sx svg{width:22px;height:22px}
+  .dhead{gap:clamp(22px,3vw,40px);padding:36px 84px 22px 16px;align-items:flex-start}
+  .dhead .pw{width:min(30%,320px);border-radius:20px}
+  .dhead small{font-size:13px}
+  .dhead h2{font-size:clamp(30px,3.6vw,46px);margin:8px 0 10px}
+  .dhead .kick{font-size:16px}
+  .chips span{font-size:13.5px;padding:6px 12px}
+  .scores{gap:14px}.scores div{padding:14px 16px;border-radius:16px}.scores b{font-size:24px}.scores span{font-size:13px}
+  .acts{gap:12px;padding-top:20px}
+  .btn{padding:17px 12px;font-size:16px;border-radius:16px}.btn svg{width:20px;height:20px}
+  .sect{padding-top:26px}.sect h3{font-size:19px}
+  .plot{font-size:17px;line-height:1.6}
+  .rhero .ring{width:100px;height:100px}.rhero .ring b{font-size:34px}.rhero .mrt b{font-size:30px}
+  .rrow .st{max-width:42px}.rrow .stars{gap:4px}
+  .seacard .sbig{width:78px;height:78px;font-size:30px}
 }
+@keyframes bigin{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+@keyframes bigout{to{opacity:0;transform:scale(.98)}}
 @keyframes sidein{from{transform:translateX(100%)}to{transform:none}}
 @keyframes sideout{to{transform:translateX(100%)}}
 @keyframes swapin{from{opacity:.3;transform:translateX(24px)}to{opacity:1;transform:none}}
@@ -607,6 +618,9 @@ nav button.on svg{transform:translateY(-1px) scale(1.06)}
 
 #pcquit{width:100%;margin-bottom:8px;color:#ff9a9a;border-color:rgba(229,72,77,.3);background:rgba(229,72,77,.08)}
 #pcquit.arm{background:#e5484d;color:#fff;border-color:transparent}
+
+.vqnote{margin:6px 4px 14px;color:var(--mute);font-size:12.5px;line-height:1.45}
+.vqnote .vgo{display:block;width:100%;margin-top:10px}
 </style>
 </head>
 <body>
@@ -715,6 +729,7 @@ nav button.on svg{transform:translateY(-1px) scale(1.06)}
       <div class="vrow">
         <button class="vchip" id="vfit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M8 9H6v2M16 9h2v2M8 15H6v-2M16 15h2v-2"/></svg><span>Fit</span></button>
         <button class="vchip" id="vrot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M2 12a10 10 0 0 0 5 8.6M22 12A10 10 0 0 0 17 3.4"/></svg><span>Auto-rotate</span></button>
+        <button class="vchip" id="vq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 18h3v-4H4zM10.5 18h3V10h-3zM17 18h3V5h-3z"/></svg><span>Original</span></button>
         <button class="vchip" id="vspeed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 14l4-4"/><path d="M3.5 18a10 10 0 1 1 17 0"/></svg><span>1×</span></button>
         <button class="vchip hidden" id="vnext"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg><span>Next episode</span></button>
         <button class="vchip" id="vtv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg><span>Continue on TV</span></button>
@@ -726,6 +741,7 @@ nav button.on svg{transform:translateY(-1px) scale(1.06)}
     <b id="verrt">This video can't play in the app</b><p id="verrp">Its picture or sound format (common with 4K, HDR, DTS or Dolby files) isn't supported here.</p>
     <button class="vgo" id="vext">Open in VLC / another player</button><button class="valt" id="vtv2">Play it on the TV instead</button><button class="valt" id="vclose2">Close</button></div></div>
   <div class="vmenu hidden" id="vmenu"><div class="vsheet">
+    <h4>Quality</h4><div class="vspeeds" id="vqs"></div><p class="vqnote" id="vqnote"></p>
     <h4>Playback speed</h4><div class="vspeeds" id="vspeeds"></div>
     <button class="vmi" id="vopenext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg>Open in VLC / another player</button>
     <button class="vmi" id="vfromstart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Start from the beginning</button>
@@ -1231,7 +1247,57 @@ async function drawEps() {
 /* ---------------- watch on this phone ---------------- */
 const fmtT = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
 const epOf = p => { const m = /s(\d{1,2})\s*e(\d{1,3})/i.exec(String(p).split(/[\\/]/).pop() || ""); return m ? `S${+m[1]} E${String(+m[2]).padStart(2, "0")}` : ""; };
-const V = {path: "", show: null, url: "", mime: "", title: "", fit: +(store("mgvfit") || 0), rot: 0, speed: 1, fs: false, list: [], idx: -1, nextT: 0};
+const V = {path: "", show: null, url: "", mime: "", title: "", fit: +(store("mgvfit") || 0), rot: 0, speed: 1, fs: false, list: [], idx: -1, nextT: 0,
+  q: "orig", small: "", dur: 0, base: 0, ff: false, pend: 0};
+/* quality: the original file, or a smaller copy the PC makes on the fly (for mobile data / away from home) */
+const QS = [["orig", "Original"], ["1080", "1080p"], ["720", "720p"], ["480", "480p"]];
+const QNOTE = {orig: "The file as it is - best picture, uses the most data", "1080": "About 2.3 GB an hour", "720": "About 1.2 GB an hour - good on 5G", "480": "About 0.5 GB an hour - weak signal"};
+const isLanHost = h => /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.|127\.|localhost)/.test(h);
+const awayKey = () => isLanHost(location.hostname) ? "mgq:home" : "mgq:away";
+const isSmall = () => V.q !== "orig" && !!V.small;
+const tNow = () => (isSmall() ? V.base : 0) + ($("#vvid").currentTime || 0);
+const tDur = () => isSmall() ? V.dur : $("#vvid").duration;
+const smallUrl = t => location.origin + V.small + `&q=${V.q}&ss=${Math.floor(t)}`;
+function loadAt(t) {                                         // (re)start the video at t seconds in the current quality
+  const v = $("#vvid"); $("#vplay").classList.add("buf");
+  if (isSmall()) { V.base = Math.max(0, t); V.pend = 0; v.src = smallUrl(V.base); }
+  else { V.base = 0; V.pend = t; if (v.getAttribute("src") !== V.url) v.src = V.url; else if (v.duration) { v.currentTime = t; V.pend = 0; } }
+  v.play().catch(() => {});
+}
+function seekTo(t) {
+  const d = tDur(); if (!d) return;
+  t = Math.max(0, Math.min(d - 1, t));
+  if (isSmall()) loadAt(t); else $("#vvid").currentTime = t;
+}
+function setQ(q, say) {
+  if (q !== "orig" && !V.ff) return askFfmpeg(q);
+  const at = tNow(); V.q = q; store(awayKey(), q); qLabel();
+  if ($("#vvid").getAttribute("src")) loadAt(at);
+  if (say) hud(q === "orig" ? "Original quality" : `${q}p · ${QNOTE[q].split(" - ")[0]}`, 1600);
+}
+function qLabel() { $("#vq span").textContent = QS.find(x => x[0] === V.q)[1]; $("#vq").classList.toggle("on", V.q !== "orig"); }
+async function askFfmpeg(q) {
+  const n = $("#vqnote");
+  n.innerHTML = `Smaller video needs a free tool on the PC (ffmpeg, about 150 MB, one time). <button class="vgo" id="vffget">Set it up on ${esc(S.name || "the PC")}</button>`;
+  $("#vmenu").classList.remove("hidden");
+  $("#vffget").onclick = async e => {
+    e.stopPropagation(); buzz(10);
+    await post("ffmpeg_get").catch(() => null);
+    const tick = async () => {
+      const r = await post("ffmpeg_state").catch(() => null);
+      if (r && r.ready) { V.ff = true; const s2 = await post("stream_url", {path: V.path}).catch(() => null); if (s2 && s2.small) { V.small = s2.small; V.dur = s2.dur || 0; } n.textContent = "Ready!"; setQ(q, true); drawQs(); return; }
+      if (r && r.state === "error") { n.textContent = "Couldn't download it: " + (r.error || "") ; return; }
+      n.textContent = r && r.size ? `Downloading on the PC… ${Math.round(100 * r.got / r.size)}%` : "Downloading on the PC…";
+      setTimeout(tick, 1000);
+    };
+    tick();
+  };
+}
+function drawQs() {
+  $("#vqs").innerHTML = QS.map(([k, l]) => `<button class="${k === V.q ? "on" : ""}" data-q="${k}">${l}</button>`).join("");
+  $("#vqnote").textContent = QNOTE[V.q] + (isLanHost(location.hostname) ? "" : " · you're away from home");
+  $$("#vqs button").forEach(b => b.onclick = e => { e.stopPropagation(); buzz(8); setQ(b.dataset.q, true); drawQs(); });
+}
 async function watchHere(c, show) {
   const path = c.play || c.path;
   const r = await post("stream_url", {path, show}).catch(() => null);
@@ -1243,7 +1309,7 @@ async function watchHere(c, show) {
     const sea = S.eps.seasons.find(x => x.episodes.some(e => e.path === path));
     if (sea) { list = sea.episodes.map(e => e.path); idx = list.indexOf(path); }
   }
-  openPhonePlayer({url: location.origin + r.url, mime: r.mime, path, show: show || null, title: S.item?.title || path.split(/[\\/]/).pop(), list, idx});
+  openPhonePlayer({url: location.origin + r.url, mime: r.mime, small: r.small || "", dur: r.dur || 0, ff: !!r.ffmpeg, path, show: show || null, title: S.item?.title || path.split(/[\\/]/).pop(), list, idx});
 }
 function openPhonePlayer(o) {
   Object.assign(V, o);
@@ -1254,7 +1320,12 @@ function openPhonePlayer(o) {
   $("#vnext").classList.toggle("hidden", !(V.idx >= 0 && V.idx < V.list.length - 1));
   p.classList.remove("hidden", "idle"); p.classList.add("buf"); document.body.classList.add("vplaying");
   applyFit(); v.playbackRate = V.speed; $("#vspeed span").textContent = V.speed + "×";
-  v.src = V.url; v.play().catch(() => {});
+  // away from home: the smaller copy by default; at home: the original (each remembered)
+  const want = store(awayKey()) || (isLanHost(location.hostname) ? "orig" : "720");
+  V.q = want !== "orig" && V.ff && V.small ? want : "orig"; qLabel();
+  const at = +(store(posKey()) || 0), resume = at > 30 && (!V.dur || at < V.dur - 60) ? at : 0;
+  v.removeAttribute("src"); loadAt(resume);
+  if (resume) { $("#vrestxt").textContent = "Resumed at " + fmtT(resume); $("#vresume").classList.remove("hidden"); setTimeout(() => $("#vresume").classList.add("hidden"), 7000); }
   try { MG && MG.volumeKeys(false); } catch (_) {}
   setFull(true); poke();
 }
@@ -1303,14 +1374,15 @@ function poke() {                                           // show the controls
   idleT = setTimeout(() => { const v = $("#vvid"); if (!v.paused && $("#vmenu").classList.contains("hidden") && $("#verr").classList.contains("hidden")) p.classList.add("idle"); }, 3200);
 }
 const posKey = () => "mgpos:" + V.path;
-function savePos() { const v = $("#vvid"); if (V.path && v.duration) store(posKey(), v.currentTime > 30 && v.currentTime < v.duration - 60 ? String(Math.floor(v.currentTime)) : ""); }
-function seekBy(d) { const v = $("#vvid"); if (!v.duration) return; v.currentTime = Math.max(0, Math.min(v.duration - 1, v.currentTime + d)); }
+function savePos() { const t = tNow(), d = tDur(); if (V.path && d) store(posKey(), t > 30 && t < d - 60 ? String(Math.floor(t)) : ""); }
+function seekBy(d) { if (!tDur()) return; seekTo(tNow() + d); }
 (() => {
   const v = $("#vvid"), p = $("#vplay"), seek = $("#vseek");
   let dragging = false;
   const paint = () => {
-    if (!dragging && v.duration) { seek.value = Math.round(1000 * v.currentTime / v.duration); seek.style.setProperty("--p", (seek.value / 10) + "%"); $("#vcur").textContent = fmtT(v.currentTime); }
-    try { if (v.buffered.length && v.duration) $("#vbuf").style.width = (100 * v.buffered.end(v.buffered.length - 1) / v.duration) + "%"; } catch (_) {}
+    const d = tDur();
+    if (!dragging && d) { seek.value = Math.round(1000 * tNow() / d); seek.style.setProperty("--p", (seek.value / 10) + "%"); $("#vcur").textContent = fmtT(tNow()); }
+    try { if (v.buffered.length && d) $("#vbuf").style.width = (100 * ((isSmall() ? V.base : 0) + v.buffered.end(v.buffered.length - 1)) / d) + "%"; } catch (_) {}
   };
   const icon = () => { $("#vppi").innerHTML = v.paused ? '<path d="M7 4v16l13-8z"/>' : '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>'; };
   v.addEventListener("timeupdate", paint); v.addEventListener("progress", paint);
@@ -1318,10 +1390,9 @@ function seekBy(d) { const v = $("#vvid"); if (!v.duration) return; v.currentTim
   v.addEventListener("waiting", () => p.classList.add("buf"));
   ["playing", "canplay", "seeked"].forEach(e => v.addEventListener(e, () => p.classList.remove("buf")));
   v.addEventListener("loadedmetadata", () => {
-    $("#vdur").textContent = fmtT(v.duration); p.classList.remove("buf");
-    if (!v.videoWidth) return showErr("No picture", "This file plays sound only here: its video format (common with 4K, HDR or HEVC files) isn't supported in the app.");
-    const at = +(store(posKey()) || 0);
-    if (at > 30 && at < v.duration - 60) { v.currentTime = at; $("#vrestxt").textContent = "Resumed at " + fmtT(at); $("#vresume").classList.remove("hidden"); setTimeout(() => $("#vresume").classList.add("hidden"), 7000); }
+    $("#vdur").textContent = fmtT(tDur()); p.classList.remove("buf");
+    if (!v.videoWidth) return showErr("No picture", isSmall() ? "The smaller copy has no picture - try Original quality." : "This file plays sound only here: its video format (common with 4K, HDR or HEVC files) isn't supported in the app. Try a smaller quality (it's converted to a format the phone plays).");
+    if (!isSmall() && V.pend > 0 && V.pend < v.duration - 1) { v.currentTime = V.pend; } V.pend = 0;
   });
   v.addEventListener("error", () => { if (!p.classList.contains("hidden") && v.getAttribute("src")) showErr(); });
   v.addEventListener("ended", () => {
@@ -1337,8 +1408,8 @@ function seekBy(d) { const v = $("#vvid"); if (!v.duration) return; v.currentTim
     $("#verr").classList.remove("hidden"); p.classList.remove("buf", "idle");
   }
   // scrub bar
-  seek.addEventListener("input", () => { dragging = true; poke(); seek.style.setProperty("--p", (seek.value / 10) + "%"); if (v.duration) $("#vcur").textContent = fmtT(v.duration * seek.value / 1000); });
-  seek.addEventListener("change", () => { if (v.duration) v.currentTime = v.duration * seek.value / 1000; dragging = false; });
+  seek.addEventListener("input", () => { dragging = true; poke(); seek.style.setProperty("--p", (seek.value / 10) + "%"); if (tDur()) $("#vcur").textContent = fmtT(tDur() * seek.value / 1000); });
+  seek.addEventListener("change", () => { if (tDur()) seekTo(tDur() * seek.value / 1000); dragging = false; });
   // buttons
   const tap = (id, fn) => $(id).addEventListener("click", e => { e.stopPropagation(); buzz(10); fn(); poke(); });
   tap("#vpp", () => { v.paused ? v.play().catch(() => {}) : v.pause(); });
@@ -1350,23 +1421,26 @@ function seekBy(d) { const v = $("#vvid"); if (!v.duration) return; v.currentTim
   tap("#vnext", () => nextEp());
   tap("#vtv", () => toTv()); tap("#vtv2", () => toTv()); tap("#vclose2", () => closePhonePlayer());
   tap("#vext", () => openExternal()); tap("#vopenext", () => { $("#vmenu").classList.add("hidden"); openExternal(); });
-  tap("#vfromstart", () => { v.currentTime = 0; store(posKey(), ""); $("#vmenu").classList.add("hidden"); v.play().catch(() => {}); });
+  tap("#vfromstart", () => { seekTo(0); store(posKey(), ""); $("#vmenu").classList.add("hidden"); v.play().catch(() => {}); });
   tap("#vmore", () => openMenu()); tap("#vspeed", () => openMenu());
   tap("#vmenux", () => $("#vmenu").classList.add("hidden"));
-  tap("#vrestart", () => { v.currentTime = 0; store(posKey(), ""); $("#vresume").classList.add("hidden"); });
+  tap("#vrestart", () => { seekTo(0); store(posKey(), ""); $("#vresume").classList.add("hidden"); });
+  tap("#vq", () => openMenu());
   $("#vmenu").addEventListener("click", e => { if (e.target.id === "vmenu") $("#vmenu").classList.add("hidden"); });
   function openMenu() {
     $("#vspeeds").innerHTML = [0.75, 1, 1.25, 1.5, 1.75, 2].map(x => `<button class="${x === V.speed ? "on" : ""}" data-x="${x}">${x}×</button>`).join("");
     $$("#vspeeds button").forEach(b => b.onclick = e => { e.stopPropagation(); V.speed = +b.dataset.x; v.playbackRate = V.speed; $("#vspeed span").textContent = V.speed + "×"; $$("#vspeeds button").forEach(x => x.classList.toggle("on", x === b)); buzz(8); });
+    drawQs();
     $("#vmenu").classList.remove("hidden"); p.classList.remove("idle");
   }
   function openExternal() {
     v.pause();
-    try { if (MG && "playVideo" in MG && MG.playVideo(V.url, V.title, V.mime || "video/*")) return; } catch (_) {}
-    location.href = "intent:" + V.url.replace(/^https?:/, "") + "#Intent;scheme=http;type=" + (V.mime || "video/*") + ";end";
+    const u = isSmall() ? smallUrl(tNow()) : V.url, mt = isSmall() ? "video/mp4" : V.mime || "video/*";
+    try { if (MG && "playVideo" in MG && MG.playVideo(u, V.title, mt)) return; } catch (_) {}
+    location.href = "intent:" + u.replace(/^https?:/, "") + "#Intent;scheme=http;type=" + mt + ";end";
   }
   async function toTv() {                                   // carry on from the same spot on the TV
-    const at = Math.floor(v.currentTime || 0); v.pause();
+    const at = Math.floor(tNow() || 0); v.pause();
     const r = await post("play", {play: V.path, path: V.path, show: V.show, start: at > 5 ? at : 0}).catch(() => null);
     if (!r || r.ok === false) return toast((r && r.error) || "Couldn't play it on the TV");
     closePhonePlayer(); toast(at > 5 ? `Continuing on the TV at ${fmtT(at)}` : "Playing on the TV");
@@ -1387,19 +1461,19 @@ function seekBy(d) { const v = $("#vvid"); if (!v.duration) return; v.currentTim
   // drag up / down on the right for volume, on the left for brightness
   const layer = $("#vtap");
   let lastTap = 0, tapT = 0, g = null, bright = 1;
-  layer.addEventListener("pointerdown", e => { g = {x: e.clientX, y: e.clientY, t: performance.now(), mode: "", v0: v.volume, b0: bright, c0: v.currentTime, w: layer.clientWidth, h: layer.clientHeight}; layer.setPointerCapture(e.pointerId); });
+  layer.addEventListener("pointerdown", e => { g = {x: e.clientX, y: e.clientY, t: performance.now(), mode: "", v0: v.volume, b0: bright, c0: tNow(), w: layer.clientWidth, h: layer.clientHeight}; layer.setPointerCapture(e.pointerId); });
   layer.addEventListener("pointermove", e => {
     if (!g) return;
     const dx = e.clientX - g.x, dy = e.clientY - g.y;
     if (!g.mode && Math.hypot(dx, dy) > 16) g.mode = Math.abs(dx) > Math.abs(dy) ? "seek" : (g.x > g.w / 2 ? "vol" : "light");
-    if (g.mode === "seek" && v.duration) { const d = dx / g.w * Math.min(v.duration, 300); g.to = Math.max(0, Math.min(v.duration - 1, g.c0 + d)); hud(`${d >= 0 ? "+" : "−"}${fmtT(Math.abs(d))}  ·  ${fmtT(g.to)}`, 1500); }
+    if (g.mode === "seek" && tDur()) { const d = dx / g.w * Math.min(tDur(), 300); g.to = Math.max(0, Math.min(tDur() - 1, g.c0 + d)); hud(`${d >= 0 ? "+" : "−"}${fmtT(Math.abs(d))}  ·  ${fmtT(g.to)}`, 1500); }
     if (g.mode === "vol") { v.volume = Math.max(0, Math.min(1, g.v0 - dy / (g.h * 0.6))); hud("Volume " + Math.round(v.volume * 100) + "%"); }
     if (g.mode === "light") { bright = Math.max(0.25, Math.min(1, g.b0 - dy / (g.h * 0.6))); v.style.filter = bright < 1 ? `brightness(${bright})` : ""; hud("Brightness " + Math.round(bright * 100) + "%"); }
   });
   const up = e => {
     if (!g) return;
     const was = g; g = null;
-    if (was.mode === "seek" && was.to != null) { v.currentTime = was.to; return; }
+    if (was.mode === "seek" && was.to != null) { seekTo(was.to); return; }
     if (was.mode) return;
     const now = performance.now(), side = was.x < was.w * 0.38 ? -1 : was.x > was.w * 0.62 ? 1 : 0;
     if (now - lastTap < 300 && side) {                      // double tap on a side
@@ -1588,8 +1662,10 @@ function savedPcs() { try { return JSON.parse(store("mgpcs") || "[]") || []; } c
 function rememberPc() {
   if (!S.name) return;
   const port = +location.port || 80; if (port === 47803) return;              // the "start Movie Guide" helper: not the real thing
-  const list = savedPcs().filter(p => p.name !== S.name);
-  list.unshift({name: S.name, ip: location.hostname, port, t: Date.now()});
+  const list = savedPcs().filter(p => p.name !== S.name), old = savedPcs().find(p => p.name === S.name);
+  // every address this PC answers on (home Wi-Fi, Tailscale...) so the phone can switch between them by itself
+  const ips = [...new Set([location.hostname, ...(S.ips || []), ...((old && old.ips) || [])])].slice(0, 8);
+  list.unshift({name: S.name, ip: location.hostname, port, ips, t: Date.now()});
   store("mgpcs", JSON.stringify(list.slice(0, 12)));
   try { MG && MG.set("last", JSON.stringify({ip: location.hostname, port, name: S.name})); } catch (_) {}
 }
@@ -1611,7 +1687,7 @@ async function borrowToken() {
   }
   return false;
 }
-const pcState = {};
+const pcState = {}, pcAddr = {};
 function drawPcs() {
   const list = savedPcs();
   if (!list.some(p => p.name === S.name) && S.name) list.unshift({name: S.name, ip: location.hostname, port: +location.port || 80});
@@ -1624,18 +1700,28 @@ function drawPcs() {
   $$("#pclist .pcrow").forEach(b => b.onclick = () => {
     const p = savedPcs().find(x => x.name === b.dataset.n); if (!p || p.name === S.name) { closePcs(); return; }
     buzz(15); b.classList.add("going"); $("small", b).textContent = "Connecting…";
-    const port = pcState[p.name] === "sleep" ? 47803 : p.port || 47800;
-    location.href = `http://${p.ip}:${port}/remote/ui`;
+    const a = pcAddr[p.name];
+    location.href = a ? `http://${a.ip}:${a.port}/remote/ui` : `http://${p.ip}:${p.port || 47800}/remote/ui`;
   });
+}
+// try all of a PC's addresses at once; the first to answer wins: {ip, port, launcher}
+async function reach(p, ms = 2500) {
+  const ips = [...new Set([p.ip, ...(p.ips || [])])].filter(Boolean);
+  const one = (ip, port) => new Promise((ok, no) => {
+    const c = new AbortController(); setTimeout(() => c.abort(), ms);
+    fetch(`http://${ip}:${port}/remote/hello`, {cache: "no-store", signal: c.signal}).then(r => r.json())
+      .then(h => (!h.name || !p.name || h.name === p.name) ? ok({ip, port, launcher: !!h.launcher}) : no()).catch(no);
+  });
+  try { return await Promise.any(ips.map(ip => one(ip, p.port || 47800))); } catch (_) {}
+  try { return await Promise.any(ips.map(ip => one(ip, 47803))); } catch (_) {}
+  return null;
 }
 function openPcs() {
   buzz(10); drawPcs(); $("#pcs").classList.remove("hidden", "closing");
   // ask each saved PC if it's there (Movie Guide open, or only its little "start me" helper)
   for (const p of savedPcs()) {
     if (p.name === S.name) continue;
-    const ask = async port => { const c = new AbortController(); setTimeout(() => c.abort(), 2500); const h = await (await fetch(`http://${p.ip}:${port}/remote/hello`, {cache: "no-store", signal: c.signal})).json(); return h; };
-    ask(p.port || 47800).then(h => { pcState[p.name] = h && h.launcher ? "sleep" : "on"; })
-      .catch(() => ask(47803).then(h => { pcState[p.name] = h ? "sleep" : "off"; }).catch(() => { pcState[p.name] = "off"; }))
+    reach(p).then(r => { pcState[p.name] = !r ? "off" : r.launcher ? "sleep" : "on"; if (r) pcAddr[p.name] = r; })
       .finally(() => { if (!$("#pcs").classList.contains("hidden")) drawPcs(); });
   }
 }
@@ -1700,6 +1786,12 @@ async function ping() {
 async function pcGone() {
   if (switching) return;                                   // swapping to the real Movie Guide: it's coming back
   if (gone) return; gone = true;
+  const me = savedPcs().find(p => p.name === S.name);
+  if (me) {
+    const r = await reach({...me, ip: "", ips: (me.ips || []).filter(ip => ip !== location.hostname)}, 3000);
+    if (r && !r.launcher) { toast("Switching to " + r.ip); location.href = `http://${r.ip}:${r.port}/remote/ui`; return; }
+    if (r && r.launcher) { location.href = `http://${r.ip}:${r.port}/remote/ui`; return; }
+  }
   const base = `http://${location.hostname}:47803`;
   try {
     const ctl = new AbortController(); setTimeout(() => ctl.abort(), 3000);
@@ -1733,7 +1825,7 @@ async function watch() {
 let started = false;
 function start() { segPill($("#tvtabs")); segPill($("#btabs")); ping(); watch(); if (started) return; started = true; setInterval(() => { if (!document.hidden && !gone) ping(); }, 4000); }
 (async () => {
-  try { const h = await (await fetch("/remote/hello")).json(); S.name = h.name || ""; $("#pcname").firstChild.textContent = h.name || "Movie Guide"; } catch (_) {}
+  try { const h = await (await fetch("/remote/hello")).json(); S.name = h.name || ""; S.ips = h.ips || []; $("#pcname").firstChild.textContent = h.name || "Movie Guide"; } catch (_) {}
   rememberPc();
   S.token = store("mgtoken:" + S.name);
   if (S.token) setToken(S.token);                          // keep it on the list other PCs can try

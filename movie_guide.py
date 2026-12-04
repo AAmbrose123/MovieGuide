@@ -74,7 +74,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = "Movie Guide"
-VERSION = "1.0.31"                       # set automatically by the GitHub build from the release tag
+VERSION = "2.0.0"                       # set automatically by the GitHub build from the release tag
 GITHUB_REPO = "AAmbrose123/MovieGuide"  # where updates are published
 FROZEN = getattr(sys, "frozen", False)  # True when running as the built MovieGuide.exe
 HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
@@ -3704,6 +3704,139 @@ def _local_ips():
     return ips
 
 
+# ---- smaller video for mobile data: ffmpeg re-encodes on the fly (downloaded once on request) -------------------
+SMALL_Q = {   # height, video bitrate, buffer, audio bitrate
+    "1080": (1080, "5M", "10M", "160k"),
+    "720": (720, "2500k", "5M", "128k"),
+    "480": (480, "1000k", "2M", "96k"),
+}
+FFMPEG_ZIP = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
+FFMPEG_DIR = DATA_DIR / "ffmpeg"
+_TRANSCODES = {}
+_FFGET = {"state": "idle"}
+_PROBES = {}
+
+
+def _ffmpeg():
+    """ffmpeg.exe: the one Movie Guide downloaded, or one already on this PC."""
+    if getattr(_ffmpeg, "hit", None) and os.path.isfile(_ffmpeg.hit):
+        return _ffmpeg.hit
+    names = ["ffmpeg.exe", "ffmpeg"]
+    cands = [FFMPEG_DIR / n for n in names] + [Path(p) for p in (shutil.which("ffmpeg"),) if p]
+    cands += [Path(r"C:\ffmpeg\bin\ffmpeg.exe"), Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "ffmpeg" / "bin" / "ffmpeg.exe"]
+    for c in cands:
+        if c and c.is_file():
+            _ffmpeg.hit = str(c)
+            return _ffmpeg.hit
+    return None
+
+
+def _encoder(ff):
+    """The graphics card's video encoder when there is one (fast, PC stays quiet), otherwise the CPU."""
+    if getattr(_encoder, "pick", None):
+        return _encoder.pick
+    pick = "libx264"
+    try:
+        r = subprocess.run([ff, "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "color=s=256x256:d=0.2",
+                            "-c:v", "h264_nvenc", "-f", "null", "-"], capture_output=True, timeout=20,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        if r.returncode == 0:
+            pick = "h264_nvenc"
+    except Exception:
+        pass
+    _encoder.pick = pick
+    return pick
+
+
+def _probe(path):
+    """How long the video is and which sound track to use (English first)."""
+    try:
+        key = (path, os.path.getmtime(path))
+    except OSError:
+        return {}
+    if key in _PROBES:
+        return _PROBES[key]
+    out = {"dur": 0, "audio": None}
+    ff = _ffmpeg()
+    if ff:
+        try:
+            r = subprocess.run([ff, "-hide_banner", "-i", path], capture_output=True, timeout=30,
+                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            txt = r.stderr.decode("utf-8", "replace")
+            m = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", txt)
+            if m:
+                out["dur"] = round(int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3)), 2)
+            auds = re.findall(r"Stream #0:(\d+)(?:\[\w+\])?(?:\((\w+)\))?: Audio", txt)
+            if auds:
+                eng = [i for i, lang in auds if (lang or "").lower() in ("eng", "en")]
+                out["audio"] = int((eng or [auds[0][0]])[0])
+        except Exception:
+            pass
+    _PROBES[key] = out
+    return out
+
+
+def _ffmpeg_get():
+    """Download ffmpeg (about 140 MB, once) into Movie Guide's own folder."""
+    if _ffmpeg():
+        return {"ok": True, "ready": True}
+    if _FFGET.get("state") == "busy":
+        return dict(_FFGET)
+
+    def work():
+        _FFGET.update(state="busy", got=0, size=0, error="")
+        tmp = DATA_DIR / "ffmpeg.zip.part"
+        try:
+            FFMPEG_DIR.mkdir(parents=True, exist_ok=True)
+            req = urllib.request.Request(FFMPEG_ZIP, headers={"User-Agent": f"MovieGuide/{VERSION}"})
+            try:
+                with urllib.request.urlopen(req, timeout=60) as r, open(tmp, "wb") as f:
+                    _FFGET["size"] = int(r.headers.get("Content-Length") or 0)
+                    while True:
+                        chunk = r.read(1 << 20)
+                        if not chunk:
+                            break
+                        f.write(chunk)
+                        _FFGET["got"] += len(chunk)
+            except Exception as e:
+                if not _is_cert_error(e):
+                    raise
+                _win_download(FFMPEG_ZIP, dest=tmp, timeout=1800)
+            import zipfile
+            with zipfile.ZipFile(tmp) as z:
+                exe = next(n for n in z.namelist() if n.lower().endswith("/bin/ffmpeg.exe"))
+                with z.open(exe) as src, open(FFMPEG_DIR / "ffmpeg.exe", "wb") as dst:
+                    shutil.copyfileobj(src, dst)
+            _FFGET.update(state="done")
+        except Exception as e:
+            _FFGET.update(state="error", error=str(e))
+        finally:
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
+    threading.Thread(target=work, daemon=True).start()
+    return {"ok": True, "state": "busy"}
+
+
+def _phone_ips():
+    """The addresses the phone can try, home network first, then VPNs like Tailscale (100.64.x.x - 100.127.x.x)."""
+    def rank(ip):
+        a, b = (int(x) for x in ip.split(".")[:2])
+        if a == 192 and b == 168 or a == 10:
+            return 0
+        if a == 100 and 64 <= b <= 127:
+            return 1
+        if a == 172 and 16 <= b <= 31:
+            return 3                                   # usually WSL / Hyper-V: rarely useful to a phone
+        return 2
+    ips = []
+    for ip in _local_ips():
+        if re.match(r"^\d+\.\d+\.\d+\.\d+$", ip) and ip not in ips:
+            ips.append(ip)
+    return sorted(ips, key=rank)
+
+
 # ---- VLC: started with its built-in web remote switched on (this PC only, random password), so the phone can drive it
 def _vlc_load_pw(app):
     """Use the same VLC password every run, so a VLC left playing stays controllable after Movie Guide restarts."""
@@ -4340,7 +4473,8 @@ def make_remote_handler(app):
             q = urllib.parse.parse_qs(u.query)
             if u.path == "/remote/hello":
                 return self._send(200, {"app": "MovieGuide", "name": socket.gethostname(), "version": VERSION,
-                                        "port": self.server.server_address[1]}, "")
+                                        "port": self.server.server_address[1], "ips": _phone_ips(),
+                                        "ffmpeg": bool(_ffmpeg())}, "")
             if u.path in ("/", "/remote", "/remote/", "/remote/ui"):
                 try:
                     return self._send(200, REMOTE_UI_FILE.read_bytes(), "text/html; charset=utf-8")
@@ -4348,6 +4482,8 @@ def make_remote_handler(app):
                     return self._send(500, b"remote_ui.html is missing", "text/plain")
             if u.path.startswith("/remote/stream/"):                       # watch on the phone
                 return self._stream(q)
+            if u.path.startswith("/remote/small/"):                        # ...made smaller for mobile data
+                return self._small(q)
             if u.path == "/remote/mousews":                                 # the touchpad's live line to the mouse
                 return self._mousews(q)
             m = re.match(r"^/remote/poster/(tt\d+|[\w-]+?)(?:_(M|H))?\.jpg$", u.path)
@@ -4368,6 +4504,76 @@ def make_remote_handler(app):
             self.send_response(404)
             self.send_header("Content-Length", "0")
             self.end_headers()
+
+        def _small(self, q):
+            """The video re-encoded on the fly at a lower quality (ffmpeg), as a fragmented MP4 the phone's player
+            can start right away. Seeking = asking again with ss=<seconds>."""
+            target = (q.get("p") or [""])[0]
+            if not self._authed(q):
+                return self._send(403, b"", "text/plain")
+            if (not target or Path(target).suffix.lower() not in VIDEO_EXT or not _known_path(app, target)
+                    or not os.path.isfile(target)):
+                return self._send(404, b"", "text/plain")
+            ff = _ffmpeg()
+            if not ff:
+                return self._send(503, b"ffmpeg is not set up on the PC", "text/plain")
+            try:
+                ss = max(0.0, float((q.get("ss") or ["0"])[0]))
+            except ValueError:
+                ss = 0.0
+            qual = SMALL_Q.get((q.get("q") or ["720"])[0], SMALL_Q["720"])
+            info = _probe(target)
+            tok = (q.get("t") or [""])[0]
+            old = _TRANSCODES.pop(tok, None)                    # one at a time per phone: a seek replaces the last one
+            if old and old.poll() is None:
+                try:
+                    old.kill()
+                except OSError:
+                    pass
+            cmd = [ff, "-hide_banner", "-loglevel", "error", "-nostdin"]
+            if ss:
+                cmd += ["-ss", f"{ss:.2f}"]
+            cmd += ["-i", target, "-map", "0:v:0"]
+            if info.get("audio") is not None:
+                cmd += ["-map", f"0:{info['audio']}"]
+            enc = _encoder(ff)
+            cmd += ["-vf", f"scale=-2:'min({qual[0]},ih)',format=yuv420p", "-c:v", enc]
+            cmd += ["-preset", "p4", "-tune", "ll", "-rc", "vbr"] if enc == "h264_nvenc" else ["-preset", "veryfast", "-tune", "zerolatency"]
+            cmd += ["-b:v", qual[1], "-maxrate", qual[1], "-bufsize", qual[2], "-g", "60", "-profile:v", "high",
+                    "-c:a", "aac", "-ac", "2", "-b:a", qual[3], "-sn", "-dn",
+                    "-movflags", "frag_keyframe+empty_moov+default_base_moof", "-frag_duration", "1000000", "-f", "mp4", "pipe:1"]
+            try:
+                proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
+                                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            except OSError as e:
+                return self._send(500, str(e).encode(), "text/plain")
+            _TRANSCODES[tok] = proc
+            self.send_response(200)
+            self.send_header("Content-Type", "video/mp4")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Duration", str(info.get("dur") or 0))
+            self.send_header("Connection", "close")
+            self.end_headers()
+            self.close_connection = True
+            App._streaming = getattr(App, "_streaming", 0) + 1
+            try:
+                while True:
+                    chunk = proc.stdout.read(64 * 1024)
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    App._remote_seen = time.time()
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError):
+                pass
+            finally:
+                App._streaming = max(0, getattr(App, "_streaming", 1) - 1)
+                if proc.poll() is None:
+                    try:
+                        proc.kill()
+                    except OSError:
+                        pass
+                if _TRANSCODES.get(tok) is proc:
+                    _TRANSCODES.pop(tok, None)
 
         def _stream(self, q):
             """A video file from the library, with seeking (HTTP ranges), for a player on the phone."""
@@ -4521,8 +4727,15 @@ def make_remote_handler(app):
                     RELAY.push({"type": "lastw", "lastWatched": app.store.config.get("lastWatched", {})})
                 tok = self.headers.get("X-MG-Token") or ""
                 url = "/remote/stream/" + urllib.parse.quote(os.path.basename(target)) + "?" + urllib.parse.urlencode({"t": tok, "p": target})
-                return {"ok": True, "url": url, "mime": STREAM_MIME.get(Path(target).suffix.lower(), "video/*"),
+                ff = _ffmpeg()
+                small = ("/remote/small/" + urllib.parse.quote(Path(target).stem) + ".mp4?" + urllib.parse.urlencode({"t": tok, "p": target})) if ff else ""
+                return {"ok": True, "url": url, "small": small, "dur": _probe(target).get("dur") if ff else 0,
+                        "ffmpeg": bool(ff), "mime": STREAM_MIME.get(Path(target).suffix.lower(), "video/*"),
                         "size": os.path.getsize(target) if os.path.isfile(target) else 0}
+            if name == "ffmpeg_get":                              # set up "data saver": download ffmpeg once
+                return _ffmpeg_get()
+            if name == "ffmpeg_state":
+                return dict(_FFGET, ready=bool(_ffmpeg()))
             if name == "queue":
                 return app.queue({k: a.get(k) for k in ("op", "items", "next", "path", "paths", "by", "to")})
             if name == "queue_play":

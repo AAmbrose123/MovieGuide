@@ -127,12 +127,13 @@ function connect(pc) {
   const f = found.get(key(pc)) || pc;
   going = key(pc);
   MG.set("last", JSON.stringify({ip: f.ip, port: f.launcher ? 47800 : (f.port || 47800), name: f.name || ""}));
-  if (f.name) { saved = [{name: f.name, ip: f.ip, port: f.launcher ? 47800 : (f.port || 47800), t: Date.now()}, ...saved.filter(p => p.name !== f.name)]; save(); }
+  if (f.name) { const o = saved.find(p => p.name === f.name) || {};
+    saved = [{name: f.name, ip: f.ip, port: f.launcher ? 47800 : (f.port || 47800), ips: [...new Set([f.ip, ...(f.ips || []), ...(o.ips || [])])].slice(0, 8), t: Date.now()}, ...saved.filter(p => p.name !== f.name)]; save(); }
   draw();
   MG.open(`http://${f.ip}:${f.port || 47800}/remote/ui`);
 }
 function row(pc, mine) {
-  const f = found.get(key(pc)), st = f ? (f.launcher ? "sleep" : "on") : searching ? "" : "off";
+  const f = found.get(key(pc)), st = f ? (f.launcher ? "sleep" : "on") : searching || knocks[key(pc)] > 0 ? "" : "off";
   const isLast = mine && last && key(pc) === (last.name || last.ip);
   const sub = going === key(pc) ? "Connecting…" : st === "on" ? "Ready" + (f.version ? " · v" + esc(f.version) : "")
     : st === "sleep" ? "Movie Guide is closed · tap to start it" : st === "off" ? "Not found right now" : "Looking…";
@@ -152,9 +153,17 @@ function draw() {
     if (e.target.closest("[data-more]")) { openMenu(k); return; }
     MG.vibrate(15);
     const pc = saved.find(p => key(p) === k) || found.get(k);
-    if (!found.get(k) && !searching) { MG.probe(pc.ip, pc.port || 47800); going = k; draw(); return; }   // not seen: knock directly
+    if (!found.get(k)) { knock(pc, true); return; }        // not seen on this Wi-Fi: try its other addresses
     connect(pc);
   });
+}
+const knocks = {};                                        // name -> addresses still being tried
+function knock(pc, go) {
+  const ips = [...new Set([pc.ip, ...(pc.ips || [])])].filter(Boolean);
+  if (go) going = key(pc);
+  knocks[key(pc)] = ips.length * 2;
+  ips.forEach(ip => { MG.probe(ip, pc.port || 47800); MG.probe(ip, 47803); });
+  draw();
 }
 function openMenu(k) { $("#menut").textContent = k; $("#menu").classList.add("on"); $("#mforget").onclick = () => { saved = saved.filter(p => key(p) !== k); save(); if (last && (last.name || last.ip) === k) { last = null; MG.set("last", ""); } $("#menu").classList.remove("on"); draw(); toast("Forgot " + k); }; }
 $("#menubk").onclick = $("#mclose").onclick = () => $("#menu").classList.remove("on");
@@ -180,18 +189,25 @@ window.onFound = pc => {
   else if (autoGo && !last && !saved.length) setTimeout(() => { if (autoGo && found.size === 1) startAuto(pc); }, 900);
 };
 window.onDiscoverDone = () => {
-  searching = false; draw();
+  searching = false;
+  saved.filter(p => !found.get(key(p))).forEach(p => knock(p, false));   // not on this Wi-Fi: maybe through Tailscale
+  draw();
   if (!found.size) {
     $("#sub").textContent = "Nothing answered on this Wi-Fi";
     if (lost && last) setTimeout(search, 4000);
   } else $("#sub").textContent = found.size === 1 ? "Found 1 PC on your Wi-Fi" : `Found ${found.size} PCs on your Wi-Fi`;
 };
 window.onProbe = (pc, host) => {
-  if (pc) { onFound(pc); if (!autoGo || going) connect(pc); }
-  else {
-    if (going) { const k = going; going = null; draw(); toast(k + " isn't answering - is it on?"); }
-    if (host && $("#manual").classList.contains("on")) $("#err").textContent = `Nothing answered at ${host}. Is the phone remote switched on in Movie Guide's Settings?`;
+  if (pc) {
+    const k = key(pc); knocks[k] = 0;
+    onFound(pc);
+    if (going && (going === k || going === host)) connect(pc);
+    return;
   }
+  const k = Object.keys(knocks).find(n => knocks[n] > 0 && [...new Set([(saved.find(p => key(p) === n) || {}).ip, ...((saved.find(p => key(p) === n) || {}).ips || [])])].includes(host));
+  if (k) { knocks[k]--; if (knocks[k] > 0) return; draw(); }
+  if (going && (going === k || going === host)) { const g = going; going = null; draw(); toast(g + " isn't answering - is it on and online?"); }
+  if (host && $("#manual").classList.contains("on")) $("#err").textContent = `Nothing answered at ${host}. Is the phone remote switched on in Movie Guide's Settings?`;
 };
 function search() {
   $("#err").textContent = ""; searching = true;
@@ -208,7 +224,7 @@ $("#addrgo").onclick = () => {
 $("#addr").onkeydown = e => { if (e.key === "Enter") $("#addrgo").click(); };
 if (!autoGo) $("#sub").textContent = "Pick a PC to control";
 draw();
-if (last && autoGo) MG.probe(last.ip, last.port || 47800);       // fastest: the PC from last time
+if (last && autoGo) knock(saved.find(p => p.name === last.name) || last, false);   // fastest: the PC from last time, any address
 search();
 </script>
 </body>
