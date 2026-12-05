@@ -15,3 +15,7 @@ List RiffTrax folder.bat
 android/build/
 remote-signing/
 android/assets/shell_rev.txt
+# full-size source photos for the looks (the app uses the small versions in looks/)
+looks-src/
+get_looks.ps1
+Get Looks.bat

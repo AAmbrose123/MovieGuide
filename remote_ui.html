@@ -53,7 +53,7 @@ header .logo{display:none}
 main{flex:1;min-height:0;position:relative}
 .page{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 18px calc(28px + var(--safe-b));scrollbar-width:none}
 .page::-webkit-scrollbar{display:none}
-.page:not(.hidden){animation:pgin .32s var(--ease) both}
+.page.enter{animation:pgin .32s var(--ease) both}
 @keyframes pgin{from{opacity:0;transform:translateY(10px)}}
 
 /* ---------- the dock: icons, the open one grows a label ---------- */
@@ -1661,7 +1661,7 @@ nav button.on{background:var(--t-pri);color:var(--t-pricol);box-shadow:var(--t-p
 .toast::before{background:var(--acc)}
 input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--acc),var(--acc2) var(--p,0%),var(--line2) var(--p,0%))}
 </style>
-<style id="lk-space">/* ===== Space: a real deep field; the pad is a ringed gas giant; the UI is a ship's HUD with corner brackets ===== */
+<style id="lk-space">/* ===== Space: Webb's Cosmic Cliffs behind everything; the pad is Cassini's Saturn; the UI is a ship's HUD with corner brackets ===== */
 :root{--movie:#7fe7ff;--movie2:#b18cff;--show:#ffb86b;--show2:#ff7aa8;--onacc:#02101a;--bg:#03030b;--text:#eaf6ff;--mute:#a4b8d6;--dim:#6a7c9c;
   --surf:rgba(6,14,32,.45);--surf2:rgba(127,231,255,.08);--line:rgba(127,231,255,.22);--line2:rgba(127,231,255,.38);--solid:rgba(4,8,20,.94);--solid2:#0b1430;--glass:rgba(4,8,20,.78);
   --display:"Orbitron","Manrope",sans-serif;--t-r:3px;--t-pr:4px;--t-blur:blur(10px);
@@ -1693,9 +1693,10 @@ nav button{color:var(--dim)}
 nav button.on{background:none;color:var(--acc);box-shadow:inset 0 -2px 0 var(--acc);text-shadow:0 0 10px var(--acc);border-radius:2px}
 nav button.on svg{filter:drop-shadow(0 0 6px var(--acc))}
 .pad{overflow:visible}
-.pad::before{inset:-34%;border:0;border-radius:0;background:url("/remote/looks/space-ring.webp") center/100% 33.4% no-repeat;transform:rotate(-14deg);opacity:.9}
-.padfx{display:block!important;position:absolute;inset:-34%;z-index:1;pointer-events:none;transform:rotate(-14deg);
-  background:url("/remote/looks/space-ringf.webp") center/100% 33.4% no-repeat,url("/remote/looks/space-planet.webp") center/59.5% 59.5% no-repeat;filter:drop-shadow(0 0 30px rgba(150,120,255,.35))}
+.pad::before{display:none}
+.padfx{display:block!important;position:absolute;inset:-34%;z-index:1;pointer-events:none;transform:rotate(-14deg);will-change:transform;
+  background:url("/remote/looks/space-planet.webp") center/100% auto no-repeat;animation:sp-tilt 18s ease-in-out infinite alternate}
+@keyframes sp-tilt{from{transform:rotate(-15deg) translateY(-2px)}to{transform:rotate(-11deg) translateY(3px)}}
 .pad .ar{z-index:2;filter:drop-shadow(0 0 6px var(--acc));color:#dff8ff}
 .pad::after{z-index:2}
 .pad .ok{z-index:3;background:radial-gradient(closest-side,rgba(3,10,24,.55),rgba(3,10,24,.2) 70%,transparent);border:1.5px solid var(--acc);color:#fff;font:700 15px var(--display);letter-spacing:.2em;
@@ -1830,7 +1831,7 @@ nav button svg{width:15px;height:15px}
 /* presses push the bevel in */
 .prs{box-shadow:var(--bevin)!important;transform:none!important;filter:none!important}
 .rip{display:none}
-.page:not(.hidden){animation:none}
+.page.enter{animation:none}
 </style>
 <style id="lk-sixties">/* ===== 60s: a swirling psychedelic poster behind cream "sticker" panels; the pad is a big spinning daisy ===== */
 :root{--movie:#ff5e1a;--movie2:#e8302a;--show:#1f9e8f;--show2:#e9a23b;--onacc:#fff8ea;--bg:#f4e2bf;--text:#3b1d0e;--mute:#6e4529;--dim:#94673f;
@@ -1896,13 +1897,17 @@ body.shows{--t-pri:linear-gradient(160deg,#b8ffe8,#45e0b6 55%,#159c8c);--onacc:#
 html{background:#032c48}
 body::before{inset:-3%;background:url("/remote/looks/water-bg.webp") center/cover;will-change:transform;animation:wa-drift 30s ease-in-out infinite alternate}
 @keyframes wa-drift{to{transform:scale(1.05) translateY(1.5%)}}
-body::after{inset:-420px 0 0 -420px;opacity:.28;will-change:transform;
-  background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='420' height='420'><filter id='c' x='0' y='0'><feTurbulence type='fractalNoise' baseFrequency='.013' numOctaves='2' seed='9' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .75  0 0 0 0 .95  0 0 0 0 1  1 0 0 0 0'/><feComponentTransfer><feFuncA type='table' tableValues='0 0 .05 .7 .05 0 0 .05 .6 .05 0 0'/></feComponentTransfer></filter><rect width='100%25' height='100%25' filter='url(%23c)'/></svg>") 0 0/420px 420px;
-  animation:wa-caus 40s linear infinite}
-@keyframes wa-caus{to{transform:translate(420px,420px)}}
-html::after{inset:-10% -20% 40%;opacity:.5;transform-origin:50% 0;-webkit-mask:linear-gradient(#000,transparent);mask:linear-gradient(#000,transparent);
+body::after{inset:-12% -30% 30% -30%;opacity:.2;will-change:transform,opacity;
+  background:url("/remote/looks/water-caus.webp") center/cover;-webkit-mask:linear-gradient(#000 30%,transparent);mask:linear-gradient(#000 30%,transparent);
+  animation:wa-caus 16s ease-in-out infinite alternate,wa-causb 5s ease-in-out infinite alternate}
+@keyframes wa-caus{from{transform:translate(-4%,0) scale(1.05)}to{transform:translate(4%,2%) scale(1.12)}}
+@keyframes wa-causb{from{opacity:.12}to{opacity:.26}}
+html::after{inset:-10% -20% 40%;opacity:.3;transform-origin:50% 0;-webkit-mask:linear-gradient(#000,transparent);mask:linear-gradient(#000,transparent);
   background:repeating-linear-gradient(100deg,rgba(255,255,255,.07) 0 22px,transparent 22px 70px,rgba(255,255,255,.04) 70px 82px,transparent 82px 150px);will-change:transform;animation:wa-rays 11s ease-in-out infinite alternate}
 @keyframes wa-rays{from{transform:skewX(-7deg)}to{transform:skewX(7deg) translateX(24px)}}
+/* a real air bubble (and its trail) rising past now and then */
+main::after{inset:auto;left:58%;top:100%;width:130px;height:168px;background:url("/remote/looks/water-bubble.webp") center/contain no-repeat;opacity:.85;will-change:transform;animation:wa-bub 19s 3s cubic-bezier(.4,.1,.6,1) infinite}
+@keyframes wa-bub{0%{transform:translate(0,0) scale(.8)}20%{transform:translate(-14px,-30vh) scale(.86)}40%{transform:translate(10px,-60vh) scale(.92)}60%{transform:translate(-8px,-92vh) scale(1)}62%,100%{transform:translate(-8px,calc(-100vh - 200px)) scale(1)}}
 /* the droplet */
 .pad{background:url("/remote/looks/water-drop.webp") center/100% 100% no-repeat;will-change:transform;animation:wa-bob 5s ease-in-out infinite;box-shadow:0 40px 50px -30px rgba(0,20,40,.6)}
 @keyframes wa-bob{50%{transform:translateY(-6px)}}
@@ -1941,7 +1946,7 @@ html::after{z-index:40;background:linear-gradient(90deg,transparent 0 49.85%,rgb
 /* old film: everything in black and white */
 .card .pw img,.dhead .pw img,.np .art img,.dbg img,.npbg{filter:grayscale(1) contrast(1.15) sepia(.25)}
 /* iris-out between pages */
-.page:not(.hidden){animation:ct-iris .55s cubic-bezier(.6,0,.3,1) both}
+.page.enter{animation:ct-iris .55s cubic-bezier(.6,0,.3,1) both}
 @keyframes ct-iris{from{clip-path:circle(0% at 50% 45%)}to{clip-path:circle(150% at 50% 45%)}}
 /* drawn by hand: lines wobble a few times a second */
 @keyframes ct-boil{0%{transform:rotate(-.4deg)}33%{transform:rotate(.35deg) translateY(.5px)}66%{transform:rotate(-.2deg) translateX(.5px)}}
@@ -1981,7 +1986,7 @@ input[type=range]::-webkit-slider-thumb{background:#fffaf0;box-shadow:0 0 0 3px 
 .btn,.key svg,.ep,.pcrow,.copy,.seas button,nav button,.hbtn{transition:transform .45s cubic-bezier(.3,2,.4,1)}
 .rip{display:none}
 </style>
-<style id="lk-axolotl">/* ===== Axolotl: a pastel pond; the pad is a lily pad with an axolotl face for OK; a little axolotl swims along the bottom ===== */
+<style id="lk-axolotl">/* ===== Axolotl: a real planted tank in pastel; the pad is a lily pad with a real axolotl's face for OK; a real axolotl swims along the bottom ===== */
 :root{--movie:#ff6fae;--movie2:#c58bff;--show:#2fc4a6;--show2:#8fb6ff;--onacc:#fff;--bg:#ffe8f2;--text:#5a2a5e;--mute:#8a5a8e;--dim:#b08ab4;
   --surf:rgba(255,255,255,.62);--surf2:rgba(255,255,255,.8);--line:rgba(255,127,181,.35);--line2:rgba(197,139,255,.45);--solid:#fff4fa;--solid2:#ffe8f2;--glass:rgba(255,246,251,.9);
   --display:"Fredoka","Manrope",sans-serif;--t-pr:26px;--t-bw:2px;--t-panel:rgba(255,255,255,.88);--t-pb:rgba(255,160,200,.6);--t-psh:0 6px 0 rgba(255,170,205,.45),0 14px 24px -14px rgba(197,90,160,.5);--t-blur:none;
@@ -1996,7 +2001,7 @@ body::after{inset:0 0 -220px 0;will-change:transform,opacity;background:radial-g
 @keyframes ax-tw{from{opacity:.35}to{opacity:1}}
 @keyframes ax-up{to{transform:translateY(-220px)}}
 /* a little axolotl swimming along the bottom */
-html::after{inset:auto;left:0;bottom:calc(86px + var(--safe-b));width:150px;height:75px;background:url("/remote/looks/axo-body.svg") center/contain no-repeat;will-change:transform;animation:ax-swim 34s linear infinite}
+html::after{inset:auto;left:0;bottom:calc(80px + var(--safe-b));width:170px;height:96px;background:url("/remote/looks/axo-swim.webp") center/contain no-repeat;will-change:transform;animation:ax-swim 38s linear infinite;filter:drop-shadow(0 10px 8px rgba(120,60,90,.25))}
 @keyframes ax-swim{0%{transform:translateX(-170px) translateY(0) scaleX(-1)}25%{transform:translateX(25vw) translateY(-10px) scaleX(-1)}50%{transform:translateX(calc(100vw + 20px)) translateY(0) scaleX(-1)}50.01%{transform:translateX(calc(100vw + 20px)) translateY(0) scaleX(1)}75%{transform:translateX(50vw) translateY(-14px) scaleX(1)}100%{transform:translateX(-170px) translateY(0) scaleX(1)}}
 /* the lily pad */
 .pad{background:radial-gradient(closest-side,transparent 30%,rgba(255,255,255,.12) 31%,transparent 33%),
@@ -2009,12 +2014,13 @@ html::after{inset:auto;left:0;bottom:calc(86px + var(--safe-b));width:150px;heig
 .pad::after{-webkit-mask:radial-gradient(closest-side,transparent 47%,#000 49%);mask:radial-gradient(closest-side,transparent 47%,#000 49%);background:conic-gradient(from calc(var(--a,0deg) - 45deg),transparent 0deg,rgba(255,255,255,.45) 30deg,rgba(255,255,255,.45) 60deg,transparent 90deg)}
 .pad .ar{color:#2f6e4b;filter:drop-shadow(0 1px 0 rgba(255,255,255,.6))}
 .pad .ar.hit{color:#fff}
-.pad .ok{left:22%;width:56%;top:28%;height:46%;border-radius:40%;background:url("/remote/looks/axo-head.svg") center/contain no-repeat;font-size:0;
+.pad .ok{left:18%;width:64%;top:24%;height:52%;border-radius:40%;background:url("/remote/looks/axo-face.webp") center/contain no-repeat;font-size:0;
   filter:drop-shadow(0 8px 10px rgba(200,80,140,.35));will-change:transform;animation:ax-bob 3.2s ease-in-out infinite;transition:transform .5s cubic-bezier(.3,1.9,.4,1)}
 @keyframes ax-bob{50%{transform:translateY(-4px) rotate(-2deg)}}
 .pad .ok.hit{transform:scale(.88,.8);transition:transform .08s}
 .pcchip h1,.bhead h2,.dhead h2{color:var(--acc);font-weight:700}
 .np h2{color:#5a2a5e}
+.pcchip h1 small,.padhint,.key{text-shadow:0 0 6px rgba(255,255,255,.95),0 0 2px #fff}
 .seg{border:0;background:rgba(255,255,255,.7);border-radius:999px;padding:4px;box-shadow:0 4px 0 rgba(255,170,205,.45)}
 .seg button{border-radius:999px;color:var(--mute);font-weight:700;letter-spacing:.04em;text-transform:none;font-size:14px;padding:9px 0}
 .seg button.on{color:#fff}
@@ -2031,7 +2037,7 @@ html::after{inset:auto;left:0;bottom:calc(86px + var(--safe-b));width:150px;heig
 .btn,.key svg,.ep,.pcrow,.copy,.seas button,nav button,.hbtn{transition:transform .45s cubic-bezier(.3,1.9,.4,1)}
 .rip i{background:radial-gradient(circle,rgba(255,127,181,.3),transparent 70%)}
 </style>
-<style id="lk-electric">/* ===== Electricity: a dark circuit board, real lightning striking now and then; the pad is a plasma ball ===== */
+<style id="lk-electric">/* ===== Electricity: a real night storm (NOAA) - the sky lights up when the bolt strikes; the pad is a plasma ball ===== */
 :root{--movie:#4cc9ff;--movie2:#a6f0ff;--show:#c6ff4c;--show2:#6dffd6;--onacc:#00121c;--bg:#020611;--text:#e8f7ff;--mute:#9cc3d8;--dim:#5f8299;
   --surf:rgba(4,14,28,.7);--surf2:rgba(76,201,255,.1);--line:rgba(76,201,255,.28);--line2:rgba(76,201,255,.45);--solid:#030a16;--solid2:#071628;--glass:rgba(3,10,22,.88);
   --display:"Audiowide","Manrope",sans-serif;--t-hw:400;--t-r:10px;--t-pr:12px;
@@ -2039,23 +2045,24 @@ html::after{inset:auto;left:0;bottom:calc(86px + var(--safe-b));width:150px;heig
   --t-pri:linear-gradient(135deg,#e6faff,var(--acc) 45%,#1a6fd0);--t-pricol:#00121c;--t-prish:0 0 18px -2px var(--acc);--t-hfx:0 0 8px var(--acc),0 0 22px color-mix(in srgb,var(--acc) 55%,transparent);
   --t-nav:linear-gradient(170deg,rgba(6,22,40,.95),rgba(3,10,22,.95));--t-navb:color-mix(in srgb,var(--acc) 55%,transparent);--t-navr:14px;
   --t-pad:radial-gradient(circle at 50% 50%,#1a1040,#07051a 72%);--t-padb:color-mix(in srgb,var(--acc) 55%,transparent);--t-padsh:0 0 60px -10px var(--acc),inset 0 0 40px color-mix(in srgb,var(--acc) 22%,transparent);
-  --t-ok:radial-gradient(circle,#fff 0,#f4e8ff 24%,#c99bff 52%,rgba(90,40,180,.6) 78%,transparent);--t-okc:#00121c;--t-oksh:0 0 22px var(--acc),0 0 60px -6px var(--acc);--t-arc:#d6f5ff;--t-page:rgba(2,8,18,.9);--t-sheet:#030b18;--t-star:rgba(76,201,255,.2)}
+  --t-ok:radial-gradient(circle,#fff 0,#ffe6f4 22%,#ff7ac0 48%,rgba(200,40,120,.55) 74%,transparent);--t-okc:#00121c;--t-oksh:0 0 22px var(--acc),0 0 60px -6px var(--acc);--t-arc:#d6f5ff;--t-page:rgba(2,8,18,.9);--t-sheet:#030b18;--t-star:rgba(76,201,255,.2)}
 body.shows{--onacc:#0b1a00;--t-pricol:#0b1a00;--t-pri:linear-gradient(135deg,#f3ffe0,var(--acc) 45%,#5aa80f)}
 html{background:#020611}
-body::before{background:url("/remote/looks/elec-bg.webp") center/cover;will-change:opacity;animation:el-board 4s ease-in-out infinite alternate}
-@keyframes el-board{from{opacity:.75}to{opacity:1}}
-html::after{opacity:0;will-change:opacity;background:url("/remote/looks/elec-bolt1.webp") 88% 4%/150px auto no-repeat;animation:el-bolt 9s 2s infinite}
-main::after{opacity:0;will-change:opacity;background:url("/remote/looks/elec-bolt2.webp") 4% 34%/120px auto no-repeat;animation:el-bolt 13s 6.5s infinite}
-@keyframes el-bolt{0%,90%,100%{opacity:0}90.5%{opacity:1}91.3%{opacity:.15}92.2%{opacity:.9}94%{opacity:0}}
+body::before{background:url("/remote/looks/elec-bg.webp") center/cover;will-change:opacity;animation:el-board 7s ease-in-out infinite alternate}
+@keyframes el-board{from{opacity:.8}to{opacity:1}}
+html::after{opacity:0;will-change:opacity;background:url("/remote/looks/elec-flash.webp") center/cover;animation:el-bolt 11s 2.5s infinite}
+main::after{inset:0 0 auto auto;width:62vw;height:62vw;max-width:340px;max-height:340px;opacity:0;will-change:opacity;background:url("/remote/looks/elec-bolt1.webp") center/contain no-repeat;animation:el-bolt2 17s 8s infinite}
+@keyframes el-bolt{0%,88%,100%{opacity:0}88.4%{opacity:.95}89%{opacity:.2}89.6%{opacity:1}90.4%{opacity:.55}93.5%{opacity:0}}
+@keyframes el-bolt2{0%,90%,100%{opacity:0}90.4%{opacity:.9}91%{opacity:.1}91.6%{opacity:.8}94%{opacity:0}}
 body::after{background:radial-gradient(60% 40% at 50% 100%,color-mix(in srgb,var(--acc) 16%,transparent),transparent 70%)}
-/* plasma ball: crackling tendrils + glass sphere highlight */
-.pad::before{inset:2%;border:0;border-radius:50%;background:url("/remote/looks/elec-plasma0.webp") center/contain no-repeat;-webkit-mask:none;mask:none;filter:none;
-  will-change:transform,opacity;animation:el-spin 50s linear infinite,el-f0 .54s steps(1) infinite}
-.padfx::before,.padfx::after{content:"";position:absolute;inset:2%;border-radius:50%;background:url("/remote/looks/elec-plasma1.webp") center/contain no-repeat;will-change:transform,opacity;animation:el-spin 70s linear infinite reverse,el-f1 .54s steps(1) infinite}
-.padfx::after{background-image:url("/remote/looks/elec-plasma2.webp");animation:el-spin 60s linear infinite,el-f2 .54s steps(1) infinite}
-@keyframes el-f0{0%{opacity:1}33%{opacity:.25}66%{opacity:.7}}
-@keyframes el-f1{0%{opacity:.2}33%{opacity:1}66%{opacity:.35}}
-@keyframes el-f2{0%{opacity:.5}33%{opacity:.15}66%{opacity:1}}
+/* plasma ball: three real plasma-globe photos, turning and fading through each other so the tendrils crawl */
+.pad::before{inset:1%;border:0;border-radius:50%;background:url("/remote/looks/elec-plasma0.webp") center/contain no-repeat;-webkit-mask:none;mask:none;filter:none;
+  will-change:transform,opacity;animation:el-spin 40s linear infinite,el-f0 2.3s ease-in-out infinite alternate}
+.padfx::before,.padfx::after{content:"";position:absolute;inset:1%;border-radius:50%;background:url("/remote/looks/elec-plasma1.webp") center/contain no-repeat;will-change:transform,opacity;animation:el-spin 55s linear infinite reverse,el-f1 1.7s ease-in-out infinite alternate}
+.padfx::after{background-image:url("/remote/looks/elec-plasma2.webp");animation:el-spin 47s linear -9s infinite,el-f2 1.1s ease-in-out -.4s infinite alternate}
+@keyframes el-f0{from{opacity:1}to{opacity:.55}}
+@keyframes el-f1{from{opacity:0}to{opacity:.7}}
+@keyframes el-f2{from{opacity:.1}to{opacity:.75}}
 @keyframes el-spin{to{transform:rotate(360deg)}}
 .padfx{display:block!important;position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:1;
   background:radial-gradient(ellipse 34% 18% at 36% 20%,rgba(255,255,255,.3),transparent 70%),radial-gradient(closest-side,transparent 86%,rgba(200,180,255,.35) 96%,transparent 100%)}
@@ -2121,7 +2128,7 @@ nav{box-shadow:0 0 0 1px #050507,0 0 24px -6px #a100ff,0 20px 40px -14px #000}
 .prs{filter:brightness(1.3)!important}
 .rip i{background:radial-gradient(circle,rgba(255,255,255,.28),transparent 70%)}
 </style>
-<style id="lk-ice">/* ===== Ice: a frosted window, snow drifting down, an icicle-fringed dock; the pad is a cracked ice orb with a slowly turning snowflake ===== */
+<style id="lk-ice">/* ===== Ice: real frost feathers on a window pane, snow drifting down, an icicle-fringed dock; the pad is a real frozen soap bubble ===== */
 :root{--movie:#2f86f0;--movie2:#7fd4ff;--show:#16a5a0;--show2:#8ff0e6;--onacc:#fff;--bg:#e6f3ff;--text:#0b2848;--mute:#3d6187;--dim:#7491b0;
   --surf:rgba(255,255,255,.55);--surf2:rgba(255,255,255,.72);--line:rgba(120,170,220,.35);--line2:rgba(120,170,220,.5);--solid:#f3f9ff;--solid2:#e3f1ff;--glass:rgba(246,251,255,.82);
   --display:"Josefin Sans","Manrope",sans-serif;--t-r:12px;--t-pr:16px;--t-blur:none;
@@ -2140,7 +2147,7 @@ html::after{inset:-280px 0 0 0;will-change:transform;background:radial-gradient(
 @keyframes ic-snow2{to{transform:translateY(280px)}}
 /* the orb and its snowflake */
 .pad{background:url("/remote/looks/ice-orb.webp") center/100% 100% no-repeat;filter:drop-shadow(0 24px 30px rgba(40,100,170,.45))}
-.pad::before{inset:28%;border:0;border-radius:0;background:url("/remote/looks/ice-flake.webp") center/contain no-repeat;opacity:.55;will-change:transform;animation:ic-turn 40s linear infinite}
+.pad::before{display:none}
 @keyframes ic-turn{to{transform:rotate(360deg)}}
 .pad::after{-webkit-mask:radial-gradient(closest-side,transparent 47%,#000 49%);mask:radial-gradient(closest-side,transparent 47%,#000 49%);background:conic-gradient(from calc(var(--a,0deg) - 45deg),transparent 0deg,rgba(255,255,255,.5) 30deg,rgba(255,255,255,.5) 60deg,transparent 90deg)}
 .pad .ar{filter:drop-shadow(0 1px 4px rgba(10,50,110,.7))}
@@ -2166,7 +2173,7 @@ nav button.on{background-image:linear-gradient(115deg,transparent 40%,rgba(255,2
 .prs{filter:brightness(1.06)!important}
 .rip i{background:radial-gradient(circle,rgba(255,255,255,.85),rgba(160,210,255,.3) 50%,transparent 70%)}
 </style>
-<style id="lk-lava">/* ===== Lava: a field of cracked, glowing lava rock; the pad is a molten ball; basalt panels; embers drifting up ===== */
+<style id="lk-lava">/* ===== Lava: real Hawaiian lava rivers running through black rock, throbbing with heat; the pad is a molten ball; basalt panels; embers drifting up ===== */
 :root{--movie:#ff6a1f;--movie2:#ffc23a;--show:#ff3d5a;--show2:#ff9a2a;--onacc:#250700;--bg:#0b0604;--text:#fff2e6;--mute:#e0b394;--dim:#9c7257;
   --surf:rgba(28,16,11,.82);--surf2:rgba(52,28,18,.85);--line:rgba(255,120,50,.3);--line2:rgba(255,120,50,.45);--solid:#130b07;--solid2:#1f120c;--glass:rgba(16,9,6,.9);
   --display:"Bungee","Manrope",sans-serif;--t-hw:400;--t-r:14px;--t-pr:16px;
@@ -2177,9 +2184,9 @@ nav button.on{background-image:linear-gradient(115deg,transparent 40%,rgba(255,2
   --t-pad:none;--t-padb:transparent;--t-padsh:none;--t-ok:radial-gradient(circle at 45% 40%,#fff7c8 0,#ffd24a 24%,#ff7a1a 55%,#b8280a 88%);--t-okc:#3a0b00;--t-oksh:0 0 26px #ff6a1a,0 0 70px -8px #ff3d00;
   --t-arc:#ffe2c8;--t-page:rgba(12,7,5,.9);--t-sheet:#120a07;--t-star:rgba(255,120,50,.2);--t-hfx:0 0 12px rgba(255,110,30,.7),0 0 30px rgba(255,60,0,.35)}
 html{background:#0b0604}
-body::before{background:linear-gradient(rgba(10,5,3,.55),rgba(10,5,3,.35)),url("/remote/looks/lava-bg.webp") center/cover}
-body::after{background:radial-gradient(90% 35% at 50% 106%,rgba(255,90,10,.5),transparent 70%);will-change:opacity;animation:lv-magma 3.5s ease-in-out infinite alternate}
-@keyframes lv-magma{from{opacity:.6}to{opacity:1}}
+body::before{background:linear-gradient(rgba(10,5,3,.3),rgba(10,5,3,.1) 40%,rgba(10,5,3,.35)),url("/remote/looks/lava-bg.webp") center/cover}
+body::after{background:url("/remote/looks/lava-hot.webp") center/cover;will-change:opacity;animation:lv-magma 2.8s ease-in-out infinite alternate}
+@keyframes lv-magma{from{opacity:.25}to{opacity:.95}}
 html::after{background:radial-gradient(circle 6px at 30px 260px,#ffe08a 20%,rgba(255,120,30,.5) 45%,transparent),radial-gradient(circle 5px at 120px 200px,#ffb04a 20%,rgba(255,90,20,.5) 45%,transparent),radial-gradient(circle 7px at 200px 300px,#fff0a0 18%,rgba(255,140,40,.5) 45%,transparent),radial-gradient(circle 5px at 260px 120px,#ffc060 20%,rgba(255,100,30,.5) 45%,transparent),radial-gradient(circle 6px at 80px 40px,#ffe08a 20%,rgba(255,120,30,.5) 45%,transparent);
   background-size:300px 320px;inset:0 0 -320px 0;will-change:transform;animation:lv-embers 12s linear infinite}
 @keyframes lv-embers{to{transform:translateY(-320px)}}
@@ -2270,6 +2277,36 @@ nav button.on{color:#2a0800}
 .lkp.neon .n{border:1.5px solid rgba(163,91,255,.8);box-shadow:0 0 8px #a35bff;background:#05040b}
 .lkp.neon .n i{width:10px;height:10px;border-radius:50%;border:1.5px solid rgba(255,255,255,.4)}.lkp.neon .n i:first-child{border-color:#ff2bd6;box-shadow:0 0 6px #ff2bd6}
 .lkp.neon .t{background:#fff;box-shadow:0 0 6px #ff2bd6,0 0 14px #ff2bd6}
+
+/* ---------- switching looks: one smooth cross-fade, nothing animating halfway between two looks ---------- */
+html.lk-switching *,html.lk-switching *::before,html.lk-switching *::after{transition:none!important}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.42s;animation-timing-function:ease}
+#lkveil{position:fixed;inset:0;z-index:150;background:#000;opacity:0;pointer-events:none;transition:opacity .18s}
+#lkveil.on{opacity:.85}
+.lookc.loading{opacity:.6}
+.lookc.loading b i{border-color:transparent!important;border-top-color:#fff!important;animation:sp .7s linear infinite}
+/* Settings keeps one steady design whatever look is on */
+html #sets .pbox{background:#14131c!important;color:#f3f2f8!important;border:0!important;border-top:1px solid rgba(255,255,255,.14)!important;border-radius:28px 28px 0 0!important;
+  box-shadow:0 -30px 60px rgba(0,0,0,.6)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;font-family:"Manrope",system-ui,sans-serif!important;padding:12px 16px calc(22px + env(safe-area-inset-bottom,0px))!important}
+html #sets .grab{display:block!important;background:rgba(255,255,255,.18)!important}
+html #sets h2{all:unset;display:block;margin:0 2px 4px;font:800 20px "Manrope",system-ui,sans-serif;color:#f3f2f8}
+html #sets h3{all:unset;display:block;margin:16px 2px 10px;font:900 11px "Manrope",system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#7a7690}
+html #sets .lookc{background:rgba(255,255,255,.04)!important;border:1.5px solid rgba(255,255,255,.08)!important;box-shadow:none!important;border-radius:18px!important;color:#f3f2f8!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;font-family:"Manrope",system-ui,sans-serif!important;animation:none!important;transform:none}
+html #sets .lookc.on{border-color:#fff!important;background:rgba(255,255,255,.09)!important}
+html #sets .lookc b{font:800 12.5px "Manrope",system-ui,sans-serif!important;color:#f3f2f8!important;-webkit-text-stroke:0!important;text-shadow:none!important;letter-spacing:0!important}
+html #sets .lookc small{color:#9a96ab!important;font:600 10.5px "Manrope",system-ui,sans-serif!important}
+html #sets .lookc b i{border:2px solid rgba(255,255,255,.25)!important;background:none!important;color:#111!important}
+html #sets .lookc.on b i{background:#fff!important;border-color:#fff!important}
+html #sets .lkp{border-radius:12px!important}
+html #sets #setsdone{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;height:50px;margin-top:16px;border-radius:999px;background:rgba(255,255,255,.1);color:#f3f2f8;font:800 14px "Manrope",system-ui,sans-serif;cursor:pointer}
+html #sets .back{background:rgba(0,0,0,.55)!important}
+html #sets #lkcred{margin-top:14px;font:600 11.5px/1.45 "Manrope",system-ui,sans-serif;color:#9a96ab}
+html #sets #lkcred summary{cursor:pointer;list-style:none;padding:10px 2px;font:900 11px "Manrope",system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#7a7690}
+html #sets #lkcred summary::-webkit-details-marker{display:none}
+html #sets #lkcred summary::after{content:" +";letter-spacing:0}html #sets #lkcred[open] summary::after{content:" –"}
+html #sets #lkcred p{margin:0 2px 8px}html #sets #lkcred p b{color:#d8d5e4;font-weight:800}
+html #sets #lkcred a{color:#b9b4d0;text-decoration:underline;text-underline-offset:2px}
 </style>
 <script>
 /* which look: picked in Settings, remembered by the app (shared by every PC) */
@@ -2412,6 +2449,7 @@ nav button.on{color:#2a0800}
 </div>
 <div id="rpop" class="hidden"><div class="back" id="rpback"></div><div class="pbox"><div class="grab"></div><h3 id="rptitle"></h3><div id="rprows"></div>
   <div class="rhint">Tap a star · its left half for a half star · tap the number to clear</div><button class="btn" id="rpdone">Done</button></div></div>
+<div id="lkveil"></div>
 <div id="sets" class="hidden"><div class="back" id="setsback"></div><div class="pbox">
   <div class="grab"></div><h2>Settings</h2>
   <h3>Look</h3>
@@ -2425,12 +2463,27 @@ nav button.on{color:#2a0800}
     <button class="lookc" data-look="sixties"><span class="lkp gen" style="--pb:url(/remote/looks/sixties-bg.webp) center/cover;--pd:url(/remote/looks/sixties-daisy.webp) center/cover;--pk:#f4a31a;--pn:#fff6e4;--pa:#ff5e1a;--pr:50%"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>60s<i></i></b><small>Groovy waves and sunbursts</small></button>
     <button class="lookc" data-look="water"><span class="lkp gen" style="--pb:url(/remote/looks/water-bg.webp) center/cover;--pd:url(/remote/looks/water-drop.webp) center/cover;--pk:transparent;--pn:rgba(120,200,255,.25);--pa:#5ee6ff;--pr:50%"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>Water<i></i></b><small>Caustic light and ripples</small></button>
     <button class="lookc" data-look="cartoon"><span class="lkp gen" style="--pb:url(/remote/looks/cartoon-paper.webp) center/cover;--pd:#fffaf0;--pk:#141414;--pn:#fffaf0;--pa:#141414;--pr:50%"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>Rubber Hose<i></i></b><small>A 1930s cartoon reel in black and white</small></button>
-    <button class="lookc" data-look="axolotl"><span class="lkp gen" style="--pb:url(/remote/looks/axo-bg.webp) center/cover;--pd:radial-gradient(circle at 40% 35%,#b9ecb4,#58b26c);--pk:url(/remote/looks/axo-head.svg) center/contain no-repeat;--pn:#fff;--pa:#ff6fae;--pr:50%"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>Axolotl<i></i></b><small>A pastel pond, a lily pad and a little friend</small></button>
+    <button class="lookc" data-look="axolotl"><span class="lkp gen" style="--pb:url(/remote/looks/axo-bg.webp) center/cover;--pd:radial-gradient(circle at 40% 35%,#b9ecb4,#58b26c);--pk:url(/remote/looks/axo-face.webp) center/contain no-repeat;--pn:#fff;--pa:#ff6fae;--pr:50%"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>Axolotl<i></i></b><small>A pastel pond, a lily pad and a little friend</small></button>
     <button class="lookc" data-look="electric"><span class="lkp gen" style="--pb:url(/remote/looks/elec-bg.webp) center/cover;--pd:repeating-conic-gradient(transparent 0 13deg,rgba(150,220,255,.75) 14deg,transparent 16deg 30deg),radial-gradient(circle,#0f2350,#040a1a);--pk:radial-gradient(circle,#fff,#4cc9ff 60%,#0a3a66);--pn:#030b18;--pa:#4cc9ff;--pr:50%"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>Electricity<i></i></b><small>Plasma ball and lightning</small></button>
     <button class="lookc" data-look="rgb"><span class="lkp gen" style="--pb:url(/remote/looks/rgb-carbon.webp) 0 0/40px 40px;--pd:linear-gradient(#15151b,#15151b) padding-box,conic-gradient(#ff0040,#ffe600,#2bff00,#00ffd5,#0066ff,#a100ff,#ff0040) border-box;--pk:linear-gradient(#2a2a33,#1a1a21);--pn:#16161c;--pa:linear-gradient(90deg,#ff0040,#ffe600,#00ffd5,#a100ff);--pr:50%"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>RGB<i></i></b><small>Carbon fibre and rainbow keycaps</small></button>
     <button class="lookc" data-look="ice"><span class="lkp gen" style="--pb:url(/remote/looks/ice-bg.webp) center/cover;--pd:url(/remote/looks/ice-orb.webp) center/cover;--pk:url(/remote/looks/ice-flake.webp) center/contain no-repeat;--pn:rgba(255,255,255,.9);--pa:#2f86f0;--pr:50%"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>Ice<i></i></b><small>Frost, snow and a frozen orb</small></button>
     <button class="lookc" data-look="lava"><span class="lkp gen" style="--pb:url(/remote/looks/lava-bg.webp) center/cover;--pd:url(/remote/looks/lava-ball.webp) center/cover;--pk:radial-gradient(circle,#fff7c8,#ffd24a 24%,#ff7a1a 55%,#b8280a);--pn:#140b07;--pa:#ff7a1a;--pr:50%"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>Lava<i></i></b><small>Molten rock, embers, magma glow</small></button>
   </div>
+  <details id="lkcred"><summary>Photo credits</summary><div><p><b>Space:</b> Cosmic Cliffs in the Carina Nebula by NASA, ESA, CSA, STScI (James Webb Space Telescope) (Public domain)</p>
+<p><b>Space:</b> Saturn during Equinox by NASA / JPL / Space Science Institute (Cassini) (Public domain)</p>
+<p><b>Water:</b> Sun rays over a reef by NOAA Photo Library (Public domain)</p>
+<p><b>Water:</b> Water ripples in a swimming pool, Beirã, Portugal by Jules Verne Times Two (CC BY-SA 4.0)</p>
+<p><b>Water:</b> Burbuja subacuática, Cabo San Lucas by Diego Delso (CC BY-SA 4.0)</p>
+<p><b>Ice:</b> Frost on the window 05 by Alexandr frolov (CC BY-SA 4.0)</p>
+<p><b>Lava:</b> Pāhoehoe and Aa flows at Hawaii by Brocken Inaglory (CC BY-SA 3.0)</p>
+<p><b>Electricity:</b> Lightning (National Severe Storms Laboratory) by NOAA Photo Library (Public domain)</p>
+<p><b>Electricity:</b> Plasma globe 60th by Colin / Wikimedia Commons (CC BY-SA 3.0)</p>
+<p><b>Electricity:</b> Plasma-lamp by Luc Viatour / www.Lucnix.be (CC BY-SA 3.0)</p>
+<p><b>Electricity:</b> Plasma globe 2009-16-1 by Supportstorm (Public domain)</p>
+<p><b>Liquid Glass:</b> Thin Film Interference Soap Bubble by Pksois23 (CC BY-SA 4.0)</p>
+<p><b>Ice:</b> Frozen Ice Bubble by Larry-pilot (CC BY 4.0)</p>
+<p><b>Axolotl:</b> Axolotl in a planted tank by LaDameBucolique (CC0 (public domain))</p>
+<p>Photos were cropped, recoloured and cut out for the looks; the edited versions of CC BY-SA photos are shared under the same licence.</p></div></details>
   <button class="btn" id="setsdone">Done</button>
 </div></div>
 <div id="pcs" class="hidden"><div class="back" id="pcsback"></div><div class="pbox">
@@ -2559,7 +2612,11 @@ $$("#pcode input").forEach((inp, i, all) => {
 function setPage(p) {
   S.page = p;
   $$("nav button").forEach(b => b.classList.toggle("on", b.dataset.p === p));
-  $$(".page").forEach(s => s.classList.toggle("hidden", s.id !== "p-" + p));
+  $$(".page").forEach(s => {
+    const show = s.id === "p-" + p, was = !s.classList.contains("hidden");
+    s.classList.toggle("hidden", !show);
+    if (show && !was) { s.classList.remove("enter"); void s.offsetWidth; s.classList.add("enter"); clearTimeout(s._enterT); s._enterT = setTimeout(() => s.classList.remove("enter"), 700); }
+  });
   try { MG && MG.volumeKeys(p === "play"); } catch (_) {}
   if (window.touchpadShown) touchpadShown(p === "mouse");
   requestAnimationFrame(() => $$(".seg").forEach(segPill));
@@ -3570,7 +3627,33 @@ function closeSets() { const el = $("#sets"); if (el.classList.contains("hidden"
 $("#setbtn").onclick = openSets;
 setInterval(function clock() { const t = $("#tray"); if (t) t.textContent = new Date().toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}); return clock; }(), 20000);
 $("#setsback").onclick = $("#setsdone").onclick = () => closeSets();
-$$(".lookc").forEach(b => b.onclick = () => { buzz(15); setLook(b.dataset.look); toast((b.querySelector("b")?.textContent || "New") + " look"); });
+let lookBusy = false;
+async function prepLook(l) {                                   // load the look's pictures and font before showing it
+  const urls = new Set(), fams = new Set();
+  for (const k of LOOKS[l]) {
+    const el = document.getElementById("lk-" + k); if (!el) continue;
+    const css = el.textContent;
+    for (const m of css.matchAll(/url\("?(\/remote\/looks\/[^")]+)"?\)/g)) urls.add(m[1]);
+    const f = /--display:\s*"([^"]+)"/.exec(css); if (f) fams.add(f[1]);
+  }
+  const jobs = [...urls].map(u => { const i = new Image(); i.src = u; return (i.decode ? i.decode() : Promise.resolve()).catch(() => {}); });
+  try { for (const f of fams) jobs.push(document.fonts.load(`700 20px "${f}"`).catch(() => {})); } catch (_) {}
+  await Promise.race([Promise.all(jobs), new Promise(r => setTimeout(r, 3000))]);
+}
+async function switchLook(l, card) {
+  if (lookBusy || l === lookNow) return;
+  lookBusy = true; card && card.classList.add("loading");
+  await prepLook(l);
+  const apply = () => { setLook(l); document.documentElement.classList.add("lk-switching"); };
+  try {
+    if (document.startViewTransition) await document.startViewTransition(apply).finished;
+    else { const v = $("#lkveil"); v.classList.add("on"); await new Promise(r => setTimeout(r, 180)); apply(); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); v.classList.remove("on"); await new Promise(r => setTimeout(r, 260)); }
+  } catch (_) { apply(); }
+  requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove("lk-switching")));
+  card && card.classList.remove("loading"); lookBusy = false;
+  toast(((card && card.querySelector("b")?.textContent) || "New") + " look");
+}
+$$(".lookc").forEach(b => b.onclick = () => { buzz(15); switchLook(b.dataset.look, b); });
 // close Movie Guide on the PC you're connected to (tap twice: first tap asks)
 let _quitArm = 0;
 $("#pcquit").onclick = async () => {
