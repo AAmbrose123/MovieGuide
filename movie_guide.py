@@ -74,7 +74,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = "Movie Guide"
-VERSION = "2.7.0"                       # set automatically by the GitHub build from the release tag
+VERSION = "2.8.0"                       # set automatically by the GitHub build from the release tag
 GITHUB_REPO = "AAmbrose123/MovieGuide"  # where updates are published
 FROZEN = getattr(sys, "frozen", False)  # True when running as the built MovieGuide.exe
 HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
@@ -3605,6 +3605,7 @@ if not REMOTE_SHELL_REV and not FROZEN:      # run from the folder (Movie Guide.
         REMOTE_SHELL_REV = 0
 REMOTE_UI_FILE = BUNDLE / "remote_ui.html"
 # the phone app's connect screen: the phone saves this copy, so it updates without reinstalling the app
+LOOKS_DIR = next((d for d in (BUNDLE / "looks", HERE / "looks") if d.is_dir()), None)   # artwork for the phone's looks
 HOME_FILE = next((f for f in (BUNDLE / "connect.html", HERE / "android" / "assets" / "connect.html") if f.is_file()), None)
 def _home_rev():
     try:
@@ -4694,6 +4695,13 @@ def make_remote_handler(app):
                 return self._send(200, {"app": "MovieGuide", "name": socket.gethostname(), "version": VERSION,
                                         "port": self.server.server_address[1], "ips": _phone_ips(),
                                         "ffmpeg": bool(_ffmpeg())}, "")
+            if u.path.startswith("/remote/looks/"):              # artwork for the phone's looks (cached by the phone)
+                name = u.path.rsplit("/", 1)[-1]
+                f = LOOKS_DIR / name if LOOKS_DIR and re.fullmatch(r"[a-z0-9\-]+\.(webp|svg|png)", name) else None
+                if not f or not f.is_file():
+                    return self._send(404, b"no such picture", "text/plain")
+                ct = {"webp": "image/webp", "svg": "image/svg+xml", "png": "image/png"}[name.rsplit(".", 1)[-1]]
+                return self._send(200, f.read_bytes(), ct, "public, max-age=604800")
             if u.path == "/remote/home":                         # the phone app's connect screen (it keeps a copy)
                 if not HOME_FILE:
                     return self._send(404, b"no connect screen here", "text/plain")

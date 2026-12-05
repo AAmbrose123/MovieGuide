@@ -174,7 +174,7 @@ if (last && last.name && !saved.some(p => p.name === last.name)) saved.unshift({
 if (last && !last.name && !saved.length) saved.push({name: last.ip, ip: last.ip, port: last.port || 47800});
 const found = new Map();                                  // name -> what answered
 const knocks = {};                                        // name -> addresses still being tried
-let searching = false, autoGo = !params.has("pick"), autoT = 0, going = null;
+let searching = false, autoGo = false, autoT = 0, going = null;   // never connects by itself: you pick
 const key = pc => pc.name || pc.ip;
 const heroKey = () => last ? (last.name || last.ip) : "";
 const save = () => { try { MG.set("mgpcs", JSON.stringify(saved.slice(0, 12))); } catch (_) {} };
@@ -300,7 +300,6 @@ window.onFound = pc => {
   if (s && !pc.launcher && (s.ip !== pc.ip || s.port !== pc.port)) { s.ip = pc.ip; s.port = pc.port || 47800; save(); }
   draw();
   if (last && (pc.name === last.name || pc.ip === last.ip)) startAuto(pc);
-  else if (autoGo && !last && !saved.length) setTimeout(() => { if (autoGo && found.size === 1) connect(pc); }, 900);
 };
 window.onDiscoverDone = () => {
   searching = false;
@@ -343,7 +342,7 @@ $("#addr").onkeydown = e => { if (e.key === "Enter") $("#addrgo").click(); };
 
 draw();
 $("#hero").classList.add("rise"); $("#list").classList.add("rise");
-if (last && autoGo) knock(saved.find(p => p.name === last.name) || last, false);   // fastest: the PC from last time, any address
+if (last) knock(saved.find(p => p.name === last.name) || last, false);   // fastest: the PC from last time, any address
 search();
 </script>
 </body>
