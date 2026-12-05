@@ -1384,6 +1384,57 @@ input[type=range]::-webkit-slider-thumb{box-shadow:0 0 0 6px rgba(255,255,255,.1
 /* press feedback in glass: a bright lens, not colour */
 .rip i{background:radial-gradient(circle,rgba(255,255,255,.35) 0,rgba(255,255,255,.12) 55%,transparent 70%)}
 .key.prs svg{background:rgba(255,255,255,.28)!important;border-color:rgba(255,255,255,.6)!important;color:#fff}
+
+/* ===== bubble: shiny dome highlights, rainbow rims, jelly presses, bubbles drifting up behind ===== */
+:root{--bub-sh:inset 0 0 0 1px rgba(255,255,255,.22),inset 2px 3px 2px -1px rgba(255,190,235,.35),inset -2px -3px 2px -1px rgba(130,215,255,.35),
+  inset 0 10px 18px -10px rgba(255,255,255,.45),inset 0 -12px 20px -12px rgba(0,0,0,.35),0 16px 34px -16px rgba(0,0,0,.6);
+  --bub-bg:radial-gradient(60% 55% at 28% 14%,rgba(255,255,255,.38),rgba(255,255,255,.06) 55%,transparent 70%),radial-gradient(80% 60% at 75% 110%,rgba(170,210,255,.16),transparent 60%),rgba(255,255,255,.07);
+  --jelly:cubic-bezier(.25,1.9,.4,1)}
+.hbtn,nav,.seg,.search,.brow select,.key svg,.mopts,.scores,.where .wseg,.btn,.copy,.rhero,.seas button,.ep,.qstrip,.seacard,.vol,.tracks>div,
+.pcrow,.pchero,.bgcard,#upd,.toast,.plt2 .all,.plhead button,.sx,.gh small,.chips span,.lookc,.pcnone,.mbtns,.tpad{
+  background:var(--bub-bg)!important;border:1px solid rgba(255,255,255,.16)!important;box-shadow:var(--bub-sh)!important}
+.hbtn,.btn,.seas button,.key,.copy,.ep,.pcrow,.lookc,.plt2 .all,.chips span,nav button,.vchip,.vbtn,.vskip,.ctl button,.sx{transition:transform .55s var(--jelly),background .2s,color .2s}
+.prs{transform:scale(.9,.88)!important;filter:brightness(1.15);transition:transform .07s ease-out!important}
+.card.prs,.ep.prs,.pcrow.prs,.seacard.prs,.copy.prs,.lookc.prs{transform:scale(.96,.95)!important}
+.key.prs svg{transform:scale(.88,.85)}
+.key svg{transition:transform .55s var(--jelly),background .15s}
+/* dock: a long bubble; the open page is a bubble inside it */
+nav{background:radial-gradient(70% 120% at 30% 0%,rgba(255,255,255,.32),rgba(255,255,255,.06) 60%),rgba(255,255,255,.08)!important}
+nav button.on{background:radial-gradient(70% 90% at 35% 10%,rgba(255,255,255,.6),rgba(255,255,255,.14) 55%),color-mix(in srgb,var(--acc) 22%,transparent);box-shadow:var(--bub-sh)}
+.seg .pill{background:radial-gradient(70% 90% at 35% 10%,rgba(255,255,255,.6),rgba(255,255,255,.15) 55%),color-mix(in srgb,var(--acc) 20%,transparent);box-shadow:var(--bub-sh)}
+/* the pad: one big soap bubble */
+.pad{background:radial-gradient(circle at 32% 22%,rgba(255,255,255,.55) 0,rgba(255,255,255,.12) 16%,transparent 32%),
+  radial-gradient(circle at 70% 82%,rgba(255,255,255,.18) 0,transparent 22%),
+  radial-gradient(circle,transparent 56%,rgba(150,190,255,.14) 72%,rgba(255,150,225,.24) 88%,rgba(255,255,255,.3) 99%),rgba(255,255,255,.035);
+  border:0;box-shadow:inset 0 0 30px rgba(255,255,255,.06),0 34px 70px -28px rgba(0,0,0,.55)}
+.pad::before{inset:0;border:0;padding:2px;background:conic-gradient(from 200deg,rgba(255,255,255,.85),rgba(255,140,220,.7),rgba(140,170,255,.7),rgba(110,240,220,.6),rgba(255,235,140,.65),rgba(255,140,220,.7),rgba(255,255,255,.85));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:spinrim 14s linear infinite;opacity:.8}
+@keyframes spinrim{to{transform:rotate(360deg)}}
+.pad .ok{background:radial-gradient(circle at 34% 22%,rgba(255,255,255,.85) 0,rgba(255,255,255,.2) 20%,transparent 38%),
+  radial-gradient(circle,transparent 50%,color-mix(in srgb,var(--acc) 40%,transparent) 80%,rgba(255,255,255,.5) 99%),color-mix(in srgb,var(--acc) 30%,rgba(255,255,255,.08));
+  box-shadow:inset 0 -6px 14px rgba(0,0,0,.18),0 0 0 1px rgba(255,255,255,.35),0 18px 40px -12px var(--acc);transition:transform .5s var(--jelly),filter .1s}
+.pad .ok.hit{transform:scale(.88,.84);transition:transform .07s}
+.pad .ok::before{display:none}
+/* primary buttons: tinted bubbles */
+.btn.pri,.ctl .big,.vbig,.ep .pl,.qstrip .qgo,.pcbig,#pair .logo,#gone .logo{
+  background:radial-gradient(70% 80% at 32% 12%,rgba(255,255,255,.7),rgba(255,255,255,.15) 45%,transparent 65%),
+    radial-gradient(circle at 50% 50%,transparent 55%,rgba(255,255,255,.25) 100%),color-mix(in srgb,var(--acc) 45%,rgba(255,255,255,.08))!important;
+  border:1px solid rgba(255,255,255,.4)!important;box-shadow:inset 0 -8px 16px -6px rgba(0,0,0,.25),inset 2px 3px 2px -1px rgba(255,200,240,.4),0 16px 36px -14px var(--acc)!important}
+/* posters sit behind a glass bubble edge */
+.card .pw{box-shadow:inset 0 0 0 1px rgba(255,255,255,.3),inset 0 14px 20px -14px rgba(255,255,255,.55),0 16px 30px -16px rgba(0,0,0,.8)}
+.card .pw::before{content:"";position:absolute;inset:0;z-index:3;border-radius:inherit;pointer-events:none;background:radial-gradient(70% 40% at 30% 4%,rgba(255,255,255,.3),transparent 60%)}
+/* bubbles drifting up behind everything */
+html::after{content:"";position:fixed;left:0;right:0;top:0;height:200%;z-index:-1;pointer-events:none;opacity:.9;
+  background:
+    radial-gradient(circle 34px at 12% 20%,transparent 29px,rgba(255,255,255,.16) 32px,transparent 34px),radial-gradient(circle 6px at calc(12% - 12px) calc(20% - 12px),rgba(255,255,255,.35),transparent),
+    radial-gradient(circle 18px at 82% 34%,transparent 14px,rgba(255,200,240,.2) 17px,transparent 18px),
+    radial-gradient(circle 52px at 64% 8%,transparent 46px,rgba(170,220,255,.14) 50px,transparent 52px),radial-gradient(circle 9px at calc(64% - 18px) calc(8% - 18px),rgba(255,255,255,.3),transparent),
+    radial-gradient(circle 12px at 30% 42%,transparent 9px,rgba(255,255,255,.18) 11px,transparent 12px),
+    radial-gradient(circle 26px at 90% 12%,transparent 22px,rgba(255,255,255,.14) 25px,transparent 26px),
+    radial-gradient(circle 40px at 40% 30%,transparent 35px,rgba(255,170,230,.12) 39px,transparent 40px);
+  background-size:100% 50%;animation:bubbles 60s linear infinite}
+@keyframes bubbles{to{transform:translateY(-50%)}}
+@media (prefers-reduced-motion:reduce){html::after,.pad::before{animation:none}}
 </style>
 <style id="lk-shared">
 /* ---------- shared by both looks: press feedback (quick) and Settings ---------- */
@@ -1429,7 +1480,7 @@ input[type=range]::-webkit-slider-thumb{box-shadow:0 0 0 6px rgba(255,255,255,.1
 .lookc{padding:8px 8px 11px}.lookc small{font-size:11px}
 .lkp .d{width:70px;height:70px}
 .lkp.glass{background:radial-gradient(50% 40% at 80% 15%,rgba(255,77,121,.9),transparent 70%),radial-gradient(50% 40% at 15% 40%,rgba(96,92,255,.85),transparent 70%),radial-gradient(50% 40% at 70% 90%,rgba(40,200,255,.7),transparent 70%),#0c0d18}
-.lkp.glass .d{background:radial-gradient(circle at 50% 10%,rgba(255,255,255,.45),transparent 50%),rgba(255,255,255,.12);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+.lkp.glass .d{background:radial-gradient(circle at 32% 22%,rgba(255,255,255,.7),transparent 30%),radial-gradient(circle,transparent 55%,rgba(255,150,225,.35) 85%,rgba(255,255,255,.45) 99%),rgba(255,255,255,.05);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
 .lkp.glass .d::after{content:"";position:absolute;inset:28%;border-radius:50%;background:radial-gradient(circle at 50% 0%,rgba(255,255,255,.7),transparent 60%),rgba(255,255,255,.25);border:1px solid rgba(255,255,255,.5)}
 .lkp.glass .n{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .lkp.glass .n i{width:22px;height:9px;border-radius:999px;background:rgba(255,255,255,.35)}.lkp.glass .n i:first-child{background:rgba(255,255,255,.85)}
@@ -1579,7 +1630,7 @@ input[type=range]::-webkit-slider-thumb{box-shadow:0 0 0 6px rgba(255,255,255,.1
   <div class="looks">
     <button class="lookc" data-look="new"><span class="lkp new"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>Afterglow<i></i></b><small>Big type, glow, round pad</small></button>
     <button class="lookc" data-look="classic"><span class="lkp old"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>Classic<i></i></b><small>The old look: orange and simple</small></button>
-    <button class="lookc" data-look="glass"><span class="lkp glass"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>Liquid Glass<i></i></b><small>Frosted see-through glass over moving colour</small></button>
+    <button class="lookc" data-look="glass"><span class="lkp glass"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>Liquid Glass<i></i></b><small>Shiny bubbles over moving colour</small></button>
   </div>
   <button class="btn" id="setsdone">Done</button>
 </div></div>
