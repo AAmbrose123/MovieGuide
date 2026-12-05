@@ -74,7 +74,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = "Movie Guide"
-VERSION = "2.5.0"                       # set automatically by the GitHub build from the release tag
+VERSION = "2.6.0"                       # set automatically by the GitHub build from the release tag
 GITHUB_REPO = "AAmbrose123/MovieGuide"  # where updates are published
 FROZEN = getattr(sys, "frozen", False)  # True when running as the built MovieGuide.exe
 HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
@@ -3598,12 +3598,19 @@ REMOTE_PORT, REMOTE_UDP, VLC_HTTP_PORT = 47800, 47801, 47802
 REMOTE_SHELL_REV = 0                       # when the Android app itself last changed - set by the GitHub build
 if not REMOTE_SHELL_REV and not FROZEN:      # run from the folder (Movie Guide.bat): ask git, like the build does
     try:
-        REMOTE_SHELL_REV = int(subprocess.run(["git", "-C", str(HERE), "log", "-1", "--format=%ct", "--", "android/"],
+        REMOTE_SHELL_REV = int(subprocess.run(["git", "-C", str(HERE), "log", "-1", "--format=%ct", "--", "android/", ":(exclude)android/assets/connect.html"],
                                               capture_output=True, text=True, timeout=4,
                                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.strip() or 0)
     except Exception:
         REMOTE_SHELL_REV = 0
 REMOTE_UI_FILE = BUNDLE / "remote_ui.html"
+# the phone app's connect screen: the phone saves this copy, so it updates without reinstalling the app
+HOME_FILE = next((f for f in (BUNDLE / "connect.html", HERE / "android" / "assets" / "connect.html") if f.is_file()), None)
+def _home_rev():
+    try:
+        return hashlib.md5(HOME_FILE.read_bytes()).hexdigest()[:12] if HOME_FILE else ""
+    except Exception:
+        return ""
 APK_URL = f"https://github.com/{GITHUB_REPO}/releases/latest/download/MovieGuideRemote.apk"
 VLC_PW = secrets.token_hex(8)              # password for VLC's own remote-control page (replaced by the saved one at start)
 
@@ -4687,6 +4694,10 @@ def make_remote_handler(app):
                 return self._send(200, {"app": "MovieGuide", "name": socket.gethostname(), "version": VERSION,
                                         "port": self.server.server_address[1], "ips": _phone_ips(),
                                         "ffmpeg": bool(_ffmpeg())}, "")
+            if u.path == "/remote/home":                         # the phone app's connect screen (it keeps a copy)
+                if not HOME_FILE:
+                    return self._send(404, b"no connect screen here", "text/plain")
+                return self._send(200, HOME_FILE.read_bytes(), "text/html; charset=utf-8")
             if u.path in ("/", "/remote", "/remote/", "/remote/ui"):
                 try:
                     return self._send(200, REMOTE_UI_FILE.read_bytes(), "text/html; charset=utf-8")
@@ -4929,7 +4940,7 @@ def make_remote_handler(app):
                 return {"ok": getattr(App, "_remote_srv", None) is not None}
             if name == "ping":
                 return {"ok": True, "tv": tv, "background": bool(getattr(App, "_background", False)), "name": socket.gethostname(), "version": VERSION,
-                        "shellRev": REMOTE_SHELL_REV, "apk": APK_URL}
+                        "shellRev": REMOTE_SHELL_REV, "apk": APK_URL, "homeRev": _home_rev()}
             if name == "key":
                 keys = a.get("keys") if isinstance(a.get("keys"), list) else [a.get("k")]
                 for k in keys[:30]:

@@ -36,13 +36,13 @@ jobs:
           echo "TAG=$tag" >> $env:GITHUB_ENV
           Select-String -Path movie_guide.py -Pattern '^VERSION ='
           # when the Android app (android/ folder) last changed: the phone compares this to offer its own update
-          $rev = "$(git log -1 --format=%ct -- android/)".Trim()
+          $rev = "$(git log -1 --format=%ct -- android/ ':(exclude)android/assets/connect.html')".Trim()
           if (-not $rev) { $rev = "0" }
           (Get-Content movie_guide.py -Raw) -creplace '(?m)^REMOTE_SHELL_REV = \d+', "REMOTE_SHELL_REV = $rev" | Set-Content movie_guide.py -NoNewline
           Select-String -Path movie_guide.py -Pattern '^REMOTE_SHELL_REV ='
 
       - name: Build MovieGuide.exe
-        run: pyinstaller --noconfirm --onefile --windowed --name MovieGuide --icon MovieGuide.ico --add-data "guide_ui.html;." --add-data "remote_ui.html;." --add-data "MovieGuide.ico;." --collect-all webview --collect-data certifi --hidden-import certifi movie_guide.py
+        run: pyinstaller --noconfirm --onefile --windowed --name MovieGuide --icon MovieGuide.ico --add-data "guide_ui.html;." --add-data "remote_ui.html;." --add-data "android/assets/connect.html;." --add-data "MovieGuide.ico;." --collect-all webview --collect-data certifi --hidden-import certifi movie_guide.py
 
       - name: Publish release
         if: github.ref_type == 'tag'
@@ -78,7 +78,7 @@ jobs:
         run: |
           tag="$GITHUB_REF_NAME"
           [ "$GITHUB_REF_TYPE" = "tag" ] || tag="v0.0.0"
-          rev=$(git log -1 --format=%ct -- android/)
+          rev=$(git log -1 --format=%ct -- android/ ':(exclude)android/assets/connect.html')
           bash android/build.sh "${tag#v}" "${rev:-0}"
 
       - name: Add the APK to the release

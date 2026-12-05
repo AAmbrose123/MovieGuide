@@ -50,10 +50,22 @@ import java.util.concurrent.TimeUnit;
 /**
  * Movie Guide Remote: finds Movie Guide on the home Wi-Fi, then shows the remote page the PC serves.
  * The connect screen lives in assets/connect.html; everything after that comes from the PC, so the
- * remote gets new features whenever the PC app updates.
+ * remote gets new features whenever the PC app updates. The connect screen updates itself too: the remote
+ * page saves the PC's newer copy (saveHome) and the app opens that one from then on - no reinstall.
  */
 public class MainActivity extends Activity {
-    static final String HOME = "file:///android_asset/connect.html";
+    static final String ASSET_HOME = "file:///android_asset/connect.html";
+    String HOME = ASSET_HOME;
+
+    /** The connect screen to show: the newer copy a PC gave us (for this install), else the built-in one. */
+    String pickHome() {
+        try {
+            File f = new File(getFilesDir(), "connect.html");
+            if (f.isFile() && f.length() > 500 && version().equals(prefs.getString("homeFor", ""))) return "file://" + f.getAbsolutePath();
+        } catch (Exception ignored) {
+        }
+        return ASSET_HOME;
+    }
     static final int HTTP_PORT = 47800, UDP_PORT = 47801;
 
     WebView web;
@@ -71,12 +83,14 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
+        s.setAllowFileAccess(true);                         // the updated connect screen is a file in the app's own folder
+        HOME = pickHome();
         s.setUserAgentString(s.getUserAgentString() + " MovieGuideRemote/" + version());
         web.addJavascriptInterface(new Bridge(), "MG");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
-                if (Build.VERSION.SDK_INT >= 21 && req.isForMainFrame() && !HOME.equals(stripQuery(req.getUrl().toString())))
+                if (Build.VERSION.SDK_INT >= 21 && req.isForMainFrame() && !stripQuery(req.getUrl().toString()).startsWith("file:"))
                     v.loadUrl(HOME + "?lost=1");
             }
 
@@ -375,6 +389,29 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String shellRev() {
             return MainActivity.this.shellRev();
+        }
+
+        /** Keep a newer connect screen the PC handed over; the app opens it from the next start (or Pick another PC). */
+        @JavascriptInterface
+        public boolean saveHome(String html, String rev) {
+            if (html == null || html.length() < 500 || html.length() > 2000000 || !html.contains("MG.discover")) return false;
+            try {
+                File tmp = new File(getFilesDir(), "connect.tmp"), f = new File(getFilesDir(), "connect.html");
+                java.io.FileOutputStream o = new java.io.FileOutputStream(tmp);
+                o.write(html.getBytes("UTF-8"));
+                o.close();
+                if (!tmp.renameTo(f)) return false;
+                prefs.edit().putString("homeRev", rev == null ? "" : rev).putString("homeFor", version()).apply();
+                HOME = pickHome();
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public String homeRev() {
+            return version().equals(prefs.getString("homeFor", "")) ? prefs.getString("homeRev", "") : "";
         }
 
         @JavascriptInterface
