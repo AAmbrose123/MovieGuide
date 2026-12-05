@@ -3584,6 +3584,11 @@ const UIScale = (() => {
 #pairov .digits b{width:84px;height:104px;display:grid;place-items:center;border-radius:18px;background:var(--bg);border:2px solid var(--accline);
     font:800 60px var(--display,var(--font));color:var(--text);font-variant-numeric:tabular-nums}
 #pairov .exp{margin-top:22px;color:var(--dim);font-size:13px}
+#pairov .tbtns{display:flex;gap:14px;justify-content:center;margin:4px 0 26px}
+#pairov .tbtns .btn{min-width:180px;padding:16px 26px;font-size:18px;border-radius:14px}
+#pairov .tyes{background:var(--acc);color:#111;border:0}
+#pairov .orcode{font-size:13px;color:var(--dim);margin:0 0 12px}
+#pairov.trust .digits b{width:54px;height:66px;font-size:36px;border-width:1.5px}
 body.motion #pairov.on .pbox{animation:modalin2 .4s var(--spring) both}
 body.motion #pairov.on .digits b{animation:pop .45s var(--spring) both}
 body.motion #pairov.on .digits b:nth-child(2){animation-delay:.05s}body.motion #pairov.on .digits b:nth-child(3){animation-delay:.1s}body.motion #pairov.on .digits b:nth-child(4){animation-delay:.15s}
@@ -3597,7 +3602,9 @@ body.motion #pairov.on .digits b:nth-child(2){animation-delay:.05s}body.motion #
 .remdev{display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;margin-top:8px;font-size:13.5px}
 .remdev span{flex:1;color:var(--mute)}.remdev b{color:var(--text)}
 </style>
-<div id="pairov"><div class="pbox"><small>Phone remote</small><h2 id="pairdev">A phone wants to connect</h2><p>Type this code on your phone</p><div class="digits" id="pairdig"></div><div class="exp" id="pairexp"></div></div></div>
+<div id="pairov"><div class="pbox"><small>Phone remote</small><h2 id="pairdev">A phone wants to connect</h2><p id="pairsub">Type this code on your phone</p>
+  <div class="tbtns" id="pairbtns"><button class="btn tyes" id="pairyes">Allow</button><button class="btn sec" id="pairno">Don't allow</button></div>
+  <p class="orcode" id="pairor">or type this code on the phone</p><div class="digits" id="pairdig"></div><div class="exp" id="pairexp"></div></div></div>
 <script>
 /* ================= phone remote: commands from the Movie Guide Remote app ================= */
 (() => {
@@ -3656,18 +3663,31 @@ body.motion #pairov.on .digits b:nth-child(2){animation-delay:.05s}body.motion #
   }
   /* pairing code */
   let pairT = 0;
-  function showPair(code, device) {
-    $("#pairdev").textContent = (device ? device + " wants" : "A phone wants") + " to connect";
+  let trustId = "";
+  function showTrust(e) {                                     // a new phone: one click to trust it for good
+    trustId = e.id;
+    $("#pairov").classList.add("trust");
+    $("#pairdev").textContent = `Allow ${e.device || "this phone"} to use Movie Guide?`;
+    $("#pairsub").textContent = "It becomes a trusted phone: it won't ask again, here or on your other PCs that share with this one.";
+    $("#pairbtns").style.display = ""; $("#pairor").style.display = "";
+    showPair(e.code, e.device, true);
+    setTimeout(() => $("#pairyes").focus(), 50);
+  }
+  $("#pairyes").onclick = ev => { ev.stopPropagation(); api("trust_answer", {id: trustId, ok: true}); hidePair(); };
+  $("#pairno").onclick = ev => { ev.stopPropagation(); api("trust_answer", {id: trustId, ok: false}); hidePair(); toast("Phone not allowed"); };
+  function showPair(code, device, trust) {
+    if (!trust) { $("#pairov").classList.remove("trust"); $("#pairbtns").style.display = "none"; $("#pairor").style.display = "none"; $("#pairsub").textContent = "Type this code on your phone";
+      $("#pairdev").textContent = (device ? device + " wants" : "A phone wants") + " to connect"; }
     $("#pairdig").innerHTML = String(code).split("").map(c => `<b>${esc(c)}</b>`).join("");
     const end = Date.now() + 180000, ov = $("#pairov");
     ov.classList.remove("on"); void ov.offsetWidth; ov.classList.add("on");
     clearInterval(pairT);
-    const tick = () => { const s = Math.max(0, Math.round((end - Date.now()) / 1000)); $("#pairexp").textContent = `Code works for ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}  ·  Esc to hide`; if (!s) hidePair(); };
+    const tick = () => { const s = Math.max(0, Math.round((end - Date.now()) / 1000)); $("#pairexp").textContent = `Works for ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}  ·  Esc to hide`; if (!s) hidePair(); };
     tick(); pairT = setInterval(tick, 1000);
   }
   function hidePair() { clearInterval(pairT); $("#pairov").classList.remove("on"); }
   addEventListener("keydown", e => { if (e.key === "Escape" && $("#pairov").classList.contains("on")) { e.stopImmediatePropagation(); hidePair(); } }, true);
-  $("#pairov").onclick = hidePair;
+  $("#pairov").onclick = e => { if (e.target.id === "pairov") hidePair(); };
 
   function handle(e) {
     if (e.type === "key") return onKey(e.k);
@@ -3680,7 +3700,8 @@ body.motion #pairov.on .digits b:nth-child(2){animation-delay:.05s}body.motion #
     }
     if (e.type === "export") return api("remote_reply", {rid: e.rid, data: exportLib()});
     if (e.type === "pair") return showPair(e.code, e.device);
-    if (e.type === "pairdone") { hidePair(); if (e.ok) toast(`📱 ${e.device || "Phone"} is connected as a remote`); return; }
+    if (e.type === "trust") return showTrust(e);
+    if (e.type === "pairdone") { hidePair(); if (e.ok) toast(`📱 ${e.device || "Phone"} is now a trusted phone`); return; }
     if (e.type === "lastw") { S.lastW = e.lastWatched || {}; if (S.detailId && S.ep) renderEpisodes(); return; }
     if (e.type === "queue") { setQueue(e.queue || []); return; }
     if (e.type === "synced") { reloadShared(false); return; }
@@ -3740,7 +3761,7 @@ body.motion #pairov.on .digits b:nth-child(2){animation-delay:.05s}body.motion #
         ${info.launcherError ? `<div class="msg err">${esc(info.launcherError)}</div>` : ""}
         <p class="note">This PC: <b>${esc((info.ips || []).join(", ") || "?")}</b>, port ${info.port}. If the phone can't find it, Windows may have blocked it: allow Movie Guide on <b>private networks</b> when Windows asks.</p>
         ${awayHTML(info)}
-        ${devs.length ? devs.map(d => `<div class="remdev"><b>📱 ${esc(d.device || "Phone")}</b><span>paired ${d.t ? new Date(d.t * 1000).toLocaleDateString() : ""}</span><button class="btn sec" data-forget="${esc(d.id)}">Remove</button></div>`).join("") : ""}`;
+        ${devs.length ? devs.map(d => `<div class="remdev"><b>📱 ${esc(d.device || "Phone")}</b><span>trusted since ${d.t ? new Date(d.t * 1000).toLocaleDateString() : ""}</span><button class="btn sec" data-forget="${esc(d.id)}">Remove</button></div>`).join("") : ""}`;
       host.querySelectorAll("[data-forget]").forEach(b => b.onclick = async () => draw(await api("remote_set", {forget: b.dataset.forget})));
       const af = $("#awayfix"); if (af) af.onclick = async () => { af.disabled = true; af.textContent = "Choose Yes on the Windows prompt…"; draw(await api("remote_set", {awayFix: true})); };
       const fg = $("#awayff"); if (fg) fg.onclick = async () => { fg.disabled = true; fg.textContent = "Downloading…"; await api("remote_set", {ffmpegGet: true}); const t = setInterval(async () => { const i = await api("remote_info"); if (i.away?.ffmpeg) { clearInterval(t); draw(i); } }, 3000); };

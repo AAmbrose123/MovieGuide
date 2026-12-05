@@ -74,7 +74,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = "Movie Guide"
-VERSION = "2.3.0"                       # set automatically by the GitHub build from the release tag
+VERSION = "2.4.0"                       # set automatically by the GitHub build from the release tag
 GITHUB_REPO = "AAmbrose123/MovieGuide"  # where updates are published
 FROZEN = getattr(sys, "frozen", False)  # True when running as the built MovieGuide.exe
 HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
@@ -3787,6 +3787,23 @@ def _probe(path):
                 pick = (eng or auds)[0]
                 out["audio"], out["acodec"], out["naudio"] = int(pick[0]), pick[2].lower(), len(auds)
                 out["afirst"] = auds[0][0] == pick[0]
+            # every sound track, with its language, format, channels and title (e.g. "Commentary")
+            tracks, cur = [], None
+            for ln in txt.splitlines():
+                m = re.match(r"\s*Stream #0:(\d+)(?:\[\w+\])?(?:\((\w+)\))?: (\w+): (\w+)(.*)", ln)
+                if m:
+                    cur = None
+                    if m.group(3) == "Audio":
+                        rest = m.group(5)
+                        cur = {"i": int(m.group(1)), "lang": (m.group(2) or "").lower(), "codec": m.group(4).lower(),
+                               "ch": (re.search(r"Hz, ([^,]+)", rest) or [None, ""])[1].split("(")[0].strip(),
+                               "default": "(default)" in rest, "title": ""}
+                        tracks.append(cur)
+                    continue
+                t = re.match(r"\s+title\s*:\s*(.+)", ln)
+                if t and cur is not None and not cur["title"]:
+                    cur["title"] = t.group(1).strip()[:60]
+            out["tracks"] = tracks
             mv = re.search(r"Stream #0:\d+(?:\[\w+\])?(?:\(\w+\))?: Video: (\w+)(.*)", txt)
             out["vcodec"] = mv.group(1).lower() if mv else ""
             out["hdr"] = bool(mv and re.search(r"smpte2084|arib-std-b67", mv.group(2)))
@@ -4378,6 +4395,95 @@ def _remote_pair(self, code, device):
     return {"token": tok}
 
 
+# ---- trusted phones: each phone has one permanent key; you allow it once (one click on the PC) and it's trusted
+#      from then on - on every PC that shares its ratings with this one too
+_TRUSTQ = {}
+
+
+def _trust_request(self, key, device):
+    key = str(key or "")
+    if not re.fullmatch(r"[A-Za-z0-9_\-]{24,80}", key):
+        return {"error": "bad key"}
+    if key in _tokens(self):
+        return {"state": "trusted"}
+    now = time.time()
+    p = _TRUSTQ.get(key)
+    if p and p["state"] == "denied" and now - p["t"] < 60:
+        return {"state": "denied"}
+    if not p or p["state"] != "pending" or now - p["t"] > 300:
+        p = {"device": (device or "Phone")[:60], "code": f"{secrets.randbelow(10000):04d}", "t": now, "state": "pending",
+             "id": secrets.token_hex(6), "tries": 0}
+        _TRUSTQ[key] = p
+        if RELAY.tv_on():
+            RELAY.push({"type": "trust", "id": p["id"], "device": p["device"], "code": p["code"]})
+        else:                                             # no Movie Guide window (background mode): ask with a Windows box
+            threading.Thread(target=_trust_box, args=(self, p), daemon=True).start()
+    return {"state": "pending", "tv": RELAY.tv_on()}
+
+
+def _trust_box(self, p):
+    if os.name != "nt":
+        return
+    try:
+        import ctypes
+        r = ctypes.windll.user32.MessageBoxW(None, f"Allow {p['device']} to use Movie Guide on this PC?\n\n"
+                                                    "It becomes a trusted phone: it won't need to ask again.",
+                                             "Movie Guide - new phone", 0x4 | 0x20 | 0x40000 | 0x10000 | 0x1000)
+        _trust_answer(self, {"id": p["id"], "ok": r == 6})
+    except Exception:
+        pass
+
+
+def _trust_answer(self, a):
+    """The Allow / Don't allow buttons on the PC."""
+    a = a or {}
+    for key, p in _TRUSTQ.items():
+        if p["id"] == a.get("id") and p["state"] == "pending":
+            if a.get("ok"):
+                _trust_key(self, key, p["device"])
+                p["state"] = "trusted"
+            else:
+                p["state"], p["t"] = "denied", time.time()
+                RELAY.push({"type": "pairdone", "ok": False})
+            return {"ok": True}
+    return {"ok": False}
+
+
+def _trust_key(self, key, device):
+    with self.store.lock:
+        _tokens(self)[key] = {"device": (device or "Phone")[:60], "t": int(time.time())}
+        self.store.touch()
+    if getattr(App, "sync", None):
+        App.sync.kick.set()                                # tell the other PCs straight away
+    RELAY.push({"type": "pairdone", "ok": True, "device": device})
+
+
+def _trust_status(self, key):
+    if key and key in _tokens(self):
+        return {"state": "trusted"}
+    p = _TRUSTQ.get(str(key or ""))
+    return {"state": p["state"] if p else "none"}
+
+
+def _trust_code(self, key, code, device):
+    """The other way to say yes: type the code shown on the PC into the phone."""
+    p = _TRUSTQ.get(str(key or ""))
+    if not p or p["state"] != "pending":
+        return {"error": "Ask again - that request ran out."}
+    if str(code).strip() != p["code"]:
+        p["tries"] += 1
+        if p["tries"] >= 5:
+            p["state"], p["t"] = "denied", time.time()
+            return {"error": "Too many wrong codes."}
+        return {"error": "Wrong code - check the PC's screen."}
+    _trust_key(self, key, p["device"])
+    p["state"] = "trusted"
+    return {"state": "trusted"}
+
+
+App.trust_answer = _trust_answer
+
+
 def _remote_info(self, a=None):
     """For Settings: is the phone remote on, where can phones reach it, which phones are paired."""
     srv = getattr(App, "_remote_srv", None)
@@ -4663,8 +4769,13 @@ def make_remote_handler(app):
             if ss:
                 cmd += ["-ss", f"{ss:.3f}"]
             cmd += ["-i", target, "-map", "0:v:0"]
-            if info.get("audio") is not None:
-                cmd += ["-map", f"0:{info['audio']}"]
+            try:
+                want_a = int((q.get("a") or [""])[0])
+            except ValueError:
+                want_a = None
+            a_idx = want_a if want_a is not None and any(t["i"] == want_a for t in info.get("tracks") or []) else info.get("audio")
+            if a_idx is not None:
+                cmd += ["-map", f"0:{a_idx}"]
             if qname == "orig":
                 cmd += ["-c:v", "copy"] + (["-tag:v", "hvc1"] if info.get("vcodec") == "hevc" else [])
                 cmd += ["-c:a", "aac", "-ac", "2", "-b:a", "192k", "-sn", "-dn"]
@@ -4791,6 +4902,12 @@ def make_remote_handler(app):
                 a = {}
             name = u.path.rsplit("/", 1)[-1]
             dev = str(a.get("device") or "Phone")[:60]
+            if name == "trust_request":
+                return self._send(200, _trust_request(app, a.get("key"), dev), "")
+            if name == "trust_status":
+                return self._send(200, _trust_status(app, a.get("key")), "")
+            if name == "trust_code":
+                return self._send(200, _trust_code(app, a.get("key"), a.get("code"), dev), "")
             if name == "pair_start":
                 return self._send(200, _remote_pair_start(app, dev), "")
             if name == "pair":
@@ -4884,6 +5001,7 @@ def make_remote_handler(app):
                 fix = bool(ff) and (pr.get("acodec") not in ("", "aac", "mp3", "opus", "vorbis", "flac") or pr.get("afirst") is False)
                 return {"ok": True, "url": url, "small": small, "dur": pr.get("dur") or 0, "fixAudio": fix,
                         "hevc": bool(ff) and bool(_encoder(ff, True)), "hdr": bool(pr.get("hdr")),
+                        "tracks": pr.get("tracks") or [], "audio": pr.get("audio"),
                         "ffmpeg": bool(ff), "mime": STREAM_MIME.get(Path(target).suffix.lower(), "video/*"),
                         "size": os.path.getsize(target) if os.path.isfile(target) else 0}
             if name == "seekpoint":                               # "Original" (picture copied as-is) can only start on a keyframe
@@ -5690,7 +5808,8 @@ $("#other").onclick = () => { if (MG && MG.home) MG.home(); };
 if (!MG) $("#other").style.display = "none";
 (async () => {
   try { const h = await (await fetch("/remote/hello")).json(); name = h.name || ""; $("#pc").textContent = "(" + name + ")"; } catch (_) {}
-  token = get("mgtoken:" + name);
+  token = get("mgkey") || get("mgtoken:" + name);           // the phone's own key (trusted on every PC it was allowed on)
+  if (token) { const [c0] = await post("paired").catch(() => [0]); if (c0 !== 200) token = get("mgtoken:" + name) || ""; }
   if (!token) {                       // paired with another PC that shares with this one? its key works here too
     let all = []; try { all = JSON.parse(get("mgtoks") || "[]") || []; } catch (_) {}
     for (const t of all) { token = t; const [code] = await post("paired").catch(() => [0]); if (code === 200) break; token = ""; }
