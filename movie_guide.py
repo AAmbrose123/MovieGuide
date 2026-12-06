@@ -74,7 +74,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = "Movie Guide"
-VERSION = "3.5.0"                       # set automatically by the GitHub build from the release tag
+VERSION = "3.6.0"                       # set automatically by the GitHub build from the release tag
 GITHUB_REPO = "AAmbrose123/MovieGuide"  # where updates are published
 FROZEN = getattr(sys, "frozen", False)  # True when running as the built MovieGuide.exe
 HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
@@ -3607,6 +3607,16 @@ REMOTE_UI_FILE = BUNDLE / "remote_ui.html"
 # the phone app's connect screen: the phone saves this copy, so it updates without reinstalling the app
 LOOKS_DIR = next((d for d in (BUNDLE / "looks", HERE / "looks") if d.is_dir()), None)   # artwork for the phone's looks
 HOME_FILE = next((f for f in (BUNDLE / "connect.html", HERE / "android" / "assets" / "connect.html") if f.is_file()), None)
+_UI_REV = [0, ""]
+def _ui_rev():
+    """A fingerprint of the phone's remote page: an open phone sees it change and loads the new page by itself."""
+    try:
+        m = REMOTE_UI_FILE.stat().st_mtime
+        if m != _UI_REV[0]:
+            _UI_REV[:] = [m, hashlib.md5(REMOTE_UI_FILE.read_bytes()).hexdigest()[:12]]
+        return _UI_REV[1]
+    except Exception:
+        return ""
 def _home_rev():
     try:
         return hashlib.md5(HOME_FILE.read_bytes()).hexdigest()[:12] if HOME_FILE else ""
@@ -4694,7 +4704,7 @@ def make_remote_handler(app):
             if u.path == "/remote/hello":
                 return self._send(200, {"app": "MovieGuide", "name": socket.gethostname(), "version": VERSION,
                                         "port": self.server.server_address[1], "ips": _phone_ips(),
-                                        "ffmpeg": bool(_ffmpeg())}, "")
+                                        "ffmpeg": bool(_ffmpeg()), "ui": _ui_rev()}, "")
             if u.path.startswith("/remote/looks/"):              # artwork for the phone's looks (cached by the phone)
                 name = u.path.rsplit("/", 1)[-1]
                 f = LOOKS_DIR / name if LOOKS_DIR and re.fullmatch(r"[a-z0-9\-]+\.(webp|svg|png|mp4|webm)", name) else None

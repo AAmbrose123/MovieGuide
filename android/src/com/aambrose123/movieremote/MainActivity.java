@@ -125,7 +125,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         web.onResume();
-        checkGithubUpdate();                                // straight from GitHub: no PC needed (at most once an hour)
+        checkGithubUpdate();                                // straight from GitHub: no PC needed (on start, then every 10 min)
     }
 
     @Override
@@ -325,11 +325,14 @@ public class MainActivity extends Activity {
 
     static final String GH_LATEST = "https://github.com/AAmbrose123/MovieGuide/releases/latest/download/";
 
+    static boolean ghFirst = true;                         // every time the app starts, check straight away
+
     /** Ask GitHub directly whether a newer phone app is out, so updates arrive even when no PC is around.
      *  Each release carries remote_rev.txt: when the app's code last changed (same number as shell_rev.txt). */
     void checkGithubUpdate() {
         final long now = System.currentTimeMillis();
-        if (now - prefs.getLong("ghChecked", 0) < 3600L * 1000) return;           // at most once an hour
+        if (!ghFirst && now - prefs.getLong("ghChecked", 0) < 10L * 60 * 1000) return;   // then at most every 10 minutes
+        ghFirst = false;
         new Thread(new Runnable() {
             @Override
             public void run() {
@@ -338,6 +341,7 @@ public class MainActivity extends Activity {
                     c.setConnectTimeout(8000);
                     c.setReadTimeout(8000);
                     c.setInstanceFollowRedirects(true);
+                    c.setUseCaches(false);
                     if (c.getResponseCode() != 200) return;
                     BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"));
                     String line = r.readLine();

@@ -53,8 +53,8 @@ header .logo{display:none}
 main{flex:1;min-height:0;position:relative}
 .page{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 18px calc(28px + var(--safe-b));scrollbar-width:none}
 .page::-webkit-scrollbar{display:none}
-.page.enter{animation:pgin .26s var(--ease) both}
-@keyframes pgin{from{opacity:0;transform:translateY(10px)}}
+.page.enter{animation:pgin .18s ease-out both}
+@keyframes pgin{from{opacity:0}}
 
 /* ---------- the dock: icons, the open one grows a label ---------- */
 nav{flex:none;align-self:center;display:flex;gap:2px;margin:4px auto calc(12px + var(--safe-b));padding:6px;border-radius:999px;position:relative;z-index:4;
@@ -1486,10 +1486,12 @@ html{background:#0b0a1d}
 /* the scene: the sun and its rays, deep colour, and a few crisp out-of-focus lights - edges for the glass to bend */
 body::before{inset:0;animation:none;transform:none;background:
   radial-gradient(circle at -3% -2%,#fffdf6 0 2%,rgba(255,243,214,.85) 4.5%,rgba(255,214,160,.36) 12%,rgba(255,170,120,.12) 25%,transparent 44%),
-  radial-gradient(circle at 64% 31%,rgba(255,236,205,.11) 0 26px,transparent 27px),
-  radial-gradient(circle at 86% 47%,rgba(255,255,255,.07) 0 40px,transparent 41px),
-  radial-gradient(circle at 26% 57%,rgba(170,200,255,.09) 0 18px,transparent 19px),
-  radial-gradient(circle at 70% 79%,rgba(255,210,240,.06) 0 44px,transparent 45px),
+  radial-gradient(circle at 64% 31%,rgba(255,236,205,.13) 0 25px,rgba(255,240,220,.38) 26px 27px,transparent 28px),
+  radial-gradient(circle at 86% 47%,rgba(255,255,255,.08) 0 39px,rgba(255,255,255,.3) 40px 41px,transparent 42px),
+  radial-gradient(circle at 26% 57%,rgba(170,200,255,.12) 0 17px,rgba(190,215,255,.4) 18px 19px,transparent 20px),
+  radial-gradient(circle at 40% 44%,rgba(255,220,250,.1) 0 30px,rgba(255,225,250,.3) 31px 32px,transparent 33px),
+  radial-gradient(circle at 70% 79%,rgba(255,210,240,.07) 0 43px,rgba(255,215,240,.28) 44px 45px,transparent 46px),
+  radial-gradient(circle at 18% 84%,rgba(160,230,255,.1) 0 26px,rgba(170,235,255,.32) 27px 28px,transparent 29px),
   radial-gradient(60% 40% at 96% 14%,color-mix(in srgb,var(--acc) 70%,transparent),transparent 70%),
   radial-gradient(55% 38% at 0% 46%,rgba(90,80,255,.75),transparent 70%),
   radial-gradient(60% 40% at 100% 70%,color-mix(in srgb,var(--acc2) 65%,transparent),transparent 72%),
@@ -1497,7 +1499,7 @@ body::before{inset:0;animation:none;transform:none;background:
   linear-gradient(155deg,#2a1d4a,#0d0b22 55%,#140a24)}
 /* sunbeams fanning out from the corner, fading with distance */
 body::after{inset:0;opacity:1;animation:none;transform:none;
-  background:repeating-conic-gradient(from 92deg at -3% -2%,rgba(255,240,214,.17) 0deg 1.6deg,transparent 2.4deg 5.4deg,rgba(255,240,214,.09) 6deg 7deg,transparent 7.8deg 11deg);
+  background:repeating-conic-gradient(from 92deg at -3% -2%,rgba(255,240,214,.27) 0deg 1.5deg,transparent 1.8deg 5.4deg,rgba(255,240,214,.13) 5.6deg 6.6deg,transparent 6.9deg 11deg);
   -webkit-mask:radial-gradient(circle at -3% -2%,#000 0,rgba(0,0,0,.5) 40%,transparent 95%);mask:radial-gradient(circle at -3% -2%,#000 0,rgba(0,0,0,.5) 40%,transparent 95%)}
 /* everything made of glass is lit from the same corner */
 .hbtn,nav,.seg,.search,.brow select,.key svg,.mopts,.scores,.where .wseg,.btn,.copy,.rhero,.seas button,.ep,.qstrip,.seacard,.vol,.tracks>div,
@@ -1505,21 +1507,28 @@ body::after{inset:0;opacity:1;animation:none;transform:none;
 .card .pw{box-shadow:var(--lit-rim),var(--cast)!important}
 nav button.on,.seg .pill,.where .wseg button.on,.seas button.on{box-shadow:inset 1.5px 1.5px 0 -.5px rgba(255,255,255,.9),inset -8px -10px 16px -12px rgba(255,226,186,.5),6px 9px 16px -8px rgba(0,0,0,.45)!important;
   background:radial-gradient(90% 80% at 22% 8%,rgba(255,255,255,.5),rgba(255,255,255,.12) 55%),color-mix(in srgb,var(--acc) 22%,transparent)!important}
-.pad .ok{box-shadow:inset 2px 2px 0 -.5px rgba(255,255,255,.85),inset -14px -18px 26px -16px rgba(255,226,186,.55),inset 12px 16px 24px -16px rgba(255,255,255,.4),12px 18px 30px -12px rgba(0,0,0,.55),0 0 40px -12px var(--acc)!important;
-  background:radial-gradient(70% 50% at 28% 14%,rgba(255,255,255,.55),transparent 60%),linear-gradient(155deg,color-mix(in srgb,var(--acc) 60%,rgba(255,255,255,.12)),color-mix(in srgb,var(--acc2) 45%,transparent))!important}
+.pad .ok{box-shadow:inset 2px 2px 0 -.5px rgba(255,255,255,.95),inset -2px -2px 0 -1px rgba(255,255,255,.3),inset -16px -20px 26px -16px rgba(255,226,186,.7),inset 12px 16px 24px -18px rgba(255,255,255,.45),
+    16px 24px 22px -16px rgba(255,214,160,.45),12px 18px 30px -12px rgba(0,0,0,.6),0 0 40px -14px var(--acc)!important;
+  background:radial-gradient(16% 10% at 31% 21%,rgba(255,255,255,.95),rgba(255,255,255,0) 100%),
+    radial-gradient(60% 34% at 36% 20%,rgba(255,255,255,.32),transparent 70%),
+    radial-gradient(46% 32% at 66% 80%,rgba(255,226,190,.55),transparent 72%),
+    radial-gradient(circle at 40% 36%,color-mix(in srgb,var(--acc) 38%,rgba(255,255,255,.06)),color-mix(in srgb,var(--acc2) 55%,rgba(10,8,30,.3)) 100%)!important}
 .ctl .big,.vbig{box-shadow:inset 2px 2px 0 -.5px rgba(255,255,255,.85),inset -14px -18px 26px -16px rgba(255,226,186,.55),12px 18px 30px -12px rgba(0,0,0,.55)!important}
 .padfx{background:conic-gradient(from 270deg,rgba(255,255,255,.95) 0deg,rgba(255,255,255,.2) 50deg,transparent 100deg,transparent 160deg,rgba(255,226,186,.55) 180deg,transparent 210deg,transparent 330deg,rgba(255,255,255,.95) 360deg)!important}
 /* the real lenses (only where this phone can bend light; otherwise the frosted look above stays) */
+html.lk-glass{--caust:14px 22px 22px -14px rgba(255,214,160,.42);--cast2:10px 16px 26px -10px rgba(0,0,0,.55),22px 36px 50px -26px rgba(0,0,0,.42)}
 html.lk-glass .lgx{-webkit-backdrop-filter:var(--lgf)!important;backdrop-filter:var(--lgf)!important;
-  background:var(--lgspec) 0 0/100% 100% no-repeat,radial-gradient(55% 40% at 20% 10%,rgba(255,255,255,.16),transparent 70%),linear-gradient(150deg,rgba(255,255,255,.07),rgba(255,255,255,.015) 60%)!important;
-  border:0!important;box-shadow:var(--cast)!important}
+  background:var(--lgspec) 0 0/100% 100% no-repeat,linear-gradient(150deg,rgba(255,255,255,.05),rgba(255,255,255,.01) 60%)!important;
+  border:0!important;box-shadow:var(--caust),var(--cast2)!important}
 html.lk-glass .pad.lgx .padfx{background:none!important}
-html.lk-glass .pad.lgx{box-shadow:16px 24px 44px -18px rgba(0,0,0,.6),30px 46px 60px -30px rgba(0,0,0,.4)!important}
+html.lk-glass .pad.lgx{box-shadow:26px 40px 40px -30px rgba(255,214,160,.5),16px 24px 44px -18px rgba(0,0,0,.6),30px 46px 60px -30px rgba(0,0,0,.4)!important}
+html.lk-glass .pad.lgx::after{opacity:.75}
 html.lk-glass .tpad.lgx{background:var(--lgspec) 0 0/100% 100% no-repeat,radial-gradient(rgba(255,255,255,.13) 1.2px,transparent 1.6px) 0 0/22px 22px,linear-gradient(150deg,rgba(255,255,255,.07),rgba(255,255,255,.015) 60%)!important}
 html.lk-glass .tpad.lgx.touch{background:var(--lgspec) 0 0/100% 100% no-repeat,radial-gradient(rgba(255,255,255,.2) 1.2px,transparent 1.6px) 0 0/22px 22px,linear-gradient(150deg,rgba(255,255,255,.12),rgba(255,255,255,.04) 60%)!important}
 html.lk-glass .pcchip h1{text-shadow:0 1px 14px rgba(10,8,30,.55)}
 html.lk-glass .mbtns.lgx{border-top:1px solid rgba(255,255,255,.14)!important}
 .lgsvg{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
+html.lk-glass .tphint{color:rgba(255,255,255,.78);text-shadow:0 1px 10px rgba(8,6,24,.9),0 0 2px rgba(8,6,24,.6)}
 </style>
 <style id="lk-themed">/* ===== themed base: turns the Afterglow layout into any look through a handful of variables ===== */
 :root{--t-r:999px;--t-pr:22px;--t-bw:1px;--t-panel:var(--surf);--t-pb:var(--line);--t-psh:none;--t-pcol:var(--text);--t-blur:none;
@@ -1960,8 +1969,8 @@ body.shows nav button.on{background:radial-gradient(circle at 34% 26%,rgba(255,2
 .np .art{border-radius:28px;box-shadow:inset 0 0 0 1px rgba(200,245,255,.3),0 40px 80px -24px #000}
 .ctl button{color:#fff}
 .ctl .big{background:radial-gradient(circle at 36% 28%,rgba(255,255,255,.8) 0 5%,transparent 30%),radial-gradient(closest-side,rgba(120,220,255,.3),rgba(30,130,210,.6) 80%,rgba(230,252,255,.8) 97%,transparent);color:#fff;box-shadow:0 12px 30px -12px #000}
-.page.enter{animation:wa-in .3s var(--ease) both}
-@keyframes wa-in{from{opacity:0;transform:translateY(12px)}}
+.page.enter{animation:wa-in .2s ease-out both}
+@keyframes wa-in{from{opacity:0}}
 .rip i{background:radial-gradient(circle,transparent 35%,rgba(220,250,255,.55) 46%,transparent 58%)}
 
 /* realistic: a real reef with eagle rays below, real pool caustics above, and an air bubble that shows the sea upside down, like a real one */
@@ -1981,7 +1990,7 @@ body.shows nav button.on{background:radial-gradient(closest-side,color-mix(in sr
 .pad .ok{background:url("/remote/looks/water-orb.webp?v=eb084a65") center/100% 100% no-repeat}
 </style>
 <style id="lk-cartoon">/* ===== Rubber Hose: a black-and-white 1930s cartoon - hand-painted watercolour scenery on paper, sepia brush ink, film grain, flicker,
-   dust and a vignette, vintage title lettering; everything on screen bounces to one beat like the old shows: the pie-eyed
+   dust and a vignette, vintage title lettering; everything on screen sways gently to one beat like the old shows: the pie-eyed
    sun (looks where you press, blinks, laughs on OK), the trees, clouds, flowers and the hills themselves. Pages open with an iris ===== */
 :root{--movie:#2a2a2a;--movie2:#5a5a5a;--show:#3a3a3a;--show2:#6a6a6a;--onacc:#f7f7f7;--bg:#b5b5b5;--text:#191919;--mute:#4a4a4a;--dim:#747474;
   --surf:#f2f2f2;--surf2:#e4e4e4;--line:#191919;--line2:#191919;--solid:#f2f2f2;--solid2:#e4e4e4;--glass:rgba(242,242,242,.97);
@@ -1998,36 +2007,36 @@ html{background:#b5b5b5}
 html.lk-cartoon .lkdeco{display:block;position:fixed;left:50%;bottom:0;width:max(100vw,56.25vh);aspect-ratio:1080/1920;transform:translateX(-50%);z-index:-1;pointer-events:none;
   background:url("/remote/looks/hose-bg.webp?v=d668cd36") 0 0/100% 100% no-repeat}
 .lkdeco i,.lkdeco b{position:absolute;display:block;background:center/100% 100% no-repeat;will-change:transform}
-.lkdeco .dc{transform-origin:50% 100%;animation:ct-cloud 1.6s infinite}
-.lkdeco .dh{transform-origin:50% 100%;animation:ct-hill 1.6s infinite}
-.lkdeco .tr{animation:ct-tree 1.6s infinite}
-.lkdeco .fl{transform-origin:50% 100%;animation:ct-flower 1.6s infinite}
-.lkdeco .c1{left:2.315%;top:12.917%;width:34.259%;height:8.542%;background-image:url("/remote/looks/hose-cloud1.webp?v=3b35df1d");animation-delay:-0.3s}
-.lkdeco .c2{left:67.407%;top:28.255%;width:28.148%;height:7.031%;background-image:url("/remote/looks/hose-cloud2.webp?v=52b2c3ff");animation-delay:-0.6s}
+.lkdeco .dc{transform-origin:50% 100%;animation:ct-cloud 2.2s infinite}
+.lkdeco .dh{transform-origin:50% 100%;animation:ct-hill 2.2s infinite}
+.lkdeco .tr{animation:ct-tree 2.2s infinite}
+.lkdeco .fl{transform-origin:50% 100%;animation:ct-flower 2.2s infinite}
+.lkdeco .c1{left:2.315%;top:12.917%;width:34.259%;height:8.542%;background-image:url("/remote/looks/hose-cloud1.webp?v=3b35df1d");animation-delay:-0.4s}
+.lkdeco .c2{left:67.407%;top:28.255%;width:28.148%;height:7.031%;background-image:url("/remote/looks/hose-cloud2.webp?v=52b2c3ff");animation-delay:-0.8s}
 .lkdeco .c3{left:1.481%;top:51.53%;width:21.111%;height:5.273%;background-image:url("/remote/looks/hose-cloud2.webp?v=52b2c3ff");animation-delay:-0.0s}
-.lkdeco .c4{left:82.176%;top:59.062%;width:17.13%;height:4.271%;background-image:url("/remote/looks/hose-cloud1.webp?v=3b35df1d");animation-delay:-0.3s}
-.lkdeco .c5{left:44.052%;top:5.633%;width:17.452%;height:4.359%;background-image:url("/remote/looks/hose-cloud2.webp?v=52b2c3ff");animation-delay:-0.6s}
+.lkdeco .c4{left:82.176%;top:59.062%;width:17.13%;height:4.271%;background-image:url("/remote/looks/hose-cloud1.webp?v=3b35df1d");animation-delay:-0.4s}
+.lkdeco .c5{left:44.052%;top:5.633%;width:17.452%;height:4.359%;background-image:url("/remote/looks/hose-cloud2.webp?v=52b2c3ff");animation-delay:-0.8s}
 .lkdeco .t1{left:2.778%;top:-68.148%;width:21.481%;height:77.291%;background-image:url("/remote/looks/hose-tree1.webp?v=447e98f2");transform-origin:58.19% 94.845%;animation-delay:-0.0s}
-.lkdeco .t2{left:79.159%;top:-58.579%;width:18.659%;height:67.841%;background-image:url("/remote/looks/hose-tree2.webp?v=e7471dfd");transform-origin:39.738% 94.832%;animation-delay:-0.6s}
-.lkdeco .f1{left:2.13%;top:31.566%;width:8.704%;height:62.29%;background-image:url("/remote/looks/hose-daisy.webp?v=47ab3c01");animation-delay:-0.6s}
+.lkdeco .t2{left:79.159%;top:-58.579%;width:18.659%;height:67.841%;background-image:url("/remote/looks/hose-tree2.webp?v=e7471dfd");transform-origin:39.738% 94.832%;animation-delay:-0.8s}
+.lkdeco .f1{left:2.13%;top:31.566%;width:8.704%;height:62.29%;background-image:url("/remote/looks/hose-daisy.webp?v=47ab3c01");animation-delay:-0.8s}
 .lkdeco .f2{left:13.19%;top:23.615%;width:5.102%;height:59.175%;background-image:url("/remote/looks/hose-tulip.webp?v=350a1f79");animation-delay:-0.0s}
-.lkdeco .f3{left:19.231%;top:61.12%;width:7.833%;height:56.061%;background-image:url("/remote/looks/hose-daisy.webp?v=47ab3c01");animation-delay:-0.6s}
+.lkdeco .f3{left:19.231%;top:61.12%;width:7.833%;height:56.061%;background-image:url("/remote/looks/hose-daisy.webp?v=47ab3c01");animation-delay:-0.8s}
 .lkdeco .f4{left:28.542%;top:18.75%;width:4.028%;height:46.717%;background-image:url("/remote/looks/hose-tulip.webp?v=350a1f79");animation-delay:-0.0s}
-.lkdeco .f5{left:87.097%;top:42.883%;width:9.139%;height:65.404%;background-image:url("/remote/looks/hose-daisy.webp?v=47ab3c01");animation-delay:-0.6s}
+.lkdeco .f5{left:87.097%;top:42.883%;width:9.139%;height:65.404%;background-image:url("/remote/looks/hose-daisy.webp?v=47ab3c01");animation-delay:-0.8s}
 .lkdeco .f6{left:93.088%;top:11.082%;width:4.565%;height:52.946%;background-image:url("/remote/looks/hose-tulip.webp?v=350a1f79");animation-delay:-0.0s}
-.lkdeco .f7{left:83.037%;top:25.017%;width:4.296%;height:49.832%;background-image:url("/remote/looks/hose-tulip.webp?v=350a1f79");animation-delay:-0.6s}
+.lkdeco .f7{left:83.037%;top:25.017%;width:4.296%;height:49.832%;background-image:url("/remote/looks/hose-tulip.webp?v=350a1f79");animation-delay:-0.8s}
 .lkdeco .f8{left:73.153%;top:75.055%;width:7.398%;height:52.946%;background-image:url("/remote/looks/hose-daisy.webp?v=47ab3c01");animation-delay:-0.0s}
-.lkdeco .f9{left:8.556%;top:87.306%;width:6.963%;height:49.832%;background-image:url("/remote/looks/hose-daisy.webp?v=47ab3c01");animation-delay:-0.6s}
-.lkdeco .h2{left:0;top:73.88%;width:100%;height:26.146%;background-image:url("/remote/looks/hose-h2.webp?v=ebaf35c1");animation-delay:-.3s}
+.lkdeco .f9{left:8.556%;top:87.306%;width:6.963%;height:49.832%;background-image:url("/remote/looks/hose-daisy.webp?v=47ab3c01");animation-delay:-0.8s}
+.lkdeco .h2{left:0;top:73.88%;width:100%;height:26.146%;background-image:url("/remote/looks/hose-h2.webp?v=ebaf35c1");animation-delay:-.4s}
 .lkdeco .h3{left:0;top:84.557%;width:100%;height:15.469%;background-image:url("/remote/looks/hose-h3.webp?v=df028d60")}
-/* everything dances to the same beat (1.6s = two gentle bounces) */
-@keyframes ct-cloud{0%,50%,100%{translate:0 -2px;scale:1 1;animation-timing-function:cubic-bezier(.4,0,.6,1)}25%,75%{translate:0 2px;scale:1.025 .97;animation-timing-function:cubic-bezier(.4,0,.6,1)}}
-@keyframes ct-hill{0%,50%,100%{scale:1 .99}25%,75%{scale:1 1.005}}
-@keyframes ct-tree{0%,50%,100%{scale:1.03 .96;rotate:0deg;animation-timing-function:cubic-bezier(.3,.7,.4,1)}
-  12%{scale:.98 1.03;rotate:-1deg}25%{scale:1 1.01;rotate:-2.5deg;animation-timing-function:cubic-bezier(.5,0,.7,.6)}
-  62%{scale:.98 1.03;rotate:1deg}75%{scale:1 1.01;rotate:2.5deg;animation-timing-function:cubic-bezier(.5,0,.7,.6)}}
-@keyframes ct-flower{0%,100%{rotate:-5deg;scale:1 .95;animation-timing-function:cubic-bezier(.3,.7,.4,1)}12%{scale:1 1.03}25%{rotate:0deg}
-  50%{rotate:5deg;scale:1 .95;animation-timing-function:cubic-bezier(.3,.7,.4,1)}62%{scale:1 1.03}75%{rotate:0deg}}
+/* everything dances to the same beat (2.2s = two small, easy bounces) */
+@keyframes ct-cloud{0%,50%,100%{translate:0 -1px;scale:1 1;animation-timing-function:cubic-bezier(.4,0,.6,1)}25%,75%{translate:0 1px;scale:1.01 .99;animation-timing-function:cubic-bezier(.4,0,.6,1)}}
+@keyframes ct-hill{0%,50%,100%{scale:1 .996}25%,75%{scale:1 1.002}}
+@keyframes ct-tree{0%,50%,100%{scale:1.012 .988;rotate:0deg;animation-timing-function:cubic-bezier(.3,.7,.4,1)}
+  12%{scale:.994 1.01;rotate:-.4deg}25%{scale:1 1.004;rotate:-1deg;animation-timing-function:cubic-bezier(.5,0,.7,.6)}
+  62%{scale:.994 1.01;rotate:.4deg}75%{scale:1 1.004;rotate:1deg;animation-timing-function:cubic-bezier(.5,0,.7,.6)}}
+@keyframes ct-flower{0%,100%{rotate:-2deg;scale:1 .985;animation-timing-function:cubic-bezier(.3,.7,.4,1)}12%{scale:1 1.01}25%{rotate:0deg}
+  50%{rotate:2deg;scale:1 .985;animation-timing-function:cubic-bezier(.3,.7,.4,1)}62%{scale:1 1.01}75%{rotate:0deg}}
 /* ---- old film: grain + flicker over the scenery, a vignette, and dust drifting over everything ---- */
 body::before{display:none}
 body::after{background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .1  0 0 0 0 .1  0 0 0 0 .1  0 0 0 .6 0'/></filter><rect width='100%25' height='100%25' filter='url(%23g)'/></svg>") 0 0/200px 200px;
@@ -2037,11 +2046,11 @@ body::after{background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.or
 main::after{background:radial-gradient(120% 85% at 50% 45%,transparent 55%,rgba(38,38,38,.38) 100%);animation:none}
 html::after{z-index:40;opacity:.5;background:radial-gradient(2px 2px at 23% 31%,rgba(25,25,25,.7),transparent),radial-gradient(1.5px 2.5px at 71% 64%,rgba(25,25,25,.6),transparent),
   radial-gradient(2.5px 1.5px at 44% 82%,rgba(25,25,25,.55),transparent),radial-gradient(1px 34px at 86% 22%,rgba(25,25,25,.3),transparent),radial-gradient(1px 60px at 12% 60%,rgba(250,250,250,.35),transparent);
-  animation:ct-dust 1.6s steps(3) infinite}
+  animation:ct-dust 2.2s steps(3) infinite}
 @keyframes ct-dust{33%{transform:translate(-14vw,9vh) rotate(8deg)}66%{transform:translate(11vw,-13vh) rotate(-5deg)}}
 .card .pw img,.dhead .pw img,.np .art img,.dbg img,.npbg{filter:grayscale(1) contrast(1.08)}
-.page.enter{animation:ct-iris .36s cubic-bezier(.5,0,.3,1) both}
-@keyframes ct-iris{from{clip-path:circle(0% at 50% 45%)}to{clip-path:circle(150% at 50% 45%)}}
+.page.enter{animation:ct-in .22s ease-out both}
+@keyframes ct-in{from{opacity:0}}
 /* ---- vintage title lettering: cream letters, ink outline, red drop ---- */
 .pcchip h1{font:400 32px/1.15 var(--display);color:#f7f7f7;letter-spacing:.01em;-webkit-text-stroke:6px #191919;paint-order:stroke fill;text-shadow:3px 4px 0 #191919}
 .pcchip h1 small{-webkit-text-stroke:0;text-shadow:none;color:#191919;background:var(--paper);border:2px solid #191919;border-radius:999px;padding:3px 9px;width:max-content;font-weight:800}
@@ -2051,29 +2060,29 @@ html::after{z-index:40;opacity:.5;background:radial-gradient(2px 2px at 23% 31%,
 .seg .pill{top:3px;bottom:3px;height:auto;border-radius:999px;background:var(--t-pri);box-shadow:inset 0 0 0 2px #191919}
 .search{border-width:3px}
 /* ---- the cartoon sun ---- */
-.pad{border:0;background:none;box-shadow:none;overflow:visible;margin-top:44px;margin-bottom:34px;--gx:0px;--gy:0px;transform-origin:50% 88%;animation:ct-bounce 1.6s infinite;will-change:transform}
+.pad{border:0;background:none;box-shadow:none;overflow:visible;margin-top:44px;margin-bottom:34px;--gx:0px;--gy:0px;transform-origin:50% 88%;animation:ct-bounce 2.2s infinite;will-change:transform}
 .pad:has(.left.hit){--gx:-5px}.pad:has(.right.hit){--gx:5px}.pad:has(.up.hit){--gy:-6px}.pad:has(.down.hit){--gy:6px}
 .pad::before{display:none!important}
 .padfx{display:block!important;position:absolute;inset:-9%;z-index:0;pointer-events:none;border-radius:0;background:url("/remote/looks/hose-face.webp?v=84f213ec") center/100% 100% no-repeat;-webkit-mask:none;mask:none;filter:none}
 .padfx::before{content:"";position:absolute;inset:0;background:url("/remote/looks/hose-rays.webp?v=8489be13") center/100% 100% no-repeat;z-index:-1;
-  animation:ct-rays 1.6s infinite,ct-rayspin 3.2s steps(4) infinite;will-change:transform}
+  animation:ct-rays 2.2s infinite,ct-rayspin 4.4s steps(4) infinite;will-change:transform}
 /* squash on landing, stretch on take-off, float at the top, head-bob left then right */
 @keyframes ct-bounce{
-  0%,100%{translate:0 0;scale:1.04 .96;rotate:0deg;animation-timing-function:cubic-bezier(.3,.7,.4,1)}
-  12% {translate:0 -2px;scale:.98 1.03;rotate:-1deg;animation-timing-function:cubic-bezier(.3,.7,.4,1)}
-  25% {translate:0 -6px;scale:.995 1.01;rotate:-1.5deg;animation-timing-function:cubic-bezier(.5,0,.7,.6)}
-  50% {translate:0 0;scale:1.04 .96;rotate:0deg;animation-timing-function:cubic-bezier(.3,.7,.4,1)}
-  62% {translate:0 -2px;scale:.98 1.03;rotate:1deg;animation-timing-function:cubic-bezier(.3,.7,.4,1)}
-  75% {translate:0 -6px;scale:.995 1.01;rotate:1.5deg;animation-timing-function:cubic-bezier(.5,0,.7,.6)}}
-@keyframes ct-rays{0%,50%,100%{scale:1.02}12%,62%{scale:.98}25%,75%{scale:1}}
-@keyframes ct-rayspin{0%{rotate:0deg}25%{rotate:2deg}50%{rotate:0deg}75%{rotate:-2deg}}
+  0%,100%{translate:0 0;scale:1.012 .988;rotate:0deg;animation-timing-function:cubic-bezier(.3,.7,.4,1)}
+  12% {translate:0 -1px;scale:.996 1.008;rotate:-.4deg;animation-timing-function:cubic-bezier(.3,.7,.4,1)}
+  25% {translate:0 -2.5px;scale:1 1.003;rotate:-.6deg;animation-timing-function:cubic-bezier(.5,0,.7,.6)}
+  50% {translate:0 0;scale:1.012 .988;rotate:0deg;animation-timing-function:cubic-bezier(.3,.7,.4,1)}
+  62% {translate:0 -1px;scale:.996 1.008;rotate:.4deg;animation-timing-function:cubic-bezier(.3,.7,.4,1)}
+  75% {translate:0 -2.5px;scale:1 1.003;rotate:.6deg;animation-timing-function:cubic-bezier(.5,0,.7,.6)}}
+@keyframes ct-rays{0%,50%,100%{scale:1.006}12%,62%{scale:.994}25%,75%{scale:1}}
+@keyframes ct-rayspin{0%{rotate:0deg}25%{rotate:1deg}50%{rotate:0deg}75%{rotate:-1deg}}
 .pad::after{z-index:1;-webkit-mask:radial-gradient(closest-side,transparent 56%,#000 58%);mask:radial-gradient(closest-side,transparent 56%,#000 58%);background:conic-gradient(from calc(var(--a,0deg) - 45deg),transparent 0deg,rgba(248,248,248,.45) 30deg,rgba(248,248,248,.45) 60deg,transparent 90deg)}
 .pad .ar{z-index:2;color:#191919;filter:drop-shadow(0 0 3px #f7f7f7) drop-shadow(0 0 1px #f7f7f7)}
 .pad .ar svg{stroke-width:3.4}
 .pad .ar.hit{color:#646464}
 .pad .ok{z-index:3;left:25%;top:25%;width:50%;height:50%;border:0;font-size:0;color:transparent;overflow:visible;
   background:url("/remote/looks/hose-pupil.webp?v=cf8cbf82") calc(36.18% + var(--gx)) calc(28.74% + var(--gy))/13.2% 22.4% no-repeat,url("/remote/looks/hose-pupil.webp?v=cf8cbf82") calc(63.82% + var(--gx)) calc(28.74% + var(--gy))/13.2% 22.4% no-repeat,
-    url("/remote/looks/hose-eyew.webp?v=dd5c25a2") 32.24% 19.6%/24% 37.5% no-repeat,url("/remote/looks/hose-eyew.webp?v=dd5c25a2") 67.76% 19.6%/24% 37.5% no-repeat;transition:transform .45s cubic-bezier(.3,1.4,.4,1)}
+    url("/remote/looks/hose-eyew.webp?v=dd5c25a2") 32.24% 19.6%/24% 37.5% no-repeat,url("/remote/looks/hose-eyew.webp?v=dd5c25a2") 67.76% 19.6%/24% 37.5% no-repeat;transition:transform .45s cubic-bezier(.3,1.12,.4,1)}
 .pad .ok::before{display:block;content:"";position:absolute;left:24.5%;width:51%;top:12.25%;height:37.5%;border-radius:0;transform:scaleY(0);transform-origin:50% 0;
   background:radial-gradient(closest-side,#f0f0f0 91%,#191919 92.5% 97.5%,transparent 99%) left/47.06% 100% no-repeat,radial-gradient(closest-side,#eeeeee 91%,#191919 92.5% 97.5%,transparent 99%) right/47.06% 100% no-repeat;
   animation:ct-blink 4.2s steps(1) infinite;opacity:1}
@@ -2084,7 +2093,7 @@ html::after{z-index:40;opacity:.5;background:radial-gradient(2px 2px at 23% 31%,
 .padhint{color:#191919;font-weight:700;background:var(--paper);border:2px solid #191919;border-radius:999px;width:max-content;max-width:100%;margin:6px auto 16px;padding:3px 10px}
 /* keys: chunky ink buttons that squash when pressed */
 .key{color:#191919;font-weight:800;text-shadow:0 0 4px #f2f2f2,0 0 2px #f2f2f2}
-.key svg{border:3px solid #191919;box-shadow:inset 0 -5px 0 rgba(109,109,109,.18),0 4px 0 #191919;transition:transform .45s cubic-bezier(.3,1.4,.4,1)}
+.key svg{border:3px solid #191919;box-shadow:inset 0 -5px 0 rgba(109,109,109,.18),0 4px 0 #191919;transition:transform .45s cubic-bezier(.3,1.12,.4,1)}
 .key.prs svg,.key:active svg{transform:scale(1.05,.92);transition:transform .06s}
 #kclose svg{color:#646464}
 nav{border-width:3px}
@@ -2103,7 +2112,7 @@ nav button.on{box-shadow:inset 0 0 0 2px #191919,inset 0 -4px 0 rgba(0,0,0,.18)}
 input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--acc) var(--p,0%),rgba(25,25,25,.2) var(--p,0%))}
 input[type=range]::-webkit-slider-thumb{background:#f2f2f2;box-shadow:0 0 0 3px #191919}
 .prs{filter:none!important}
-.btn,.ep,.pcrow,.copy,.seas button,nav button,.hbtn{transition:transform .45s cubic-bezier(.3,1.4,.4,1)}
+.btn,.ep,.pcrow,.copy,.seas button,nav button,.hbtn{transition:transform .45s cubic-bezier(.3,1.12,.4,1)}
 .btn.prs,.seas button.prs,nav button.prs,.hbtn.prs{transform:scale(1.04,.94)!important;transition:transform .06s!important}
 .rip{display:none}
 html.lk-cartoon #bgcard .bgopt.pri{background:radial-gradient(26% 7% at 24% 9%,rgba(255,255,255,.8) 94%,rgba(255,255,255,0) 100%),radial-gradient(130% 100% at 30% 10%,color-mix(in srgb,var(--acc) 55%,#f7f7f7) 0,var(--acc) 52%,color-mix(in srgb,var(--acc) 70%,#000) 100%)}
@@ -2121,7 +2130,7 @@ html.lk-cartoon #bgcard .bgopt{box-shadow:inset 0 -4px 0 rgba(0,0,0,.12),0 4px 0
   --t-panel:#fff6fb;--t-pb:#5a1f45;--t-psh:var(--bev);--t-btn:#fff6fb;--t-bcol:#4a1838;--t-keyc:#ff4d8d;
   --t-pri:#ff5c9e;--t-pricol:#fff;--t-prish:inset -4px -4px 0 #d63a7c,inset 4px 4px 0 #ffa6cb;
   --t-nav:#fff6fb;--t-navb:#5a1f45;--t-navr:0px;--t-navsh:var(--bev);--t-sheet:#fff6fb;--t-page:#d6f6f2;
-  --t-pad:none;--t-padb:transparent;--t-padsh:none;--t-ok:transparent;--t-okc:transparent;--t-oksh:none;--t-arc:#fff;--t-star:rgba(90,31,69,.25);--t-hfx:3px 3px 0 #5a1f45}
+  --t-pad:none;--t-padb:transparent;--t-padsh:none;--t-ok:transparent;--t-okc:transparent;--t-oksh:none;--t-arc:#fff;--t-star:rgba(90,31,69,.25);--t-hfx:none}
 body.shows{--t-pri:#1fae98;--t-prish:inset -4px -4px 0 #127a6a,inset 4px 4px 0 #6fe0cc}
 html{background:#c4f4f0}
 body::before{background:url("/remote/looks/axo-bg.webp?v=b1bc5c3f") center bottom/cover;image-rendering:pixelated}
@@ -2130,11 +2139,11 @@ body::after{inset:0 0 -256px 0;background:url("/remote/looks/axo-bubbles.webp?v=
 @keyframes ax-up{to{transform:translateY(-256px)}}
 /* two axolotls swimming about: a 4-frame swim cycle while they cross, pause, turn round */
 html::after,main::after{inset:auto;left:0;width:144px;height:88px;background:url("/remote/looks/axo-swim.webp?v=d0f3d0a9") 0 0/576px 88px;image-rendering:pixelated;
-  will-change:transform;animation:ax-swim .6s steps(4) infinite,ax-path 30s linear infinite}
+  will-change:transform;animation:ax-path 30s linear infinite}
 html::after{top:58%}
-main::after{top:30%;width:108px;height:66px;background-size:432px 66px;animation:ax-swim2 .7s steps(4) infinite,ax-path2 41s linear -12s infinite;opacity:.85}
-@keyframes ax-swim{to{background-position:-576px 0}}
-@keyframes ax-swim2{to{background-position:-432px 0}}
+main::after{top:30%;width:108px;height:66px;background-size:432px 66px;animation:ax-path2 41s linear -12s infinite;opacity:.85}
+html.axf1::after{background-position:-144px 0}html.axf2::after{background-position:-288px 0}html.axf3::after{background-position:-432px 0}
+html.axg1 main::after{background-position:-108px 0}html.axg2 main::after{background-position:-216px 0}html.axg3 main::after{background-position:-324px 0}
 @keyframes ax-path{0%{transform:translate(-160px,0)}20%{transform:translate(18vw,-14px)}26%{transform:translate(26vw,-6px)}46%{transform:translate(calc(100vw + 20px),10px)}
   46.01%{transform:translate(calc(100vw + 20px),10px) scaleX(-1)}70%{transform:translate(52vw,-10px) scaleX(-1)}76%{transform:translate(44vw,-2px) scaleX(-1)}100%{transform:translate(-160px,0) scaleX(-1)}}
 @keyframes ax-path2{0%{transform:translate(calc(100vw + 20px),0) scaleX(-1)}50%{transform:translate(-130px,18px) scaleX(-1)}50.01%{transform:translate(-130px,18px)}100%{transform:translate(calc(100vw + 20px),0)}}
@@ -2142,13 +2151,13 @@ main::after{top:30%;width:108px;height:66px;background-size:432px 66px;animation
 .search,.brow select,.seas button,.ep,.copy,.rhero,.seacard,.qstrip,.vol,.tracks>div,.pcrow,.pchero,.bgcard,#upd,.chips span,.scores,.mopts,.toast,.btn,.hbtn,.key svg,.sx,
 .where .wseg,.bhead span,.tpad,.mbtns,nav,.seg,.card .pw,.dhead .pw,.np .art,.ctl .big,.ep .pl,.ep .qa,.our{clip-path:var(--px);border-radius:0!important}
 .search,.brow select,.btn,.ep,.copy,.rhero,.seacard,.pcrow,.tracks>div,.vol,.qstrip,.bgcard,.scores,.seas button{border:3px solid #5a1f45!important}
-.pcchip h1{font:700 26px/1.05 var(--display);color:#ff4d8d;text-shadow:0 3px 0 #5a1f45;letter-spacing:.02em}
+.pcchip h1{font:700 26px/1.1 var(--display);color:#ff6fa3;text-shadow:-1px -1px 0 #5a1f45,1px -1px 0 #5a1f45,-1px 1px 0 #5a1f45,1px 1px 0 #5a1f45,-2px 0 0 #5a1f45,2px 0 0 #5a1f45,0 -2px 0 #5a1f45,0 2px 0 #5a1f45;letter-spacing:.02em}
 .pcchip h1 small{font:400 11px var(--font);letter-spacing:.06em;color:#4a1838;text-shadow:none;background:#fff6fb;padding:4px 6px;box-shadow:inset 0 0 0 2px #5a1f45;margin-bottom:8px;width:max-content;max-width:100%}
-.bhead h2,.dhead h2,.np h2{font-family:var(--display);color:#ff4d8d;text-shadow:0 3px 0 #5a1f45;letter-spacing:.02em}
+.bhead h2,.dhead h2,.np h2{font-family:var(--display);color:#ff6fa3;text-shadow:-1px -1px 0 #5a1f45,1px -1px 0 #5a1f45,-1px 1px 0 #5a1f45,1px 1px 0 #5a1f45,-2px 0 0 #5a1f45,2px 0 0 #5a1f45,0 -2px 0 #5a1f45,0 2px 0 #5a1f45;letter-spacing:.02em}
 .hbtn{background:#fff6fb;color:#5a1f45;border:3px solid #5a1f45;box-shadow:var(--bev)}
 .seg{border:3px solid #5a1f45;background:#fff6fb;padding:4px;box-shadow:var(--bev)}
 .seg button{font:700 14px var(--font);letter-spacing:.04em;text-transform:none;color:#9a6486;padding:9px 0}
-.seg button.on{color:#fff;text-shadow:2px 2px 0 rgba(90,31,69,.5)}
+.seg button.on{color:#fff;text-shadow:none}
 .seg .pill{top:4px;bottom:4px;height:auto;border-radius:0;background:var(--t-pri);box-shadow:var(--t-prish);transition:left .3s steps(5),width .3s steps(5)}
 .search input,.search input::placeholder{font-family:var(--font)}
 /* the lily pad + axolotl face */
@@ -2163,8 +2172,8 @@ main::after{top:30%;width:108px;height:66px;background-size:432px 66px;animation
 .pad .ar.right::before{background-position:-36px 0}.pad .ar.down::before{background-position:-72px 0}.pad .ar.left::before{background-position:-108px 0}
 .pad .ar.hit{transform:translateY(2px) scale(1.15)}
 .pad .ok{left:22%;width:56%;top:26%;height:45%;border-radius:0;background:url("/remote/looks/axo-face.webp?v=08fba2a8") 0 0/200% 100% no-repeat;image-rendering:pixelated;font-size:0;
-  will-change:transform;animation:ax-blink 4.5s steps(1) infinite,ax-bob 1.2s steps(2) infinite;transition:none}
-@keyframes ax-blink{0%,91%{background-position:0 0}92%,96%{background-position:100% 0}97%,100%{background-position:0 0}}
+  will-change:transform;animation:ax-bob 1.2s steps(2) infinite;transition:none}
+html.axblink .pad .ok{background-position:100% 0}
 @keyframes ax-bob{50%{transform:translateY(-3px)}}
 .pad .ok.hit{animation:none;background-position:100% 0;transform:scale(.9,.84)}
 .padhint{font:400 12px var(--font);color:#4a1838;background:rgba(255,246,251,.85);width:max-content;max-width:100%;margin:8px auto 18px;padding:4px 8px;box-shadow:inset 0 0 0 2px #5a1f45}
@@ -2270,9 +2279,10 @@ body::after{inset:-500px 0 0 -500px;background:url("/remote/looks/ice-snow2.webp
     radial-gradient(circle at 50% 55%,rgba(255,255,255,.55),rgba(214,232,248,.65) 62%,rgba(178,208,236,.85) 88%,rgba(240,248,255,.95) 97%,rgba(150,185,220,.6) 100%);
   box-shadow:inset 0 2px 1px rgba(255,255,255,.9),inset 0 -14px 30px rgba(110,160,210,.25),0 40px 60px -34px rgba(30,70,120,.6),0 0 0 1px rgba(255,255,255,.8)}
 .padfx{display:block!important;position:absolute;inset:12%;pointer-events:none;z-index:0;background:url("/remote/looks/ice-flake.webp?v=a40a4847") center/contain no-repeat;opacity:.14}
-.pad::before{inset:0;border:0;border-radius:50%;overflow:hidden;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.75) 50%,transparent 60%) -150% 0/200% 100% no-repeat;
-  -webkit-mask:radial-gradient(closest-side,#000 99%,transparent);mask:radial-gradient(closest-side,#000 99%,transparent);will-change:opacity;animation:ic-glint 9s ease-in-out infinite}
-@keyframes ic-glint{0%,70%{background-position:-150% 0}100%{background-position:250% 0}}
+.pad{overflow:hidden;isolation:isolate}
+.pad::before{inset:0;border:0;border-radius:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.75) 50%,transparent 70%);
+  transform:translateX(-120%);will-change:transform;animation:ic-glint 9s ease-in-out infinite}
+@keyframes ic-glint{0%,70%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
 .pad::after{z-index:1;background:radial-gradient(closest-side,transparent 68%,rgba(47,111,192,.14) 86%,transparent);-webkit-mask:conic-gradient(from calc(var(--a,0deg) - 45deg),#000 0 90deg,transparent 90deg);mask:conic-gradient(from calc(var(--a,0deg) - 45deg),#000 0 90deg,transparent 90deg)}
 .pad .ar{z-index:2}.pad .ar.hit{color:var(--acc)}
 .pad .ok{z-index:3;background:linear-gradient(180deg,#fff,#eef4fa);color:var(--acc);font:800 15px var(--font);letter-spacing:.2em;text-indent:.2em;
@@ -2297,6 +2307,11 @@ body::before{background:url("/remote/looks/ice-frost.webp?v=b4d45c8a") center/co
 .padfx{display:none!important}
 </style>
 <style id="lk-shared">
+/* no ligatures anywhere: several of the looks' fonts draw "fi" as one odd glyph ("One finger" showed as "One Anger") */
+html,body,button,input,select,textarea{font-variant-ligatures:none;font-feature-settings:"liga" 0,"clig" 0,"dlig" 0}
+/* hidden pages keep their layout instead of being thrown away, so opening a tab again is instant; while hidden, nothing in them is drawn or animated */
+.page.hidden{display:block!important;content-visibility:hidden;visibility:hidden;pointer-events:none}
+#p-mouse.hidden{display:flex!important}
 /* switching tabs: the moving scenery pauses for ~0.4s so the new page can draw without fighting it */
 html.pgsw body::before,html.pgsw body::after,html.pgsw::after,html.pgsw main::after,html.pgsw .lkdeco *,html.pgsw .lkdeco *::before,html.pgsw .pad,html.pgsw .pad::before,html.pgsw .padfx::before,html.pgsw .padfx::after{animation-play-state:paused!important}
 nav button,nav button span{transition-duration:.22s!important}
@@ -2470,7 +2485,7 @@ html #sets #lkcred a{color:#b9b4d0;text-decoration:underline;text-underline-offs
   </div></section>
   <!-- TOUCHPAD -->
   <section class="page hidden" id="p-mouse"><div class="mwrap">
-    <div class="tpad" id="tpad"><div class="tphint" id="tphint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-.5V4a1.5 1.5 0 0 1 3 0v6m0-1.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-.5a7 7 0 0 1-5.6-2.8L3.2 15a1.6 1.6 0 0 1 2.5-2L8 15V7.5a1.5 1.5 0 0 1 3 0"/></svg>
+    <div class="tpad" id="tpad"><div class="tphint" id="tphint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 14a8 8 0 0 1-8 8"/><path d="M18 11v-1a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1"/><path d="M10 9.5V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v10"/><path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
       <b>Touchpad</b><span>One finger moves the mouse · tap to click<br>Two fingers: tap to right-click · drag to scroll</span></div></div>
     <div class="mbtns"><button class="mb" data-b="left">Left click</button><button class="mb" data-b="right">Right click</button></div>
     <div class="mopts"><span>Speed</span><input type="range" id="msens" min="6" max="40" value="16"><b id="msensv">1.6×</b></div>
@@ -2816,12 +2831,16 @@ $$(".keys [data-k]").forEach(b => b.onclick = () => { buzz(); send(b.dataset.k);
 
 /* ---------------- browse ---------------- */
 async function loadLib(force) {
-  if (S.lib && !force && Date.now() - S.libAt < 60000) return gridSig() === S.gridSig && $("#grid").childElementCount ? undefined : drawGrid();
+  const same = () => gridSig() === S.gridSig && ($("#grid").childElementCount || S.btab === "playlists");
+  if (S.lib && !force && Date.now() - S.libAt < 60000) return same() ? undefined : drawGrid();
   if (!S.lib) { $("#grid").innerHTML = ""; $("#bempty").classList.remove("hidden"); $("#bempty").innerHTML = `<span class="spin"></span>`; }
   try {
     const r = await post("library");
     if (r.error) { if (!S.lib) { $("#bempty").innerHTML = `<b>Can't load your library</b>${esc(r.error)}`; } return; }
-    S.lib = r; S.libAt = Date.now(); S.libTry = 0; setTv(true); drawGrid();
+    S.libAt = Date.now(); S.libTry = 0; setTv(true);
+    let js = ""; try { js = JSON.stringify(r); } catch (_) {}
+    if (S.lib && js && js === S.libJson) { if (!same()) drawGrid(); return; }   // nothing new: keep the grid as it is (no rebuild, no flicker)
+    S.lib = r; S.libJson = js; S.libRev = (S.libRev || 0) + 1; drawGrid();
   } catch (e) {
     if (!S.lib && e.message !== "not paired") $("#bempty").innerHTML = `<b>Can't reach the PC</b>Check you're on the same Wi-Fi.`;
     // right after the app opens the phone's Wi-Fi or the PC can be a moment behind: keep trying quietly
@@ -2898,7 +2917,7 @@ function watchImgs(g) {
   $$("img[data-src]", g).forEach(im => gridObs.observe(im));
 }
 // what the grid was last drawn from: opening Browse again only redraws when something actually changed
-function gridSig() { try { return [S.libAt, S.btab, S.q, S.sort, S.pl, JSON.stringify(S.lib?.ratings || {}).length, JSON.stringify(S.lib?.playlists || []).length].join("|"); } catch (_) { return Math.random(); } }
+function gridSig() { try { return [S.libRev, S.btab, S.q, S.sort, S.pl, JSON.stringify(S.lib?.ratings || {}).length, JSON.stringify(S.lib?.playlists || []).length].join("|"); } catch (_) { return Math.random(); } }
 function drawGrid() {
   S.gridSig = gridSig();
   document.body.classList.toggle("plmode", S.btab === "playlists");
@@ -3738,7 +3757,7 @@ function setLook(l) {
   l = LOOKS[l] ? l : "new"; lookNow = l;
   for (const k of LOOK_SHEETS) { const el = document.getElementById("lk-" + k); if (el) el.disabled = !LOOKS[l].includes(k); }
   document.documentElement.className = "lk-" + l;
-  store("mglook", l); drawLooks(); lookVideo(l);
+  store("mglook", l); drawLooks(); lookVideo(l); window.axSprites && axSprites();
   window.lgRefresh && lgRefresh(30);
   requestAnimationFrame(() => { $$(".seg").forEach(segPill); fold(); });
 }
@@ -3754,6 +3773,22 @@ function lookVideo(l) {
 }
 document.addEventListener("visibilitychange", () => { const v = document.querySelector(".lkvid"); if (!v || !v.getAttribute("src")) return; if (document.hidden) v.pause(); else { const p = v.play(); if (p) p.catch(() => {}); } });
 lookVideo(lookNow);
+/* Axolotl's little sprite animations (swim cycles, blinking): a few frame flips a second from a timer, only while that look is showing */
+(function () {
+  const H = document.documentElement; let t1 = 0, t2 = 0, tb = 0, f1 = 0, f2 = 0;
+  const still = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (_) { return false; } };
+  function stop() { clearInterval(t1); clearInterval(t2); clearTimeout(tb); t1 = t2 = tb = 0; H.classList.remove("axf1", "axf2", "axf3", "axg1", "axg2", "axg3", "axblink"); }
+  function blink() { tb = setTimeout(() => { H.classList.add("axblink"); tb = setTimeout(() => { H.classList.remove("axblink"); blink(); }, 220); }, 4100); }
+  function start() {
+    if (t1) return;
+    t1 = setInterval(() => { H.classList.remove("axf" + f1); f1 = (f1 + 1) % 4; if (f1) H.classList.add("axf" + f1); }, 150);
+    t2 = setInterval(() => { H.classList.remove("axg" + f2); f2 = (f2 + 1) % 4; if (f2) H.classList.add("axg" + f2); }, 175);
+    blink();
+  }
+  window.axSprites = () => { if (H.classList.contains("lk-axolotl") && !document.hidden && !still()) { stop(); f1 = f2 = 0; start(); } else stop(); };
+  document.addEventListener("visibilitychange", window.axSprites);
+  window.axSprites();
+})();
 function openSets() { buzz(10); drawLooks(); $("#sets").classList.remove("hidden", "closing"); }
 function closeSets() { const el = $("#sets"); if (el.classList.contains("hidden")) return false; el.classList.add("closing"); setTimeout(() => el.classList.add("hidden"), 200); return true; }
 $("#setbtn").onclick = openSets;
@@ -3904,7 +3939,7 @@ async function watch() {
 let started = false;
 function start() { segPill($("#tvtabs")); segPill($("#btabs")); ping(); watch(); if (started) return; started = true; setInterval(() => { if (!document.hidden && !gone) ping(); }, 4000); }
 (async () => {
-  try { const h = await (await fetch("/remote/hello")).json(); S.name = h.name || ""; S.ips = h.ips || []; $("#pcname").firstChild.textContent = h.name || "Movie Guide"; } catch (_) {}
+  try { const h = await (await fetch("/remote/hello")).json(); S.name = h.name || ""; S.ips = h.ips || []; S.ui = h.ui || ""; $("#pcname").firstChild.textContent = h.name || "Movie Guide"; } catch (_) {}
   rememberPc();
   S.token = phoneKey();                                    // the same key for every PC
   requestAnimationFrame(() => { segPill($("#tvtabs")); segPill($("#btabs")); });
@@ -3975,38 +4010,63 @@ function start() { segPill($("#tvtabs")); segPill($("#btabs")); ping(); watch();
     if (qx > qy || open) return [r - qx, Math.sign(px) || 1, 0];
     return [r - qy, 0, Math.sign(py) || 1];
   }
-  function maps(W, H, R, bez) {
-    const key = [W, H, bez].concat(R.map(Math.round)).join(",");
-    if (cache.has(key)) return cache.get(key);
+  // dome: how strongly a round piece magnifies what's behind it (a real convex lens), 0 = flat glass that only bends at its rim
+  function maps(W, H, R, bez, dome) {
+    const key = [W, H, bez, dome].concat(R.map(Math.round)).join(",");
+    if (cache.has(key)) return Promise.resolve(cache.get(key));
+    const hw = W / 2, hh = H / 2;
+    // displacement (red = sideways, green = up/down; 128 = straight through)
     const dc = document.createElement("canvas"); dc.width = W; dc.height = H;
     const dx = dc.getContext("2d"), di = dx.createImageData(W, H), D = di.data;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = (y * W + x) * 4; D[i] = D[i + 1] = D[i + 2] = 128; D[i + 3] = 255;
       const g = geo(x + .5, y + .5, W, H, R), d = g[0];
-      if (d < 0 || d >= bez) continue;
-      const m = Math.pow(1 - d / bez, 2.2);                     // steepest right at the rim, flat inside
-      D[i] = Math.round(128 - g[1] * m * 127); D[i + 1] = Math.round(128 - g[2] * m * 127);
+      if (d < 0) continue;
+      let ox = 0, oy = 0;
+      if (d < bez) { const m = Math.pow(1 - d / bez, 2.2); ox = g[1] * m; oy = g[2] * m; }   // the rim: steepest right at the edge
+      if (dome) { ox += (x + .5 - hw) / hw * dome; oy += (y + .5 - hh) / hh * dome; }        // the dome: everything drawn toward the middle = magnified
+      D[i] = Math.max(0, Math.min(255, Math.round(128 - ox * 127))); D[i + 1] = Math.max(0, Math.min(255, Math.round(128 - oy * 127)));
     }
     dx.putImageData(di, 0, 0);
-    const k = Math.min(2, window.devicePixelRatio || 1), SW = Math.round(W * k), SH = Math.round(H * k);
+    // light: a hard bright rim facing the sun, a soft reflection of it on the near side of the body, and the light
+    // that passed through, focused into a warm caustic on the far side
+    const k = Math.min(1.5, window.devicePixelRatio || 1), SW = Math.round(W * k), SH = Math.round(H * k);
     const sc = document.createElement("canvas"); sc.width = SW; sc.height = SH;
     const sx = sc.getContext("2d"), si = sx.createImageData(SW, SH), S2 = si.data;
+    const round = dome > 0;
     for (let y = 0; y < SH; y++) for (let x = 0; x < SW; x++) {
-      const g = geo((x + .5) / k, (y + .5) / k, W, H, R), d = g[0];
-      if (d < 0 || d >= bez) continue;
-      const lam = g[1] * LX + g[2] * LY, lit = Math.max(0, lam), back = Math.max(0, -lam), t = d / bez;
-      const cov = Math.min(1, d * k + .5);                      // smooth outer edge
-      const w = (Math.exp(-d / 1.3) * (.2 + .8 * Math.pow(lit, 1.4)) + .3 * lit * lit * Math.pow(1 - t, 3)) * cov;
-      const c = .34 * back * back * Math.exp(-Math.pow((t - .42) / .2, 2)) * cov;   // light that came through, landing on the far rim
-      const a = Math.min(1, w + c); if (a < .004) continue;
+      const X = (x + .5) / k, Y = (y + .5) / k, g = geo(X, Y, W, H, R), d = g[0];
+      if (d < 0) continue;
+      const cov = Math.min(1, d * k + .5);
+      let w = 0, c = 0;
+      if (d < bez) {
+        const lam = g[1] * LX + g[2] * LY, lit = Math.max(0, lam), back = Math.max(0, -lam), t = d / bez;
+        w = Math.exp(-d / 1.1) * (.15 + .95 * Math.pow(lit, 1.6)) + .38 * lit * lit * Math.pow(1 - t, 3);
+        c = .4 * back * back * Math.exp(-Math.pow((t - .42) / .2, 2));
+      }
+      if (round) {
+        const u = (X - hw) / hw, v = (Y - hh) / hh;
+        const e1 = Math.pow((u + .42) / .3, 2) + Math.pow((v + .5) / .16, 2);               // the sun's reflection, up and to the left
+        w += .5 * Math.exp(-e1 * 1.6);
+        const e2 = Math.pow((u - .4) / .36, 2) + Math.pow((v - .5) / .26, 2);               // the caustic, low and to the right
+        c += .3 * Math.exp(-e2 * 1.4);
+      } else {
+        const v = Y / H, u = X / W;                                                          // flat glass: a faint glare band from the corner
+        w += .07 * Math.exp(-Math.pow((u + v - .35) / .18, 2));
+      }
+      w *= cov; c *= cov;
+      const al = Math.min(1, w + c); if (al < .004) continue;
       const j = (y * SW + x) * 4, f = c / (w + c);
-      S2[j] = 255; S2[j + 1] = Math.round(255 - 22 * f); S2[j + 2] = Math.round(255 - 60 * f); S2[j + 3] = Math.round(a * 255);
+      S2[j] = 255; S2[j + 1] = Math.round(255 - 26 * f); S2[j + 2] = Math.round(255 - 70 * f); S2[j + 3] = Math.round(al * 255);
     }
     sx.putImageData(si, 0, 0);
-    const out = {disp: dc.toDataURL("image/png"), spec: sc.toDataURL("image/png")};
-    if (cache.size > 40) cache.clear();
-    cache.set(key, out);
-    return out;
+    const url = cv => new Promise(res => { try { cv.toBlob(bl => res(bl ? URL.createObjectURL(bl) : cv.toDataURL("image/png")), "image/png"); } catch (_) { res(cv.toDataURL("image/png")); } });
+    return Promise.all([url(dc), url(sc)]).then(([disp, spec]) => {
+      const out = {disp, spec};
+      if (cache.size > 40) { for (const v of cache.values()) { try { URL.revokeObjectURL(v.disp); URL.revokeObjectURL(v.spec); } catch (_) {} } cache.clear(); }
+      cache.set(key, out);
+      return out;
+    });
   }
   function filterXML(id, W, H, url, scale, blur) {
     const ch = (s, res, m) => `<feDisplacementMap in="b" in2="m" scale="${s.toFixed(1)}" xChannelSelector="R" yChannelSelector="G" result="${res}0"/><feColorMatrix in="${res}0" type="matrix" values="${m}" result="${res}"/>`;
@@ -4022,29 +4082,39 @@ function start() { segPill($("#tvtabs")); segPill($("#btabs")); ping(); watch();
       `<feComposite in="rg" in2="c" operator="arithmetic" k2="1" k3="1" result="rgb"/>` +
       `<feColorMatrix in="rgb" type="saturate" values="1.35"/></filter>`;
   }
-  function refresh() {
+  let running = false, again = false;
+  async function refresh() {
     clearTimeout(timer); timer = 0;
+    if (running) { again = true; return; }
     const els = [...document.querySelectorAll(SEL)];
     if (!on() || !supported()) { els.forEach(el => el.classList.remove("lgx")); return; }
     if (!svg) {
       svg = document.createElementNS(NS, "svg"); svg.setAttribute("class", "lgsvg"); svg.setAttribute("aria-hidden", "true");
       svg.setAttribute("width", "0"); svg.setAttribute("height", "0"); document.body.appendChild(svg);
     }
-    let changed = false;
-    for (const el of els) {
-      if (!ids.has(el)) { ids.set(el, "lgf" + (++seq)); ro && ro.observe(el); }
-      const id = ids.get(el), W = Math.round(el.offsetWidth), H = Math.round(el.offsetHeight);
-      if (W < 8 || H < 8) continue;                             // on a page that isn't open: done when it opens
-      const R = radii(el, W, H), small = Math.min(W, H);
-      const bez = Math.round(Math.max(8, Math.min(small * .2, el.id === "pad" ? 40 : 26)));
-      const m = maps(W, H, R, bez), scale = bez * 1.7, blur = el.id === "pad" || el.classList.contains("tpad") ? 1.4 : 0.9;
-      const xml = filterXML(id, W, H, m.disp, scale, blur);
-      if (filters.get(id) !== xml) { filters.set(id, xml); changed = true; }
-      el.style.setProperty("--lgf", `url(#${id})`);
-      el.style.setProperty("--lgspec", `url("${m.spec}")`);
-      el.classList.add("lgx");
-    }
-    if (changed) svg.innerHTML = [...filters.values()].join("");
+    running = true;
+    try {
+      for (const el of els) {
+        if (!on()) break;
+        if (document.documentElement.classList.contains("pgsw")) await new Promise(r => setTimeout(r, 450));   // a tab is opening: wait
+        if (!ids.has(el)) { ids.set(el, "lgf" + (++seq)); ro && ro.observe(el); }
+        const id = ids.get(el), W = Math.round(el.offsetWidth), H = Math.round(el.offsetHeight);
+        if (W < 8 || H < 8) continue;
+        const R = radii(el, W, H), small = Math.min(W, H);
+        const round = R.every(r => r >= small / 2 - 1);                                   // a circle: a real lens
+        const bez = Math.round(Math.max(8, Math.min(small * .2, el.id === "pad" ? 42 : 26)));
+        const dome = round ? (el.id === "pad" ? .3 : .22) : 0;
+        const m = await maps(W, H, R, bez, dome);
+        const scale = bez * 1.8, blur = el.id === "pad" || el.classList.contains("tpad") ? .7 : .5;
+        const xml = filterXML(id, W, H, m.disp, scale, blur);
+        if (filters.get(id) !== xml) { filters.set(id, xml); svg.innerHTML = [...filters.values()].join(""); }
+        el.style.setProperty("--lgf", `url(#${id})`);
+        el.style.setProperty("--lgspec", `url("${m.spec}")`);
+        el.classList.add("lgx");
+        await new Promise(r => setTimeout(r, 16));                                          // let a frame through
+      }
+    } finally { running = false; }
+    if (again) { again = false; soon(60); }
   }
   const soon = ms => { clearTimeout(timer); timer = setTimeout(refresh, ms == null ? 140 : ms); };
   try { ro = new ResizeObserver(() => { if (on()) soon(); }); } catch (_) {}
@@ -4052,6 +4122,23 @@ function start() { segPill($("#tvtabs")); segPill($("#btabs")); ping(); watch();
   addEventListener("resize", () => soon());
   try { document.fonts.ready.then(() => soon(0)); } catch (_) {}
   soon(0);
+})();
+
+/* the PC got a newer remote page (Movie Guide updated): load it by itself instead of showing the old one */
+(function () {
+  let busy = false;
+  async function check(anyTime) {
+    if (busy || document.hidden || !S.ui) return;
+    if (!anyTime && (S.page === "play" || $("#sheet").classList.contains("on") || (document.activeElement && document.activeElement.matches("input,textarea")))) return;
+    busy = true;
+    try {
+      const h = await (await fetch("/remote/hello", {cache: "no-store"})).json();
+      if (h.ui && h.ui !== S.ui) location.reload();
+    } catch (_) {} finally { busy = false; }
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) check(true); });
+  addEventListener("focus", () => check(true));
+  setInterval(() => check(false), 90000);
 })();
 </script>
 </body>
