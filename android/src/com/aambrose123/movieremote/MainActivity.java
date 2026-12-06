@@ -125,6 +125,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         web.onResume();
+        checkGithubUpdate();                                // straight from GitHub: no PC needed (at most once an hour)
     }
 
     @Override
@@ -318,6 +319,75 @@ public class MainActivity extends Activity {
             Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(i);
+        } catch (Exception ignored) {
+        }
+    }
+
+    static final String GH_LATEST = "https://github.com/AAmbrose123/MovieGuide/releases/latest/download/";
+
+    /** Ask GitHub directly whether a newer phone app is out, so updates arrive even when no PC is around.
+     *  Each release carries remote_rev.txt: when the app's code last changed (same number as shell_rev.txt). */
+    void checkGithubUpdate() {
+        final long now = System.currentTimeMillis();
+        if (now - prefs.getLong("ghChecked", 0) < 3600L * 1000) return;           // at most once an hour
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    HttpURLConnection c = (HttpURLConnection) new URL(GH_LATEST + "remote_rev.txt").openConnection();
+                    c.setConnectTimeout(8000);
+                    c.setReadTimeout(8000);
+                    c.setInstanceFollowRedirects(true);
+                    if (c.getResponseCode() != 200) return;
+                    BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"));
+                    String line = r.readLine();
+                    r.close();
+                    if (line == null) return;
+                    final long latest = Long.parseLong(line.trim());
+                    prefs.edit().putLong("ghChecked", now).apply();
+                    long mine = 0;
+                    try {
+                        mine = Long.parseLong(shellRev());
+                    } catch (Exception ignored) {
+                    }
+                    if (mine <= 0 || latest <= mine) return;
+                    if (prefs.getLong("ghSnoozeRev", 0) == latest && now < prefs.getLong("ghSnoozeUntil", 0)) return;
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            offerUpdate(latest);
+                        }
+                    });
+                } catch (Exception ignored) {
+                }
+            }
+        }).start();
+    }
+
+    void offerUpdate(final long rev) {
+        if (isFinishing()) return;
+        try {
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle("Update available")
+                    .setMessage("A new version of Movie Remote is ready. Download and install it now?")
+                    .setPositiveButton("Update", new android.content.DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(android.content.DialogInterface d, int w) {
+                            new Thread(new Runnable() {
+                                @Override
+                                public void run() {
+                                    downloadAndInstall(GH_LATEST + "MovieGuideRemote.apk");
+                                }
+                            }).start();
+                        }
+                    })
+                    .setNegativeButton("Later", new android.content.DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(android.content.DialogInterface d, int w) {
+                            prefs.edit().putLong("ghSnoozeRev", rev).putLong("ghSnoozeUntil", System.currentTimeMillis() + 24L * 3600 * 1000).apply();
+                        }
+                    })
+                    .show();
         } catch (Exception ignored) {
         }
     }

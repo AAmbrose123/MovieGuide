@@ -53,7 +53,7 @@ header .logo{display:none}
 main{flex:1;min-height:0;position:relative}
 .page{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 18px calc(28px + var(--safe-b));scrollbar-width:none}
 .page::-webkit-scrollbar{display:none}
-.page.enter{animation:pgin .32s var(--ease) both}
+.page.enter{animation:pgin .26s var(--ease) both}
 @keyframes pgin{from{opacity:0;transform:translateY(10px)}}
 
 /* ---------- the dock: icons, the open one grows a label ---------- */
@@ -1473,6 +1473,53 @@ body::after{background:rgba(6,6,16,.22)}
   box-shadow:var(--lens-sh),0 0 40px -10px var(--acc)!important;color:#fff!important;font-weight:800!important;letter-spacing:.06em}
 .key svg,.hbtn{background:var(--lens)!important;box-shadow:var(--lens-sh)!important;-webkit-backdrop-filter:blur(14px) saturate(180%)!important;backdrop-filter:blur(14px) saturate(180%)!important}
 .ctl .big,.vbig{background:radial-gradient(120% 70% at 50% -12%,rgba(255,255,255,.45),transparent 55%),linear-gradient(160deg,color-mix(in srgb,var(--acc) 60%,rgba(255,255,255,.1)),color-mix(in srgb,var(--acc2) 50%,transparent))!important;box-shadow:var(--lens-sh)!important}
+
+/* ===== Liquid Glass, physical: one light source (a low sun up in the top-left corner) lights the whole screen.
+   The big pieces are real lenses: a map of each piece's curved rim bends the scene behind it (and splits the colours
+   a little at the edge, like thick glass does); the rim catches the light on the sun's side, light that goes through
+   gathers on the far side, and every piece casts its shadow down and to the right. The maps are made by lgRefresh(). ===== */
+:root{--lit-rim:inset 1.5px 1.5px 0 -.5px rgba(255,255,255,.85),inset -1px -1px 0 -.5px rgba(255,255,255,.18);
+  --lit-in:inset 10px 14px 22px -18px rgba(255,255,255,.45),inset -12px -16px 24px -18px rgba(255,226,186,.42);
+  --cast:9px 14px 24px -12px rgba(0,0,0,.55),18px 30px 40px -24px rgba(0,0,0,.45);
+  --lens-sh:var(--lit-rim),var(--lit-in),var(--cast)}
+html{background:#0b0a1d}
+/* the scene: the sun and its rays, deep colour, and a few crisp out-of-focus lights - edges for the glass to bend */
+body::before{inset:0;animation:none;transform:none;background:
+  radial-gradient(circle at -3% -2%,#fffdf6 0 2%,rgba(255,243,214,.85) 4.5%,rgba(255,214,160,.36) 12%,rgba(255,170,120,.12) 25%,transparent 44%),
+  radial-gradient(circle at 64% 31%,rgba(255,236,205,.11) 0 26px,transparent 27px),
+  radial-gradient(circle at 86% 47%,rgba(255,255,255,.07) 0 40px,transparent 41px),
+  radial-gradient(circle at 26% 57%,rgba(170,200,255,.09) 0 18px,transparent 19px),
+  radial-gradient(circle at 70% 79%,rgba(255,210,240,.06) 0 44px,transparent 45px),
+  radial-gradient(60% 40% at 96% 14%,color-mix(in srgb,var(--acc) 70%,transparent),transparent 70%),
+  radial-gradient(55% 38% at 0% 46%,rgba(90,80,255,.75),transparent 70%),
+  radial-gradient(60% 40% at 100% 70%,color-mix(in srgb,var(--acc2) 65%,transparent),transparent 72%),
+  radial-gradient(70% 40% at 12% 102%,rgba(30,190,255,.6),transparent 72%),
+  linear-gradient(155deg,#2a1d4a,#0d0b22 55%,#140a24)}
+/* sunbeams fanning out from the corner, fading with distance */
+body::after{inset:0;opacity:1;animation:none;transform:none;
+  background:repeating-conic-gradient(from 92deg at -3% -2%,rgba(255,240,214,.17) 0deg 1.6deg,transparent 2.4deg 5.4deg,rgba(255,240,214,.09) 6deg 7deg,transparent 7.8deg 11deg);
+  -webkit-mask:radial-gradient(circle at -3% -2%,#000 0,rgba(0,0,0,.5) 40%,transparent 95%);mask:radial-gradient(circle at -3% -2%,#000 0,rgba(0,0,0,.5) 40%,transparent 95%)}
+/* everything made of glass is lit from the same corner */
+.hbtn,nav,.seg,.search,.brow select,.key svg,.mopts,.scores,.where .wseg,.btn,.copy,.rhero,.seas button,.ep,.qstrip,.seacard,.vol,.tracks>div,
+.pcrow,.pchero,.bgcard,#upd,.toast,.plt2 .all,.plhead button,.sx,.gh small,.chips span,.lookc,.pcnone,.mbtns,.tpad{box-shadow:var(--lens-sh)!important}
+.card .pw{box-shadow:var(--lit-rim),var(--cast)!important}
+nav button.on,.seg .pill,.where .wseg button.on,.seas button.on{box-shadow:inset 1.5px 1.5px 0 -.5px rgba(255,255,255,.9),inset -8px -10px 16px -12px rgba(255,226,186,.5),6px 9px 16px -8px rgba(0,0,0,.45)!important;
+  background:radial-gradient(90% 80% at 22% 8%,rgba(255,255,255,.5),rgba(255,255,255,.12) 55%),color-mix(in srgb,var(--acc) 22%,transparent)!important}
+.pad .ok{box-shadow:inset 2px 2px 0 -.5px rgba(255,255,255,.85),inset -14px -18px 26px -16px rgba(255,226,186,.55),inset 12px 16px 24px -16px rgba(255,255,255,.4),12px 18px 30px -12px rgba(0,0,0,.55),0 0 40px -12px var(--acc)!important;
+  background:radial-gradient(70% 50% at 28% 14%,rgba(255,255,255,.55),transparent 60%),linear-gradient(155deg,color-mix(in srgb,var(--acc) 60%,rgba(255,255,255,.12)),color-mix(in srgb,var(--acc2) 45%,transparent))!important}
+.ctl .big,.vbig{box-shadow:inset 2px 2px 0 -.5px rgba(255,255,255,.85),inset -14px -18px 26px -16px rgba(255,226,186,.55),12px 18px 30px -12px rgba(0,0,0,.55)!important}
+.padfx{background:conic-gradient(from 270deg,rgba(255,255,255,.95) 0deg,rgba(255,255,255,.2) 50deg,transparent 100deg,transparent 160deg,rgba(255,226,186,.55) 180deg,transparent 210deg,transparent 330deg,rgba(255,255,255,.95) 360deg)!important}
+/* the real lenses (only where this phone can bend light; otherwise the frosted look above stays) */
+html.lk-glass .lgx{-webkit-backdrop-filter:var(--lgf)!important;backdrop-filter:var(--lgf)!important;
+  background:var(--lgspec) 0 0/100% 100% no-repeat,radial-gradient(55% 40% at 20% 10%,rgba(255,255,255,.16),transparent 70%),linear-gradient(150deg,rgba(255,255,255,.07),rgba(255,255,255,.015) 60%)!important;
+  border:0!important;box-shadow:var(--cast)!important}
+html.lk-glass .pad.lgx .padfx{background:none!important}
+html.lk-glass .pad.lgx{box-shadow:16px 24px 44px -18px rgba(0,0,0,.6),30px 46px 60px -30px rgba(0,0,0,.4)!important}
+html.lk-glass .tpad.lgx{background:var(--lgspec) 0 0/100% 100% no-repeat,radial-gradient(rgba(255,255,255,.13) 1.2px,transparent 1.6px) 0 0/22px 22px,linear-gradient(150deg,rgba(255,255,255,.07),rgba(255,255,255,.015) 60%)!important}
+html.lk-glass .tpad.lgx.touch{background:var(--lgspec) 0 0/100% 100% no-repeat,radial-gradient(rgba(255,255,255,.2) 1.2px,transparent 1.6px) 0 0/22px 22px,linear-gradient(150deg,rgba(255,255,255,.12),rgba(255,255,255,.04) 60%)!important}
+html.lk-glass .pcchip h1{text-shadow:0 1px 14px rgba(10,8,30,.55)}
+html.lk-glass .mbtns.lgx{border-top:1px solid rgba(255,255,255,.14)!important}
+.lgsvg{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
 </style>
 <style id="lk-themed">/* ===== themed base: turns the Afterglow layout into any look through a handful of variables ===== */
 :root{--t-r:999px;--t-pr:22px;--t-bw:1px;--t-panel:var(--surf);--t-pb:var(--line);--t-psh:none;--t-pcol:var(--text);--t-blur:none;
@@ -1501,7 +1548,8 @@ nav button.on{background:var(--t-pri);color:var(--t-pricol);box-shadow:var(--t-p
 .seg .pill{background:var(--t-pri);box-shadow:none}
 /* headings */
 .pcchip h1,.bhead h2,.dhead h2,.np h2,.gh,.plt2 b,.plhead b,.pchero b,#pair h2,#gone h2,.rhero .mrt b,.tphint b,.scores b,.seacard .smid>b,.ep .n,.pad .ok{font-weight:var(--t-hw)}
-.pcchip h1,.bhead h2,.dhead h2,.np h2,.gh,.plt2 b,#pair h2,#gone h2,.tphint b{text-shadow:var(--t-hfx)}
+.pcchip h1,.bhead h2,.dhead h2,.np h2,.gh,.plt2 b,#pair h2,#gone h2{text-shadow:var(--t-hfx)}
+.tphint b{text-shadow:none}
 .ep .n{background:none;-webkit-background-clip:initial;background-clip:initial;color:var(--acc)}
 .plot{color:var(--text)}
 .card .t{color:#fff}.card .y{color:rgba(255,255,255,.72)}
@@ -1912,8 +1960,8 @@ body.shows nav button.on{background:radial-gradient(circle at 34% 26%,rgba(255,2
 .np .art{border-radius:28px;box-shadow:inset 0 0 0 1px rgba(200,245,255,.3),0 40px 80px -24px #000}
 .ctl button{color:#fff}
 .ctl .big{background:radial-gradient(circle at 36% 28%,rgba(255,255,255,.8) 0 5%,transparent 30%),radial-gradient(closest-side,rgba(120,220,255,.3),rgba(30,130,210,.6) 80%,rgba(230,252,255,.8) 97%,transparent);color:#fff;box-shadow:0 12px 30px -12px #000}
-.page.enter{animation:wa-in .5s cubic-bezier(.2,1.2,.4,1) both}
-@keyframes wa-in{from{opacity:0;transform:translateY(24px)}}
+.page.enter{animation:wa-in .3s var(--ease) both}
+@keyframes wa-in{from{opacity:0;transform:translateY(12px)}}
 .rip i{background:radial-gradient(circle,transparent 35%,rgba(220,250,255,.55) 46%,transparent 58%)}
 
 /* realistic: a real reef with eagle rays below, real pool caustics above, and an air bubble that shows the sea upside down, like a real one */
@@ -1950,10 +1998,10 @@ html{background:#b5b5b5}
 html.lk-cartoon .lkdeco{display:block;position:fixed;left:50%;bottom:0;width:max(100vw,56.25vh);aspect-ratio:1080/1920;transform:translateX(-50%);z-index:-1;pointer-events:none;
   background:url("/remote/looks/hose-bg.webp?v=d668cd36") 0 0/100% 100% no-repeat}
 .lkdeco i,.lkdeco b{position:absolute;display:block;background:center/100% 100% no-repeat;will-change:transform}
-.lkdeco .dc{transform-origin:50% 100%;animation:ct-cloud 1.2s infinite}
-.lkdeco .dh{transform-origin:50% 100%;animation:ct-hill 1.2s infinite}
-.lkdeco .tr{animation:ct-tree 1.2s infinite}
-.lkdeco .fl{transform-origin:50% 100%;animation:ct-flower 1.2s infinite}
+.lkdeco .dc{transform-origin:50% 100%;animation:ct-cloud 1.6s infinite}
+.lkdeco .dh{transform-origin:50% 100%;animation:ct-hill 1.6s infinite}
+.lkdeco .tr{animation:ct-tree 1.6s infinite}
+.lkdeco .fl{transform-origin:50% 100%;animation:ct-flower 1.6s infinite}
 .lkdeco .c1{left:2.315%;top:12.917%;width:34.259%;height:8.542%;background-image:url("/remote/looks/hose-cloud1.webp?v=3b35df1d");animation-delay:-0.3s}
 .lkdeco .c2{left:67.407%;top:28.255%;width:28.148%;height:7.031%;background-image:url("/remote/looks/hose-cloud2.webp?v=52b2c3ff");animation-delay:-0.6s}
 .lkdeco .c3{left:1.481%;top:51.53%;width:21.111%;height:5.273%;background-image:url("/remote/looks/hose-cloud2.webp?v=52b2c3ff");animation-delay:-0.0s}
@@ -1972,14 +2020,14 @@ html.lk-cartoon .lkdeco{display:block;position:fixed;left:50%;bottom:0;width:max
 .lkdeco .f9{left:8.556%;top:87.306%;width:6.963%;height:49.832%;background-image:url("/remote/looks/hose-daisy.webp?v=47ab3c01");animation-delay:-0.6s}
 .lkdeco .h2{left:0;top:73.88%;width:100%;height:26.146%;background-image:url("/remote/looks/hose-h2.webp?v=ebaf35c1");animation-delay:-.3s}
 .lkdeco .h3{left:0;top:84.557%;width:100%;height:15.469%;background-image:url("/remote/looks/hose-h3.webp?v=df028d60")}
-/* everything dances to the same beat (1.2s = two bounces) */
-@keyframes ct-cloud{0%,50%,100%{translate:0 -5px;scale:1 1;animation-timing-function:cubic-bezier(.4,0,.8,.6)}25%,75%{translate:0 5px;scale:1.06 .92;animation-timing-function:cubic-bezier(.2,.6,.4,1)}}
-@keyframes ct-hill{0%,50%,100%{scale:1 .975}10%,60%{scale:1 1.02}25%,75%{scale:1 1}}
-@keyframes ct-tree{0%,50%,100%{scale:1.08 .9;rotate:0deg;animation-timing-function:cubic-bezier(.2,.9,.4,1)}
-  10%{scale:.94 1.08;rotate:-2deg}25%{scale:1 1.02;rotate:-6deg;animation-timing-function:cubic-bezier(.5,0,.8,.4)}
-  60%{scale:.94 1.08;rotate:2deg}75%{scale:1 1.02;rotate:6deg;animation-timing-function:cubic-bezier(.5,0,.8,.4)}}
-@keyframes ct-flower{0%,100%{rotate:-10deg;scale:1 .88;animation-timing-function:cubic-bezier(.2,.9,.4,1)}12%{scale:1 1.08}25%{rotate:0deg}
-  50%{rotate:10deg;scale:1 .88;animation-timing-function:cubic-bezier(.2,.9,.4,1)}62%{scale:1 1.08}75%{rotate:0deg}}
+/* everything dances to the same beat (1.6s = two gentle bounces) */
+@keyframes ct-cloud{0%,50%,100%{translate:0 -2px;scale:1 1;animation-timing-function:cubic-bezier(.4,0,.6,1)}25%,75%{translate:0 2px;scale:1.025 .97;animation-timing-function:cubic-bezier(.4,0,.6,1)}}
+@keyframes ct-hill{0%,50%,100%{scale:1 .99}25%,75%{scale:1 1.005}}
+@keyframes ct-tree{0%,50%,100%{scale:1.03 .96;rotate:0deg;animation-timing-function:cubic-bezier(.3,.7,.4,1)}
+  12%{scale:.98 1.03;rotate:-1deg}25%{scale:1 1.01;rotate:-2.5deg;animation-timing-function:cubic-bezier(.5,0,.7,.6)}
+  62%{scale:.98 1.03;rotate:1deg}75%{scale:1 1.01;rotate:2.5deg;animation-timing-function:cubic-bezier(.5,0,.7,.6)}}
+@keyframes ct-flower{0%,100%{rotate:-5deg;scale:1 .95;animation-timing-function:cubic-bezier(.3,.7,.4,1)}12%{scale:1 1.03}25%{rotate:0deg}
+  50%{rotate:5deg;scale:1 .95;animation-timing-function:cubic-bezier(.3,.7,.4,1)}62%{scale:1 1.03}75%{rotate:0deg}}
 /* ---- old film: grain + flicker over the scenery, a vignette, and dust drifting over everything ---- */
 body::before{display:none}
 body::after{background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .1  0 0 0 0 .1  0 0 0 0 .1  0 0 0 .6 0'/></filter><rect width='100%25' height='100%25' filter='url(%23g)'/></svg>") 0 0/200px 200px;
@@ -1989,10 +2037,10 @@ body::after{background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.or
 main::after{background:radial-gradient(120% 85% at 50% 45%,transparent 55%,rgba(38,38,38,.38) 100%);animation:none}
 html::after{z-index:40;opacity:.5;background:radial-gradient(2px 2px at 23% 31%,rgba(25,25,25,.7),transparent),radial-gradient(1.5px 2.5px at 71% 64%,rgba(25,25,25,.6),transparent),
   radial-gradient(2.5px 1.5px at 44% 82%,rgba(25,25,25,.55),transparent),radial-gradient(1px 34px at 86% 22%,rgba(25,25,25,.3),transparent),radial-gradient(1px 60px at 12% 60%,rgba(250,250,250,.35),transparent);
-  animation:ct-dust 1.2s steps(3) infinite}
+  animation:ct-dust 1.6s steps(3) infinite}
 @keyframes ct-dust{33%{transform:translate(-14vw,9vh) rotate(8deg)}66%{transform:translate(11vw,-13vh) rotate(-5deg)}}
 .card .pw img,.dhead .pw img,.np .art img,.dbg img,.npbg{filter:grayscale(1) contrast(1.08)}
-.page.enter{animation:ct-iris .6s cubic-bezier(.6,0,.3,1) both}
+.page.enter{animation:ct-iris .36s cubic-bezier(.5,0,.3,1) both}
 @keyframes ct-iris{from{clip-path:circle(0% at 50% 45%)}to{clip-path:circle(150% at 50% 45%)}}
 /* ---- vintage title lettering: cream letters, ink outline, red drop ---- */
 .pcchip h1{font:400 32px/1.15 var(--display);color:#f7f7f7;letter-spacing:.01em;-webkit-text-stroke:6px #191919;paint-order:stroke fill;text-shadow:3px 4px 0 #191919}
@@ -2003,41 +2051,41 @@ html::after{z-index:40;opacity:.5;background:radial-gradient(2px 2px at 23% 31%,
 .seg .pill{top:3px;bottom:3px;height:auto;border-radius:999px;background:var(--t-pri);box-shadow:inset 0 0 0 2px #191919}
 .search{border-width:3px}
 /* ---- the cartoon sun ---- */
-.pad{border:0;background:none;box-shadow:none;overflow:visible;margin-top:44px;margin-bottom:34px;--gx:0px;--gy:0px;transform-origin:50% 88%;animation:ct-bounce 1.2s infinite;will-change:transform}
+.pad{border:0;background:none;box-shadow:none;overflow:visible;margin-top:44px;margin-bottom:34px;--gx:0px;--gy:0px;transform-origin:50% 88%;animation:ct-bounce 1.6s infinite;will-change:transform}
 .pad:has(.left.hit){--gx:-5px}.pad:has(.right.hit){--gx:5px}.pad:has(.up.hit){--gy:-6px}.pad:has(.down.hit){--gy:6px}
 .pad::before{display:none!important}
 .padfx{display:block!important;position:absolute;inset:-9%;z-index:0;pointer-events:none;border-radius:0;background:url("/remote/looks/hose-face.webp?v=84f213ec") center/100% 100% no-repeat;-webkit-mask:none;mask:none;filter:none}
 .padfx::before{content:"";position:absolute;inset:0;background:url("/remote/looks/hose-rays.webp?v=8489be13") center/100% 100% no-repeat;z-index:-1;
-  animation:ct-rays 1.2s infinite,ct-rayspin 2.4s steps(4) infinite;will-change:transform}
+  animation:ct-rays 1.6s infinite,ct-rayspin 3.2s steps(4) infinite;will-change:transform}
 /* squash on landing, stretch on take-off, float at the top, head-bob left then right */
 @keyframes ct-bounce{
-  0%,100%{translate:0 0;scale:1.11 .88;rotate:0deg;animation-timing-function:cubic-bezier(.2,.9,.4,1)}
-  10% {translate:0 -3px;scale:.92 1.1;rotate:-2deg;animation-timing-function:cubic-bezier(.2,.8,.4,1)}
-  25% {translate:0 -16px;scale:.97 1.04;rotate:-4deg;animation-timing-function:cubic-bezier(.5,0,.8,.4)}
-  50% {translate:0 0;scale:1.11 .88;rotate:0deg;animation-timing-function:cubic-bezier(.2,.9,.4,1)}
-  60% {translate:0 -3px;scale:.92 1.1;rotate:2deg;animation-timing-function:cubic-bezier(.2,.8,.4,1)}
-  75% {translate:0 -16px;scale:.97 1.04;rotate:4deg;animation-timing-function:cubic-bezier(.5,0,.8,.4)}}
-@keyframes ct-rays{0%,50%,100%{scale:1.05}10%,60%{scale:.95}25%,75%{scale:1.01}}
-@keyframes ct-rayspin{0%{rotate:0deg}25%{rotate:5deg}50%{rotate:0deg}75%{rotate:-5deg}}
+  0%,100%{translate:0 0;scale:1.04 .96;rotate:0deg;animation-timing-function:cubic-bezier(.3,.7,.4,1)}
+  12% {translate:0 -2px;scale:.98 1.03;rotate:-1deg;animation-timing-function:cubic-bezier(.3,.7,.4,1)}
+  25% {translate:0 -6px;scale:.995 1.01;rotate:-1.5deg;animation-timing-function:cubic-bezier(.5,0,.7,.6)}
+  50% {translate:0 0;scale:1.04 .96;rotate:0deg;animation-timing-function:cubic-bezier(.3,.7,.4,1)}
+  62% {translate:0 -2px;scale:.98 1.03;rotate:1deg;animation-timing-function:cubic-bezier(.3,.7,.4,1)}
+  75% {translate:0 -6px;scale:.995 1.01;rotate:1.5deg;animation-timing-function:cubic-bezier(.5,0,.7,.6)}}
+@keyframes ct-rays{0%,50%,100%{scale:1.02}12%,62%{scale:.98}25%,75%{scale:1}}
+@keyframes ct-rayspin{0%{rotate:0deg}25%{rotate:2deg}50%{rotate:0deg}75%{rotate:-2deg}}
 .pad::after{z-index:1;-webkit-mask:radial-gradient(closest-side,transparent 56%,#000 58%);mask:radial-gradient(closest-side,transparent 56%,#000 58%);background:conic-gradient(from calc(var(--a,0deg) - 45deg),transparent 0deg,rgba(248,248,248,.45) 30deg,rgba(248,248,248,.45) 60deg,transparent 90deg)}
 .pad .ar{z-index:2;color:#191919;filter:drop-shadow(0 0 3px #f7f7f7) drop-shadow(0 0 1px #f7f7f7)}
 .pad .ar svg{stroke-width:3.4}
 .pad .ar.hit{color:#646464}
 .pad .ok{z-index:3;left:25%;top:25%;width:50%;height:50%;border:0;font-size:0;color:transparent;overflow:visible;
   background:url("/remote/looks/hose-pupil.webp?v=cf8cbf82") calc(36.18% + var(--gx)) calc(28.74% + var(--gy))/13.2% 22.4% no-repeat,url("/remote/looks/hose-pupil.webp?v=cf8cbf82") calc(63.82% + var(--gx)) calc(28.74% + var(--gy))/13.2% 22.4% no-repeat,
-    url("/remote/looks/hose-eyew.webp?v=dd5c25a2") 32.24% 19.6%/24% 37.5% no-repeat,url("/remote/looks/hose-eyew.webp?v=dd5c25a2") 67.76% 19.6%/24% 37.5% no-repeat;transition:transform .45s cubic-bezier(.3,2,.4,1)}
+    url("/remote/looks/hose-eyew.webp?v=dd5c25a2") 32.24% 19.6%/24% 37.5% no-repeat,url("/remote/looks/hose-eyew.webp?v=dd5c25a2") 67.76% 19.6%/24% 37.5% no-repeat;transition:transform .45s cubic-bezier(.3,1.4,.4,1)}
 .pad .ok::before{display:block;content:"";position:absolute;left:24.5%;width:51%;top:12.25%;height:37.5%;border-radius:0;transform:scaleY(0);transform-origin:50% 0;
   background:radial-gradient(closest-side,#f0f0f0 91%,#191919 92.5% 97.5%,transparent 99%) left/47.06% 100% no-repeat,radial-gradient(closest-side,#eeeeee 91%,#191919 92.5% 97.5%,transparent 99%) right/47.06% 100% no-repeat;
   animation:ct-blink 4.2s steps(1) infinite;opacity:1}
 @keyframes ct-blink{0%,92%{transform:scaleY(0)}93%,96%{transform:scaleY(1)}97%,100%{transform:scaleY(0)}}
 .pad .ok::after{content:"";position:absolute;left:18%;right:18%;top:61%;height:32%;background:url("/remote/looks/hose-grin.webp?v=5c8e8c5f") center/100% 100% no-repeat;pointer-events:none}
-.pad .ok.hit{transform:scale(1.08,.9)}
+.pad .ok.hit{transform:scale(1.04,.95)}
 .pad .ok.hit::after{background-image:url("/remote/looks/hose-laugh.webp?v=6afce666")}
 .padhint{color:#191919;font-weight:700;background:var(--paper);border:2px solid #191919;border-radius:999px;width:max-content;max-width:100%;margin:6px auto 16px;padding:3px 10px}
 /* keys: chunky ink buttons that squash when pressed */
 .key{color:#191919;font-weight:800;text-shadow:0 0 4px #f2f2f2,0 0 2px #f2f2f2}
-.key svg{border:3px solid #191919;box-shadow:inset 0 -5px 0 rgba(109,109,109,.18),0 4px 0 #191919;transition:transform .45s cubic-bezier(.3,2,.4,1)}
-.key.prs svg,.key:active svg{transform:scale(1.12,.82);transition:transform .06s}
+.key svg{border:3px solid #191919;box-shadow:inset 0 -5px 0 rgba(109,109,109,.18),0 4px 0 #191919;transition:transform .45s cubic-bezier(.3,1.4,.4,1)}
+.key.prs svg,.key:active svg{transform:scale(1.05,.92);transition:transform .06s}
 #kclose svg{color:#646464}
 nav{border-width:3px}
 nav button.on{box-shadow:inset 0 0 0 2px #191919,inset 0 -4px 0 rgba(0,0,0,.18)}
@@ -2055,8 +2103,8 @@ nav button.on{box-shadow:inset 0 0 0 2px #191919,inset 0 -4px 0 rgba(0,0,0,.18)}
 input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--acc) var(--p,0%),rgba(25,25,25,.2) var(--p,0%))}
 input[type=range]::-webkit-slider-thumb{background:#f2f2f2;box-shadow:0 0 0 3px #191919}
 .prs{filter:none!important}
-.btn,.ep,.pcrow,.copy,.seas button,nav button,.hbtn{transition:transform .45s cubic-bezier(.3,2,.4,1)}
-.btn.prs,.seas button.prs,nav button.prs,.hbtn.prs{transform:scale(1.08,.88)!important;transition:transform .06s!important}
+.btn,.ep,.pcrow,.copy,.seas button,nav button,.hbtn{transition:transform .45s cubic-bezier(.3,1.4,.4,1)}
+.btn.prs,.seas button.prs,nav button.prs,.hbtn.prs{transform:scale(1.04,.94)!important;transition:transform .06s!important}
 .rip{display:none}
 html.lk-cartoon #bgcard .bgopt.pri{background:radial-gradient(26% 7% at 24% 9%,rgba(255,255,255,.8) 94%,rgba(255,255,255,0) 100%),radial-gradient(130% 100% at 30% 10%,color-mix(in srgb,var(--acc) 55%,#f7f7f7) 0,var(--acc) 52%,color-mix(in srgb,var(--acc) 70%,#000) 100%)}
 html.lk-cartoon #bgcard .bgopt{box-shadow:inset 0 -4px 0 rgba(0,0,0,.12),0 4px 0 #191919}
@@ -2094,9 +2142,9 @@ main::after{top:30%;width:108px;height:66px;background-size:432px 66px;animation
 .search,.brow select,.seas button,.ep,.copy,.rhero,.seacard,.qstrip,.vol,.tracks>div,.pcrow,.pchero,.bgcard,#upd,.chips span,.scores,.mopts,.toast,.btn,.hbtn,.key svg,.sx,
 .where .wseg,.bhead span,.tpad,.mbtns,nav,.seg,.card .pw,.dhead .pw,.np .art,.ctl .big,.ep .pl,.ep .qa,.our{clip-path:var(--px);border-radius:0!important}
 .search,.brow select,.btn,.ep,.copy,.rhero,.seacard,.pcrow,.tracks>div,.vol,.qstrip,.bgcard,.scores,.seas button{border:3px solid #5a1f45!important}
-.pcchip h1{font:700 26px/1.05 var(--display);color:#ff4d8d;text-shadow:3px 3px 0 #5a1f45;letter-spacing:.02em}
+.pcchip h1{font:700 26px/1.05 var(--display);color:#ff4d8d;text-shadow:0 3px 0 #5a1f45;letter-spacing:.02em}
 .pcchip h1 small{font:400 11px var(--font);letter-spacing:.06em;color:#4a1838;text-shadow:none;background:#fff6fb;padding:4px 6px;box-shadow:inset 0 0 0 2px #5a1f45;margin-bottom:8px;width:max-content;max-width:100%}
-.bhead h2,.dhead h2,.np h2{font-family:var(--display);color:#ff4d8d;text-shadow:3px 3px 0 #5a1f45;letter-spacing:.02em}
+.bhead h2,.dhead h2,.np h2{font-family:var(--display);color:#ff4d8d;text-shadow:0 3px 0 #5a1f45;letter-spacing:.02em}
 .hbtn{background:#fff6fb;color:#5a1f45;border:3px solid #5a1f45;box-shadow:var(--bev)}
 .seg{border:3px solid #5a1f45;background:#fff6fb;padding:4px;box-shadow:var(--bev)}
 .seg button{font:700 14px var(--font);letter-spacing:.04em;text-transform:none;color:#9a6486;padding:9px 0}
@@ -2141,7 +2189,7 @@ nav button.on{background:var(--t-pri);color:#fff;box-shadow:var(--t-prish);clip-
 .ctl button{color:#4a1838}
 .ctl .big{background:var(--t-pri);color:#fff;box-shadow:var(--t-prish);border:3px solid #5a1f45}
 input[type=range]::-webkit-slider-thumb{border-radius:0!important}
-.page.enter{animation:ax-in .32s steps(4) both}
+.page.enter{animation:ax-in .24s steps(3) both}
 @keyframes ax-in{from{opacity:0;transform:translateY(12px)}}
 .rip i{border-radius:0;background:rgba(255,255,255,.5)}
 .pad .ok{overflow:visible}
@@ -2249,6 +2297,9 @@ body::before{background:url("/remote/looks/ice-frost.webp?v=b4d45c8a") center/co
 .padfx{display:none!important}
 </style>
 <style id="lk-shared">
+/* switching tabs: the moving scenery pauses for ~0.4s so the new page can draw without fighting it */
+html.pgsw body::before,html.pgsw body::after,html.pgsw::after,html.pgsw main::after,html.pgsw .lkdeco *,html.pgsw .lkdeco *::before,html.pgsw .pad,html.pgsw .pad::before,html.pgsw .padfx::before,html.pgsw .padfx::after{animation-play-state:paused!important}
+nav button,nav button span{transition-duration:.22s!important}
 .lkdeco{display:none}
 /* "Where do you want to watch?" - shown when the PC is up but Movie Guide isn't open on the TV */
 body.bgmode #p-remote .rwrap{display:none!important}
@@ -2673,7 +2724,8 @@ function setPage(p) {
   $$(".page").forEach(s => {
     const show = s.id === "p-" + p, was = !s.classList.contains("hidden");
     s.classList.toggle("hidden", !show);
-    if (show && !was) { s.classList.remove("enter"); void s.offsetWidth; s.classList.add("enter"); clearTimeout(s._enterT); s._enterT = setTimeout(() => s.classList.remove("enter"), 700); }
+    if (show && !was) { s.classList.remove("enter"); void s.offsetWidth; s.classList.add("enter"); clearTimeout(s._enterT); s._enterT = setTimeout(() => s.classList.remove("enter"), 450);
+      const h = document.documentElement; h.classList.add("pgsw"); clearTimeout(setPage._t); setPage._t = setTimeout(() => h.classList.remove("pgsw"), 420); }
   });
   try { MG && MG.volumeKeys(p === "play"); } catch (_) {}
   if (window.touchpadShown) touchpadShown(p === "mouse");
@@ -2764,7 +2816,7 @@ $$(".keys [data-k]").forEach(b => b.onclick = () => { buzz(); send(b.dataset.k);
 
 /* ---------------- browse ---------------- */
 async function loadLib(force) {
-  if (S.lib && !force && Date.now() - S.libAt < 60000) return drawGrid();
+  if (S.lib && !force && Date.now() - S.libAt < 60000) return gridSig() === S.gridSig && $("#grid").childElementCount ? undefined : drawGrid();
   if (!S.lib) { $("#grid").innerHTML = ""; $("#bempty").classList.remove("hidden"); $("#bempty").innerHTML = `<span class="spin"></span>`; }
   try {
     const r = await post("library");
@@ -2845,7 +2897,10 @@ function watchImgs(g) {
   }), {root: $("#p-browse"), rootMargin: "500px 0px"});
   $$("img[data-src]", g).forEach(im => gridObs.observe(im));
 }
+// what the grid was last drawn from: opening Browse again only redraws when something actually changed
+function gridSig() { try { return [S.libAt, S.btab, S.q, S.sort, S.pl, JSON.stringify(S.lib?.ratings || {}).length, JSON.stringify(S.lib?.playlists || []).length].join("|"); } catch (_) { return Math.random(); } }
 function drawGrid() {
+  S.gridSig = gridSig();
   document.body.classList.toggle("plmode", S.btab === "playlists");
   $("#btitle").textContent = {movie: "Movies", series: "Shows", playlists: "Playlists"}[S.btab] || "Library";
   const nAll = S.btab === "playlists" ? (S.lib?.playlists || []).length : (S.lib?.items || []).filter(x => x.type === S.btab).length;
@@ -3684,6 +3739,7 @@ function setLook(l) {
   for (const k of LOOK_SHEETS) { const el = document.getElementById("lk-" + k); if (el) el.disabled = !LOOKS[l].includes(k); }
   document.documentElement.className = "lk-" + l;
   store("mglook", l); drawLooks(); lookVideo(l);
+  window.lgRefresh && lgRefresh(30);
   requestAnimationFrame(() => { $$(".seg").forEach(segPill); fold(); });
 }
 /* some looks play a short looping video in the pad (only loaded while that look is on) */
@@ -3884,6 +3940,118 @@ function start() { segPill($("#tvtabs")); segPill($("#btabs")); ping(); watch();
   document.addEventListener("pointerup", () => end(true), {passive: true, capture: true});
   document.addEventListener("pointercancel", () => end(false), {passive: true, capture: true});
   document.addEventListener("scroll", () => end(false), {passive: true, capture: true});
+})();
+
+/* ---------------- Liquid Glass: real lenses ----------------
+   For each big glass piece we draw two pictures the size of the piece: a displacement map (how far the curved rim bends
+   what's behind it) used by an SVG filter as its backdrop-filter, and a highlight map (the rim catching the sun in the
+   top-left, light gathering on the far side). Made again only when a piece changes size. */
+(function () {
+  const NS = "http://www.w3.org/2000/svg";
+  const SEL = "#pad,nav,.hbtn,#p-remote .seg,#p-remote .search,.tpad,.mbtns";
+  const LX = -0.6, LY = -0.8;                                   // the light comes from up and to the left
+  const cache = new Map(), ids = new WeakMap(), filters = new Map();
+  let svg = null, seq = 0, timer = 0, ro = null, ok = null;
+  const on = () => document.documentElement.classList.contains("lk-glass");
+  function supported() {
+    if (ok === null) { try { ok = !!(window.CSS && (CSS.supports("backdrop-filter", "url(#a)") || CSS.supports("-webkit-backdrop-filter", "url(#a)"))); } catch (_) { ok = false; } }
+    return ok;
+  }
+  function radii(el, w, h) {
+    const cs = getComputedStyle(el);
+    return ["borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "borderBottomLeftRadius"].map(k => {
+      const v = String(cs[k] || "0").trim(), n = parseFloat(v) || 0;
+      return Math.max(0, Math.min(v.endsWith("%") ? n / 100 * Math.min(w, h) : n, w / 2, h / 2));
+    });
+  }
+  // distance in from the edge of a rounded box, and which way the edge faces there
+  function geo(x, y, W, H, R) {
+    const px = x - W / 2, py = y - H / 2;
+    const r = px < 0 ? (py < 0 ? R[0] : R[3]) : (py < 0 ? R[1] : R[2]);
+    const qx = Math.abs(px) - (W / 2 - r), qy = Math.abs(py) - (H / 2 - r);
+    if (qx > 0 && qy > 0) { const l = Math.hypot(qx, qy) || 1; return [r - l, qx / l * Math.sign(px), qy / l * Math.sign(py)]; }
+    // a square edge where this piece joins the next one (touchpad + its buttons) has no rim; the sides run straight into it
+    const open = py > 0 ? !R[2] && !R[3] : !R[0] && !R[1];
+    if (qx > qy || open) return [r - qx, Math.sign(px) || 1, 0];
+    return [r - qy, 0, Math.sign(py) || 1];
+  }
+  function maps(W, H, R, bez) {
+    const key = [W, H, bez].concat(R.map(Math.round)).join(",");
+    if (cache.has(key)) return cache.get(key);
+    const dc = document.createElement("canvas"); dc.width = W; dc.height = H;
+    const dx = dc.getContext("2d"), di = dx.createImageData(W, H), D = di.data;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4; D[i] = D[i + 1] = D[i + 2] = 128; D[i + 3] = 255;
+      const g = geo(x + .5, y + .5, W, H, R), d = g[0];
+      if (d < 0 || d >= bez) continue;
+      const m = Math.pow(1 - d / bez, 2.2);                     // steepest right at the rim, flat inside
+      D[i] = Math.round(128 - g[1] * m * 127); D[i + 1] = Math.round(128 - g[2] * m * 127);
+    }
+    dx.putImageData(di, 0, 0);
+    const k = Math.min(2, window.devicePixelRatio || 1), SW = Math.round(W * k), SH = Math.round(H * k);
+    const sc = document.createElement("canvas"); sc.width = SW; sc.height = SH;
+    const sx = sc.getContext("2d"), si = sx.createImageData(SW, SH), S2 = si.data;
+    for (let y = 0; y < SH; y++) for (let x = 0; x < SW; x++) {
+      const g = geo((x + .5) / k, (y + .5) / k, W, H, R), d = g[0];
+      if (d < 0 || d >= bez) continue;
+      const lam = g[1] * LX + g[2] * LY, lit = Math.max(0, lam), back = Math.max(0, -lam), t = d / bez;
+      const cov = Math.min(1, d * k + .5);                      // smooth outer edge
+      const w = (Math.exp(-d / 1.3) * (.2 + .8 * Math.pow(lit, 1.4)) + .3 * lit * lit * Math.pow(1 - t, 3)) * cov;
+      const c = .34 * back * back * Math.exp(-Math.pow((t - .42) / .2, 2)) * cov;   // light that came through, landing on the far rim
+      const a = Math.min(1, w + c); if (a < .004) continue;
+      const j = (y * SW + x) * 4, f = c / (w + c);
+      S2[j] = 255; S2[j + 1] = Math.round(255 - 22 * f); S2[j + 2] = Math.round(255 - 60 * f); S2[j + 3] = Math.round(a * 255);
+    }
+    sx.putImageData(si, 0, 0);
+    const out = {disp: dc.toDataURL("image/png"), spec: sc.toDataURL("image/png")};
+    if (cache.size > 40) cache.clear();
+    cache.set(key, out);
+    return out;
+  }
+  function filterXML(id, W, H, url, scale, blur) {
+    const ch = (s, res, m) => `<feDisplacementMap in="b" in2="m" scale="${s.toFixed(1)}" xChannelSelector="R" yChannelSelector="G" result="${res}0"/><feColorMatrix in="${res}0" type="matrix" values="${m}" result="${res}"/>`;
+    return `<filter id="${id}" x="0" y="0" width="${W + 60}" height="${H + 24}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">` +
+      `<feGaussianBlur in="SourceGraphic" stdDeviation="${blur}" edgeMode="duplicate" result="b"/>` +
+      `<feFlood flood-color="rgb(128,128,128)" result="n"/>` +
+      `<feImage href="${url}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none" result="mi"/>` +
+      `<feComposite in="mi" in2="n" operator="over" result="m"/>` +
+      ch(scale, "r", "1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0") +
+      ch(scale * 1.09, "g", "0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0") +
+      ch(scale * 1.18, "c", "0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0") +
+      `<feComposite in="r" in2="g" operator="arithmetic" k2="1" k3="1" result="rg"/>` +
+      `<feComposite in="rg" in2="c" operator="arithmetic" k2="1" k3="1" result="rgb"/>` +
+      `<feColorMatrix in="rgb" type="saturate" values="1.35"/></filter>`;
+  }
+  function refresh() {
+    clearTimeout(timer); timer = 0;
+    const els = [...document.querySelectorAll(SEL)];
+    if (!on() || !supported()) { els.forEach(el => el.classList.remove("lgx")); return; }
+    if (!svg) {
+      svg = document.createElementNS(NS, "svg"); svg.setAttribute("class", "lgsvg"); svg.setAttribute("aria-hidden", "true");
+      svg.setAttribute("width", "0"); svg.setAttribute("height", "0"); document.body.appendChild(svg);
+    }
+    let changed = false;
+    for (const el of els) {
+      if (!ids.has(el)) { ids.set(el, "lgf" + (++seq)); ro && ro.observe(el); }
+      const id = ids.get(el), W = Math.round(el.offsetWidth), H = Math.round(el.offsetHeight);
+      if (W < 8 || H < 8) continue;                             // on a page that isn't open: done when it opens
+      const R = radii(el, W, H), small = Math.min(W, H);
+      const bez = Math.round(Math.max(8, Math.min(small * .2, el.id === "pad" ? 40 : 26)));
+      const m = maps(W, H, R, bez), scale = bez * 1.7, blur = el.id === "pad" || el.classList.contains("tpad") ? 1.4 : 0.9;
+      const xml = filterXML(id, W, H, m.disp, scale, blur);
+      if (filters.get(id) !== xml) { filters.set(id, xml); changed = true; }
+      el.style.setProperty("--lgf", `url(#${id})`);
+      el.style.setProperty("--lgspec", `url("${m.spec}")`);
+      el.classList.add("lgx");
+    }
+    if (changed) svg.innerHTML = [...filters.values()].join("");
+  }
+  const soon = ms => { clearTimeout(timer); timer = setTimeout(refresh, ms == null ? 140 : ms); };
+  try { ro = new ResizeObserver(() => { if (on()) soon(); }); } catch (_) {}
+  window.lgRefresh = soon;
+  addEventListener("resize", () => soon());
+  try { document.fonts.ready.then(() => soon(0)); } catch (_) {}
+  soon(0);
 })();
 </script>
 </body>

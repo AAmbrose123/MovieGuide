@@ -36,4 +36,5 @@ fi
 "$BT/apksigner" sign --ks build/key.jks --ks-pass env:KSPASS --key-pass env:KSPASS --ks-key-alias mgremote \
   --out build/MovieGuideRemote.apk build/aligned.apk
 "$BT/apksigner" verify --print-certs build/MovieGuideRemote.apk
+echo "$REV" > build/remote_rev.txt     # published next to the APK: the app checks it on GitHub to update without a PC
 ls -la build/MovieGuideRemote.apk
