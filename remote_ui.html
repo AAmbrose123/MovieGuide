@@ -113,7 +113,6 @@ nav button.on svg{transform:scale(1.05)}
 .bgcard span{color:var(--mute);font-size:13.5px;line-height:1.5;margin-bottom:6px}
 .bgcard .btn{flex:none}
 body.bgmode .bgcard{display:flex}
-body.bgmode #p-remote .rwrap{opacity:.3;pointer-events:none;filter:grayscale(.7)}
 #switching{position:fixed;inset:0;z-index:99;background:rgba(8,7,13,.95);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
 #switching .spin{width:48px;height:48px;border-width:4px}
 #switching b{font:700 18px var(--display)}
@@ -756,7 +755,6 @@ body.vplaying #upd:not(.hidden){position:fixed;left:12px;right:12px;top:calc(70p
 .bgcard span{color:var(--mute);font-size:13.5px;line-height:1.5;margin-bottom:6px}
 .bgcard .btn{flex:none}
 body.bgmode .bgcard{display:flex}
-body.bgmode #p-remote .rwrap{opacity:.35;pointer-events:none;filter:grayscale(.6)}
 #switching{position:fixed;inset:0;z-index:99;background:rgba(10,11,16,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
 #switching.hidden{display:none}
 #switching .spin{width:44px;height:44px;border-width:4px}
@@ -1413,7 +1411,7 @@ nav button.on{background:radial-gradient(70% 90% at 35% 10%,rgba(255,255,255,.6)
 
 /* ===== real soap bubbles: rendered from thin-film physics (a film a few hundred nanometres thick, draining thinner at the top),
    reflecting a window and the sky. The film adds light only ("screen"), so where it reflects nothing the bubble is clear. ===== */
-:root{--specS:url("/remote/looks/glass-specs.webp");--filmA:url("/remote/looks/glass-filma.webp");--filmB:url("/remote/looks/glass-filmb.webp");--spec:url("/remote/looks/glass-spec.webp")}
+:root{--specS:url("/remote/looks/glass-specs.webp?v=0a313e6c");--filmA:url("/remote/looks/glass-filma.webp?v=cad28142");--filmB:url("/remote/looks/glass-filmb.webp?v=ac4a1a46");--spec:url("/remote/looks/glass-spec.webp?v=4266c6d4")}
 @keyframes filmrock{0%{transform:rotate(-9deg) scale(1.02)}100%{transform:rotate(9deg) scale(1)}}
 @keyframes filmswap{0%,30%{opacity:0}70%,100%{opacity:.85}}
 @keyframes filmswap2{0%,30%{opacity:.85}70%,100%{opacity:.25}}
@@ -1540,7 +1538,7 @@ input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90de
   --t-pri:linear-gradient(135deg,#fff 0%,var(--acc) 55%,var(--acc2));--t-pricol:#070912;--t-prish:0 10px 30px -12px var(--acc);
   --t-nav:rgba(12,14,24,.86);--t-navb:rgba(255,255,255,.09);--t-navsh:0 24px 50px -16px #000;--t-sheet:#0b0d16;--t-page:rgba(6,7,13,.96);
   --t-pad:none;--t-padb:transparent;--t-padsh:none;--t-ok:transparent;--t-okc:#fff;--t-oksh:none;--t-arc:#c9d0e6;--t-keyc:#dfe4f4;--t-star:rgba(255,255,255,.14)}
-html{background:radial-gradient(80% 50% at 80% 0%,rgba(90,100,200,.16),transparent 70%),url("/remote/looks/space-pillars.webp") center 65%/cover,#04050a}
+html{background:radial-gradient(80% 50% at 80% 0%,rgba(90,100,200,.16),transparent 70%),url("/remote/looks/space-pillars.webp?v=41380b53") center 65%/cover,#04050a}
 html::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(rgba(4,5,10,.35),rgba(4,5,10,.55))}
 body::after{display:none}
 html::after{display:none}
@@ -1581,7 +1579,7 @@ html::after{display:none}
 .ctl button{color:#eef1fa}
 
 /* realistic: the real Pillars of Creation (Webb) behind, and a rendered eclipse - a dark planet, its thin atmosphere and the sun just breaking over the limb */
-html{background:url("/remote/looks/space-stars1.webp") 0 0/400px 400px,#010103}
+html{background:url("/remote/looks/space-stars1.webp?v=33147bf3") 0 0/400px 400px,#010103}
 html::before{display:none}
 .pad{background:none;box-shadow:none}
 .pad::before{display:none}
@@ -1598,7 +1596,7 @@ html::before{display:none}
    that its gravity bends into arcs; the same warped sky spreads out round it, so it all blends into one ---- */
 .pad{background:none;box-shadow:none;border:0}
 .padfx{display:block!important;position:absolute;inset:auto;left:calc(50% - 260px);top:calc(50% - 165px);width:520px;height:330px;z-index:-2;border-radius:0;
-  background:url("/remote/looks/space-sky.webp") center/100% 100% no-repeat;-webkit-mask:none;mask:none;filter:none;animation:none;pointer-events:none}
+  background:url("/remote/looks/space-sky.webp?v=889f2760") center/100% 100% no-repeat;-webkit-mask:none;mask:none;filter:none;animation:none;pointer-events:none}
 .padfx::before,.padfx::after{display:none}
 .pad .lkvid{display:block;position:absolute;left:calc(50% - 204.7px);top:calc(50% - 114.7px);width:410px;height:230.6px;object-fit:fill;pointer-events:none;z-index:-1;
   -webkit-mask:radial-gradient(closest-side,#000 70%,transparent 100%);mask:radial-gradient(closest-side,#000 70%,transparent 100%)}
@@ -1822,10 +1820,10 @@ body::after{inset:auto;left:-14vmax;top:18%;width:28vmax;height:28vmax;border-ra
 .ctl .big{background:var(--acc);color:#fff8ec;box-shadow:0 16px 30px -14px var(--acc)}
 
 /* realistic: a vinyl record spinning at 33 1/3, its sheen staying put like real light on grooves; paper grain over the print */
-html::after{background:url("/remote/looks/cartoon-paper.webp") center/cover;opacity:.28}
+html::after{background:url("/remote/looks/cartoon-paper.webp?v=41cff7a0") center/cover;opacity:.28}
 .pad{background:none;box-shadow:0 30px 36px -18px rgba(60,35,10,.55)}
-.padfx{inset:0;background:url("/remote/looks/sixties-record.webp") center/100% 100% no-repeat;-webkit-mask:none;mask:none;filter:none;animation:sx-turn 1.8s linear infinite}
-.pad::before{inset:0;opacity:1;border:0;background:url("/remote/looks/sixties-sheen.webp") center/100% 100% no-repeat;z-index:1}
+.padfx{inset:0;background:url("/remote/looks/sixties-record.webp?v=ebc04797") center/100% 100% no-repeat;-webkit-mask:none;mask:none;filter:none;animation:sx-turn 1.8s linear infinite}
+.pad::before{inset:0;opacity:1;border:0;background:url("/remote/looks/sixties-sheen.webp?v=70297bb3") center/100% 100% no-repeat;z-index:1}
 .pad::after{z-index:1;background:conic-gradient(from calc(var(--a,0deg) - 45deg),transparent 0deg,rgba(255,248,236,.18) 30deg,rgba(255,248,236,.18) 60deg,transparent 90deg)}
 .pad .ar{color:#fbf6ec}
 .pad .ok{background:transparent;box-shadow:none;color:#2c2117;font-size:0}
@@ -1850,17 +1848,17 @@ html::before{content:"";position:fixed;inset:-10% -30% 35%;z-index:-1;pointer-ev
   will-change:transform;animation:wa-rays 9s ease-in-out infinite alternate}
 @keyframes wa-rays{from{transform:skewX(-8deg)}to{transform:skewX(8deg) translateX(30px)}}
 /* real caustics shimmering near the surface */
-body::before{inset:-12% -30% 45% -30%;opacity:.22;background:url("/remote/looks/water-caus2.webp") center/cover;-webkit-mask:linear-gradient(#000 20%,transparent);mask:linear-gradient(#000 20%,transparent);
+body::before{inset:-12% -30% 45% -30%;opacity:.22;background:url("/remote/looks/water-caus2.webp?v=e53805e3") center/cover;-webkit-mask:linear-gradient(#000 20%,transparent);mask:linear-gradient(#000 20%,transparent);
   will-change:transform,opacity;animation:wa-caus 14s ease-in-out infinite alternate,wa-causb 4s ease-in-out infinite alternate}
 @keyframes wa-caus{from{transform:translate(-4%,0) scale(1.05)}to{transform:translate(4%,2%) scale(1.12)}}
 @keyframes wa-causb{from{opacity:.14}to{opacity:.3}}
 /* bubbles rising: small + fast, big + slow */
-body::after{inset:0 0 -720px 0;background:url("/remote/looks/water-bub1.webp") 0 0/360px 720px;will-change:transform;animation:wa-up1 13s linear infinite}
-html::after{inset:0 0 -1040px 0;background:url("/remote/looks/water-bub2.webp") 120px 0/520px 1040px;will-change:transform;animation:wa-up2 21s linear infinite}
+body::after{inset:0 0 -720px 0;background:url("/remote/looks/water-bub1.webp?v=b9bc6702") 0 0/360px 720px;will-change:transform;animation:wa-up1 13s linear infinite}
+html::after{inset:0 0 -1040px 0;background:url("/remote/looks/water-bub2.webp?v=e85a6cd9") 120px 0/520px 1040px;will-change:transform;animation:wa-up2 21s linear infinite}
 @keyframes wa-up1{to{transform:translateY(-720px)}}
 @keyframes wa-up2{to{transform:translateY(-1040px)}}
 /* a school of fish drifting through the deep */
-main::after{inset:auto;left:0;top:44%;width:900px;height:260px;background:url("/remote/looks/water-fish.webp") center/contain no-repeat;opacity:.55;will-change:transform;animation:wa-fish 46s linear infinite}
+main::after{inset:auto;left:0;top:44%;width:900px;height:260px;background:url("/remote/looks/water-fish.webp?v=1dd4926b") center/contain no-repeat;opacity:.55;will-change:transform;animation:wa-fish 46s linear infinite}
 @keyframes wa-fish{0%{transform:translate(-920px,0)}50%{transform:translate(calc(50vw - 450px),-30px)}100%{transform:translate(100vw,10px)}}
 /* headings */
 .pcchip h1,.bhead h2,.dhead h2,.np h2{color:#fff;text-shadow:0 2px 14px rgba(0,30,60,.55)}
@@ -1876,7 +1874,7 @@ main::after{inset:auto;left:0;top:44%;width:900px;height:260px;background:url("/
    radial-gradient(closest-side,rgba(110,210,255,.04) 55%,rgba(150,230,255,.14) 78%,rgba(200,245,255,.42) 93%,rgba(240,253,255,.8) 98%,transparent 100%);
   will-change:transform;animation:wa-jelly 3.2s ease-in-out infinite}
 @keyframes wa-jelly{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-6px) scale(1.01)}}
-.padfx{display:block!important;position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:0;background:url("/remote/looks/glass-filma.webp") center/100% 100%;opacity:.45;will-change:transform;animation:wa-film 18s linear infinite}
+.padfx{display:block!important;position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:0;background:url("/remote/looks/glass-filma.webp?v=cad28142") center/100% 100%;opacity:.45;will-change:transform;animation:wa-film 18s linear infinite}
 @keyframes wa-film{to{transform:rotate(360deg)}}
 .pad::before{inset:-4%;border:2px solid rgba(220,250,255,.45);border-radius:50%;will-change:transform,opacity;animation:wa-ripple 3.2s ease-out infinite}
 @keyframes wa-ripple{from{transform:scale(.4);opacity:.9}to{transform:scale(1.05);opacity:0}}
@@ -1919,102 +1917,150 @@ body.shows nav button.on{background:radial-gradient(circle at 34% 26%,rgba(255,2
 .rip i{background:radial-gradient(circle,transparent 35%,rgba(220,250,255,.55) 46%,transparent 58%)}
 
 /* realistic: a real reef with eagle rays below, real pool caustics above, and an air bubble that shows the sea upside down, like a real one */
-html{background:url("/remote/looks/water-sea.webp") center/cover,#0a5d92}
+html{background:url("/remote/looks/water-sea.webp?v=bcfe94f3") center/cover,#0a5d92}
 html::before{opacity:.28}
-body::before{background:url("/remote/looks/water-caus2.webp") center/cover}
+body::before{background:url("/remote/looks/water-caus2.webp?v=e53805e3") center/cover}
 main::after{display:none}
-.pad{background:url("/remote/looks/water-orb.webp") center/100% 100% no-repeat}
+.pad{background:url("/remote/looks/water-orb.webp?v=eb084a65") center/100% 100% no-repeat}
 .padfx{display:none!important}
 
 /* the keys and the dock are the same real air bubble */
-.key svg{background:url("/remote/looks/water-orb.webp") center/100% 100% no-repeat}
-nav button{background:url("/remote/looks/water-orb.webp") center/100% 100% no-repeat}
-nav button.on{background:radial-gradient(closest-side,color-mix(in srgb,var(--acc) 45%,transparent),transparent),url("/remote/looks/water-orb.webp") center/100% 100% no-repeat!important;color:#fff;box-shadow:0 0 26px -6px var(--acc)!important}
-body.shows nav button.on{background:radial-gradient(closest-side,color-mix(in srgb,var(--acc) 45%,transparent),transparent),url("/remote/looks/water-orb.webp") center/100% 100% no-repeat!important}
-.ctl .big{background:url("/remote/looks/water-orb.webp") center/100% 100% no-repeat}
-.pad .ok{background:url("/remote/looks/water-orb.webp") center/100% 100% no-repeat}
+.key svg{background:url("/remote/looks/water-orb.webp?v=eb084a65") center/100% 100% no-repeat}
+nav button{background:url("/remote/looks/water-orb.webp?v=eb084a65") center/100% 100% no-repeat}
+nav button.on{background:radial-gradient(closest-side,color-mix(in srgb,var(--acc) 45%,transparent),transparent),url("/remote/looks/water-orb.webp?v=eb084a65") center/100% 100% no-repeat!important;color:#fff;box-shadow:0 0 26px -6px var(--acc)!important}
+body.shows nav button.on{background:radial-gradient(closest-side,color-mix(in srgb,var(--acc) 45%,transparent),transparent),url("/remote/looks/water-orb.webp?v=eb084a65") center/100% 100% no-repeat!important}
+.ctl .big{background:url("/remote/looks/water-orb.webp?v=eb084a65") center/100% 100% no-repeat}
+.pad .ok{background:url("/remote/looks/water-orb.webp?v=eb084a65") center/100% 100% no-repeat}
 </style>
-<style id="lk-cartoon">/* ===== Rubber Hose: a 1930s rubber-hose cartoon - a hand-painted watercolour backdrop, thick boiling ink lines, soft airbrushed
-   shading, film grain and dust; the pad is an original pie-eyed cartoon sun whose eyes follow your presses, who blinks,
-   and laughs when you press OK; pages open with an iris ===== */
-:root{--movie:#d8352a;--movie2:#f08a3a;--show:#2f6fb0;--show2:#5aa0d8;--onacc:#fff8e6;--bg:#efe0bb;--text:#1c140e;--mute:#4e3d2c;--dim:#7d6850;
-  --surf:#fbf1d9;--surf2:#f4e6c4;--line:#1c140e;--line2:#1c140e;--solid:#fbf1d9;--solid2:#f4e6c4;--glass:rgba(251,241,217,.97);
-  --display:"Limelight",Georgia,serif;--t-hw:400;--t-r:999px;--t-pr:18px;--t-bw:3px;--t-blur:none;
-  --air:radial-gradient(120% 90% at 30% 15%,#fffaf0 0,#fbf1d9 45%,#e8d3a6 100%);
-  --t-panel:var(--air);--t-pb:#1c140e;--t-psh:inset 0 -4px 0 rgba(120,80,30,.18),0 8px 14px -8px rgba(40,25,10,.55);--t-btn:var(--air);--t-bcol:#1c140e;
-  --t-pri:radial-gradient(120% 90% at 30% 15%,color-mix(in srgb,var(--acc) 55%,#fff) 0,var(--acc) 55%,color-mix(in srgb,var(--acc) 70%,#000) 100%);--t-pricol:#fff8e6;
-  --t-prish:inset 0 -4px 0 rgba(0,0,0,.18),0 8px 14px -8px rgba(40,25,10,.6);--t-nav:var(--air);--t-navb:#1c140e;--t-navsh:0 12px 22px -10px rgba(40,25,10,.7);
-  --t-sheet:#fbf1d9;--t-page:rgba(244,232,204,.98);--t-pad:none;--t-padb:transparent;--t-padsh:none;--t-ok:transparent;--t-okc:transparent;--t-oksh:none;
-  --t-arc:#1c140e;--t-keyc:#1c140e;--t-star:rgba(28,20,14,.18);--t-hfx:2px 2px 0 rgba(255,248,230,.9)}
-html{background:url("/remote/looks/hose-bg.webp") center bottom/cover,#efe0bb}
-/* film grain and a little flicker */
-body::after{background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .12  0 0 0 0 .09  0 0 0 0 .05  0 0 0 .55 0'/></filter><rect width='100%25' height='100%25' filter='url(%23g)'/></svg>") 0 0/200px 200px;
-  inset:-200px 0 0 -200px;opacity:.32;will-change:transform,opacity;animation:ct-grain .5s steps(4) infinite,ct-flicker 3s steps(1) infinite}
+<style id="lk-cartoon">/* ===== Rubber Hose: a black-and-white 1930s cartoon - hand-painted watercolour scenery on paper, sepia brush ink, film grain, flicker,
+   dust and a vignette, vintage title lettering; everything on screen bounces to one beat like the old shows: the pie-eyed
+   sun (looks where you press, blinks, laughs on OK), the trees, clouds, flowers and the hills themselves. Pages open with an iris ===== */
+:root{--movie:#2a2a2a;--movie2:#5a5a5a;--show:#3a3a3a;--show2:#6a6a6a;--onacc:#f7f7f7;--bg:#b5b5b5;--text:#191919;--mute:#4a4a4a;--dim:#747474;
+  --surf:#f2f2f2;--surf2:#e4e4e4;--line:#191919;--line2:#191919;--solid:#f2f2f2;--solid2:#e4e4e4;--glass:rgba(242,242,242,.97);
+  --display:"Shrikhand",Georgia,serif;--t-hw:400;--t-r:999px;--t-pr:18px;--t-bw:3px;--t-blur:none;
+  --paper:linear-gradient(rgba(249,249,249,.86),rgba(235,235,235,.86)),url("/remote/looks/cartoon-paper.webp?v=41cff7a0") 0 0/420px auto;
+  --air:radial-gradient(44% 26% at 30% 24%,rgba(255,255,255,.9) 95%,rgba(255,255,255,0) 100%),linear-gradient(180deg,#fafafa 0,#ececec 70%,#d8d8d8 100%);
+  --t-panel:var(--paper);--t-pb:#191919;--t-psh:inset 0 -4px 0 rgba(109,109,109,.14),0 4px 0 #191919;--t-btn:var(--air);--t-bcol:#191919;
+  --t-pri:radial-gradient(42% 24% at 30% 24%,rgba(255,255,255,.7) 95%,rgba(255,255,255,0) 100%),radial-gradient(130% 100% at 30% 10%,color-mix(in srgb,var(--acc) 55%,#f7f7f7) 0,var(--acc) 52%,color-mix(in srgb,var(--acc) 70%,#000) 100%);--t-pricol:#f7f7f7;
+  --t-prish:inset 0 -4px 0 rgba(0,0,0,.2),0 3px 0 #191919;--t-nav:var(--paper);--t-navb:#191919;--t-navsh:0 5px 0 #191919,0 16px 24px -12px rgba(25,25,25,.6);
+  --t-sheet:#f2f2f2;--t-page:rgba(238,238,238,.98);--t-pad:none;--t-padb:transparent;--t-padsh:none;--t-ok:transparent;--t-okc:transparent;--t-oksh:none;
+  --t-arc:#191919;--t-keyc:#191919;--t-star:rgba(25,25,25,.18);--t-hfx:3px 3px 0 #646464}
+html{background:#b5b5b5}
+/* ---- the painted scenery: one box that covers the screen like the backdrop, so every piece stays where it was painted ---- */
+html.lk-cartoon .lkdeco{display:block;position:fixed;left:50%;bottom:0;width:max(100vw,56.25vh);aspect-ratio:1080/1920;transform:translateX(-50%);z-index:-1;pointer-events:none;
+  background:url("/remote/looks/hose-bg.webp?v=d668cd36") 0 0/100% 100% no-repeat}
+.lkdeco i,.lkdeco b{position:absolute;display:block;background:center/100% 100% no-repeat;will-change:transform}
+.lkdeco .dc{transform-origin:50% 100%;animation:ct-cloud 1.2s infinite}
+.lkdeco .dh{transform-origin:50% 100%;animation:ct-hill 1.2s infinite}
+.lkdeco .tr{animation:ct-tree 1.2s infinite}
+.lkdeco .fl{transform-origin:50% 100%;animation:ct-flower 1.2s infinite}
+.lkdeco .c1{left:2.315%;top:12.917%;width:34.259%;height:8.542%;background-image:url("/remote/looks/hose-cloud1.webp?v=3b35df1d");animation-delay:-0.3s}
+.lkdeco .c2{left:67.407%;top:28.255%;width:28.148%;height:7.031%;background-image:url("/remote/looks/hose-cloud2.webp?v=52b2c3ff");animation-delay:-0.6s}
+.lkdeco .c3{left:1.481%;top:51.53%;width:21.111%;height:5.273%;background-image:url("/remote/looks/hose-cloud2.webp?v=52b2c3ff");animation-delay:-0.0s}
+.lkdeco .c4{left:82.176%;top:59.062%;width:17.13%;height:4.271%;background-image:url("/remote/looks/hose-cloud1.webp?v=3b35df1d");animation-delay:-0.3s}
+.lkdeco .c5{left:44.052%;top:5.633%;width:17.452%;height:4.359%;background-image:url("/remote/looks/hose-cloud2.webp?v=52b2c3ff");animation-delay:-0.6s}
+.lkdeco .t1{left:2.778%;top:-68.148%;width:21.481%;height:77.291%;background-image:url("/remote/looks/hose-tree1.webp?v=447e98f2");transform-origin:58.19% 94.845%;animation-delay:-0.0s}
+.lkdeco .t2{left:79.159%;top:-58.579%;width:18.659%;height:67.841%;background-image:url("/remote/looks/hose-tree2.webp?v=e7471dfd");transform-origin:39.738% 94.832%;animation-delay:-0.6s}
+.lkdeco .f1{left:2.13%;top:31.566%;width:8.704%;height:62.29%;background-image:url("/remote/looks/hose-daisy.webp?v=47ab3c01");animation-delay:-0.6s}
+.lkdeco .f2{left:13.19%;top:23.615%;width:5.102%;height:59.175%;background-image:url("/remote/looks/hose-tulip.webp?v=350a1f79");animation-delay:-0.0s}
+.lkdeco .f3{left:19.231%;top:61.12%;width:7.833%;height:56.061%;background-image:url("/remote/looks/hose-daisy.webp?v=47ab3c01");animation-delay:-0.6s}
+.lkdeco .f4{left:28.542%;top:18.75%;width:4.028%;height:46.717%;background-image:url("/remote/looks/hose-tulip.webp?v=350a1f79");animation-delay:-0.0s}
+.lkdeco .f5{left:87.097%;top:42.883%;width:9.139%;height:65.404%;background-image:url("/remote/looks/hose-daisy.webp?v=47ab3c01");animation-delay:-0.6s}
+.lkdeco .f6{left:93.088%;top:11.082%;width:4.565%;height:52.946%;background-image:url("/remote/looks/hose-tulip.webp?v=350a1f79");animation-delay:-0.0s}
+.lkdeco .f7{left:83.037%;top:25.017%;width:4.296%;height:49.832%;background-image:url("/remote/looks/hose-tulip.webp?v=350a1f79");animation-delay:-0.6s}
+.lkdeco .f8{left:73.153%;top:75.055%;width:7.398%;height:52.946%;background-image:url("/remote/looks/hose-daisy.webp?v=47ab3c01");animation-delay:-0.0s}
+.lkdeco .f9{left:8.556%;top:87.306%;width:6.963%;height:49.832%;background-image:url("/remote/looks/hose-daisy.webp?v=47ab3c01");animation-delay:-0.6s}
+.lkdeco .h2{left:0;top:73.88%;width:100%;height:26.146%;background-image:url("/remote/looks/hose-h2.webp?v=ebaf35c1");animation-delay:-.3s}
+.lkdeco .h3{left:0;top:84.557%;width:100%;height:15.469%;background-image:url("/remote/looks/hose-h3.webp?v=df028d60")}
+/* everything dances to the same beat (1.2s = two bounces) */
+@keyframes ct-cloud{0%,50%,100%{translate:0 -5px;scale:1 1;animation-timing-function:cubic-bezier(.4,0,.8,.6)}25%,75%{translate:0 5px;scale:1.06 .92;animation-timing-function:cubic-bezier(.2,.6,.4,1)}}
+@keyframes ct-hill{0%,50%,100%{scale:1 .975}10%,60%{scale:1 1.02}25%,75%{scale:1 1}}
+@keyframes ct-tree{0%,50%,100%{scale:1.08 .9;rotate:0deg;animation-timing-function:cubic-bezier(.2,.9,.4,1)}
+  10%{scale:.94 1.08;rotate:-2deg}25%{scale:1 1.02;rotate:-6deg;animation-timing-function:cubic-bezier(.5,0,.8,.4)}
+  60%{scale:.94 1.08;rotate:2deg}75%{scale:1 1.02;rotate:6deg;animation-timing-function:cubic-bezier(.5,0,.8,.4)}}
+@keyframes ct-flower{0%,100%{rotate:-10deg;scale:1 .88;animation-timing-function:cubic-bezier(.2,.9,.4,1)}12%{scale:1 1.08}25%{rotate:0deg}
+  50%{rotate:10deg;scale:1 .88;animation-timing-function:cubic-bezier(.2,.9,.4,1)}62%{scale:1 1.08}75%{rotate:0deg}}
+/* ---- old film: grain + flicker over the scenery, a vignette, and dust drifting over everything ---- */
+body::before{display:none}
+body::after{background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .1  0 0 0 0 .1  0 0 0 0 .1  0 0 0 .6 0'/></filter><rect width='100%25' height='100%25' filter='url(%23g)'/></svg>") 0 0/200px 200px;
+  inset:-200px 0 0 -200px;opacity:.3;animation:ct-grain .5s steps(4) infinite,ct-flicker 3s steps(1) infinite}
 @keyframes ct-grain{25%{transform:translate(-70px,40px)}50%{transform:translate(50px,-90px)}75%{transform:translate(-30px,-40px)}100%{transform:translate(0,0)}}
-@keyframes ct-flicker{0%{opacity:.32}20%{opacity:.26}22%{opacity:.36}60%{opacity:.29}62%{opacity:.34}}
-/* dust and a hair or two drifting over the film */
-html::after{z-index:40;opacity:.55;background:radial-gradient(2px 2px at 23% 31%,rgba(28,20,14,.7),transparent),radial-gradient(1.5px 2.5px at 71% 64%,rgba(28,20,14,.6),transparent),
-  radial-gradient(2.5px 1.5px at 44% 82%,rgba(28,20,14,.55),transparent),radial-gradient(1px 30px at 86% 22%,rgba(28,20,14,.35),transparent);
+@keyframes ct-flicker{0%{opacity:.3}20%{opacity:.24}22%{opacity:.34}60%{opacity:.27}62%{opacity:.32}}
+main::after{background:radial-gradient(120% 85% at 50% 45%,transparent 55%,rgba(38,38,38,.38) 100%);animation:none}
+html::after{z-index:40;opacity:.5;background:radial-gradient(2px 2px at 23% 31%,rgba(25,25,25,.7),transparent),radial-gradient(1.5px 2.5px at 71% 64%,rgba(25,25,25,.6),transparent),
+  radial-gradient(2.5px 1.5px at 44% 82%,rgba(25,25,25,.55),transparent),radial-gradient(1px 34px at 86% 22%,rgba(25,25,25,.3),transparent),radial-gradient(1px 60px at 12% 60%,rgba(250,250,250,.35),transparent);
   animation:ct-dust 1.2s steps(3) infinite}
 @keyframes ct-dust{33%{transform:translate(-14vw,9vh) rotate(8deg)}66%{transform:translate(11vw,-13vh) rotate(-5deg)}}
-.card .pw img,.dhead .pw img,.np .art img,.dbg img,.npbg{filter:sepia(.22) saturate(.92) contrast(1.05)}
+.card .pw img,.dhead .pw img,.np .art img,.dbg img,.npbg{filter:grayscale(1) contrast(1.08)}
 .page.enter{animation:ct-iris .6s cubic-bezier(.6,0,.3,1) both}
 @keyframes ct-iris{from{clip-path:circle(0% at 50% 45%)}to{clip-path:circle(150% at 50% 45%)}}
-/* hand-drawn lines boil */
-@keyframes ct-boil{0%{transform:rotate(-.5deg)}33%{transform:rotate(.4deg) translateY(.5px)}66%{transform:rotate(-.15deg) translateX(.6px)}}
-.pad,.pcchip h1,.bhead h2,.np .art,.dhead .pw{animation:ct-boil .375s steps(1) infinite}
-.pcchip h1{font:400 32px var(--display);color:#fff8e6;letter-spacing:.04em;-webkit-text-stroke:1.5px #1c140e;text-shadow:3px 3px 0 #1c140e}
-.pcchip h1 small{-webkit-text-stroke:0;text-shadow:none;color:#1c140e;background:var(--air);border:2px solid #1c140e;border-radius:999px;padding:3px 9px;width:max-content;font-weight:800}
-.bhead h2,.dhead h2,.np h2{font-family:var(--display);color:#fff8e6;-webkit-text-stroke:1.2px #1c140e;text-shadow:3px 3px 0 #1c140e;letter-spacing:.03em}
-.seg{background:var(--air);border:3px solid #1c140e;border-radius:999px;padding:3px;box-shadow:0 8px 14px -8px rgba(40,25,10,.55)}
-.seg button{font:400 15px var(--display);letter-spacing:.06em;color:var(--dim);padding:8px 0}.seg button.on{color:#fff8e6;text-shadow:1px 1px 0 rgba(0,0,0,.35)}
-.seg .pill{top:3px;bottom:3px;height:auto;border-radius:999px;background:var(--t-pri);box-shadow:inset 0 0 0 2px #1c140e}
+/* ---- vintage title lettering: cream letters, ink outline, red drop ---- */
+.pcchip h1{font:400 32px/1.15 var(--display);color:#f7f7f7;letter-spacing:.01em;-webkit-text-stroke:6px #191919;paint-order:stroke fill;text-shadow:3px 4px 0 #191919}
+.pcchip h1 small{-webkit-text-stroke:0;text-shadow:none;color:#191919;background:var(--paper);border:2px solid #191919;border-radius:999px;padding:3px 9px;width:max-content;font-weight:800}
+.bhead h2,.dhead h2,.np h2{font-family:var(--display);font-weight:400;color:#f7f7f7;-webkit-text-stroke:5px #191919;paint-order:stroke fill;text-shadow:2px 3px 0 #191919;letter-spacing:.01em}
+.seg{background:var(--paper);border:3px solid #191919;border-radius:999px;padding:3px;box-shadow:0 4px 0 #191919}
+.seg button{font:400 15px var(--display);letter-spacing:.02em;color:var(--dim);padding:8px 0}.seg button.on{color:#f7f7f7;text-shadow:1px 1px 0 rgba(0,0,0,.35)}
+.seg .pill{top:3px;bottom:3px;height:auto;border-radius:999px;background:var(--t-pri);box-shadow:inset 0 0 0 2px #191919}
 .search{border-width:3px}
 /* ---- the cartoon sun ---- */
-.pad{border:0;background:none;box-shadow:none;overflow:visible;margin-top:44px;margin-bottom:34px;--gx:0px;--gy:0px}
+.pad{border:0;background:none;box-shadow:none;overflow:visible;margin-top:44px;margin-bottom:34px;--gx:0px;--gy:0px;transform-origin:50% 88%;animation:ct-bounce 1.2s infinite;will-change:transform}
 .pad:has(.left.hit){--gx:-5px}.pad:has(.right.hit){--gx:5px}.pad:has(.up.hit){--gy:-6px}.pad:has(.down.hit){--gy:6px}
 .pad::before{display:none!important}
-/* the sun is drawn on a layer bigger than the pad, so its rays are never cut off */
-.padfx{display:block!important;position:absolute;inset:-9%;z-index:0;pointer-events:none;border-radius:0;background:url("/remote/looks/hose-sun.webp") center/100% 100% no-repeat;-webkit-mask:none;mask:none;filter:none;animation:none}
-.pad::after{z-index:1;-webkit-mask:radial-gradient(closest-side,transparent 56%,#000 58%);mask:radial-gradient(closest-side,transparent 56%,#000 58%);background:conic-gradient(from calc(var(--a,0deg) - 45deg),transparent 0deg,rgba(255,248,230,.45) 30deg,rgba(255,248,230,.45) 60deg,transparent 90deg)}
-.pad .ar{z-index:2;color:#1c140e;filter:drop-shadow(0 0 3px #fff8e6) drop-shadow(0 0 1px #fff8e6)}
+.padfx{display:block!important;position:absolute;inset:-9%;z-index:0;pointer-events:none;border-radius:0;background:url("/remote/looks/hose-face.webp?v=84f213ec") center/100% 100% no-repeat;-webkit-mask:none;mask:none;filter:none}
+.padfx::before{content:"";position:absolute;inset:0;background:url("/remote/looks/hose-rays.webp?v=8489be13") center/100% 100% no-repeat;z-index:-1;
+  animation:ct-rays 1.2s infinite,ct-rayspin 2.4s steps(4) infinite;will-change:transform}
+/* squash on landing, stretch on take-off, float at the top, head-bob left then right */
+@keyframes ct-bounce{
+  0%,100%{translate:0 0;scale:1.11 .88;rotate:0deg;animation-timing-function:cubic-bezier(.2,.9,.4,1)}
+  10% {translate:0 -3px;scale:.92 1.1;rotate:-2deg;animation-timing-function:cubic-bezier(.2,.8,.4,1)}
+  25% {translate:0 -16px;scale:.97 1.04;rotate:-4deg;animation-timing-function:cubic-bezier(.5,0,.8,.4)}
+  50% {translate:0 0;scale:1.11 .88;rotate:0deg;animation-timing-function:cubic-bezier(.2,.9,.4,1)}
+  60% {translate:0 -3px;scale:.92 1.1;rotate:2deg;animation-timing-function:cubic-bezier(.2,.8,.4,1)}
+  75% {translate:0 -16px;scale:.97 1.04;rotate:4deg;animation-timing-function:cubic-bezier(.5,0,.8,.4)}}
+@keyframes ct-rays{0%,50%,100%{scale:1.05}10%,60%{scale:.95}25%,75%{scale:1.01}}
+@keyframes ct-rayspin{0%{rotate:0deg}25%{rotate:5deg}50%{rotate:0deg}75%{rotate:-5deg}}
+.pad::after{z-index:1;-webkit-mask:radial-gradient(closest-side,transparent 56%,#000 58%);mask:radial-gradient(closest-side,transparent 56%,#000 58%);background:conic-gradient(from calc(var(--a,0deg) - 45deg),transparent 0deg,rgba(248,248,248,.45) 30deg,rgba(248,248,248,.45) 60deg,transparent 90deg)}
+.pad .ar{z-index:2;color:#191919;filter:drop-shadow(0 0 3px #f7f7f7) drop-shadow(0 0 1px #f7f7f7)}
 .pad .ar svg{stroke-width:3.4}
-.pad .ar.hit{color:#d8352a}
+.pad .ar.hit{color:#646464}
 .pad .ok{z-index:3;left:25%;top:25%;width:50%;height:50%;border:0;font-size:0;color:transparent;overflow:visible;
-  background:url("/remote/looks/hose-pupil.webp") calc(37.08% + var(--gx)) calc(37.65% + var(--gy))/11% 19% no-repeat,url("/remote/looks/hose-pupil.webp") calc(66.29% + var(--gx)) calc(37.65% + var(--gy))/11% 19% no-repeat,
-    url("/remote/looks/hose-eyew.webp") 33.75% 29.7%/20% 31% no-repeat,url("/remote/looks/hose-eyew.webp") 66.25% 29.7%/20% 31% no-repeat;transition:transform .45s cubic-bezier(.3,2,.4,1)}
-.pad .ok::before{display:block;content:"";position:absolute;left:27%;width:46%;top:20.5%;height:31%;border-radius:0;transform:scaleY(0);transform-origin:50% 0;
-  background:radial-gradient(closest-side,#ffd456 94%,#1c140e 96%,transparent) left/43.5% 100% no-repeat,radial-gradient(closest-side,#ffd456 94%,#1c140e 96%,transparent) right/43.5% 100% no-repeat;
+  background:url("/remote/looks/hose-pupil.webp?v=cf8cbf82") calc(36.18% + var(--gx)) calc(28.74% + var(--gy))/13.2% 22.4% no-repeat,url("/remote/looks/hose-pupil.webp?v=cf8cbf82") calc(63.82% + var(--gx)) calc(28.74% + var(--gy))/13.2% 22.4% no-repeat,
+    url("/remote/looks/hose-eyew.webp?v=dd5c25a2") 32.24% 19.6%/24% 37.5% no-repeat,url("/remote/looks/hose-eyew.webp?v=dd5c25a2") 67.76% 19.6%/24% 37.5% no-repeat;transition:transform .45s cubic-bezier(.3,2,.4,1)}
+.pad .ok::before{display:block;content:"";position:absolute;left:24.5%;width:51%;top:12.25%;height:37.5%;border-radius:0;transform:scaleY(0);transform-origin:50% 0;
+  background:radial-gradient(closest-side,#f0f0f0 91%,#191919 92.5% 97.5%,transparent 99%) left/47.06% 100% no-repeat,radial-gradient(closest-side,#eeeeee 91%,#191919 92.5% 97.5%,transparent 99%) right/47.06% 100% no-repeat;
   animation:ct-blink 4.2s steps(1) infinite;opacity:1}
 @keyframes ct-blink{0%,92%{transform:scaleY(0)}93%,96%{transform:scaleY(1)}97%,100%{transform:scaleY(0)}}
-.pad .ok::after{content:"";position:absolute;left:25%;right:25%;top:57%;height:26%;background:url("/remote/looks/hose-grin.webp") center/100% 100% no-repeat;pointer-events:none}
+.pad .ok::after{content:"";position:absolute;left:18%;right:18%;top:61%;height:32%;background:url("/remote/looks/hose-grin.webp?v=5c8e8c5f") center/100% 100% no-repeat;pointer-events:none}
 .pad .ok.hit{transform:scale(1.08,.9)}
-.pad .ok.hit::after{background-image:url("/remote/looks/hose-laugh.webp")}
-.padhint{color:#1c140e;font-weight:700;background:rgba(251,241,217,.88);border:2px solid #1c140e;border-radius:999px;width:max-content;max-width:100%;margin:6px auto 16px;padding:3px 10px}
-/* keys: chunky ink buttons with airbrushed shading that squash when pressed */
-.key{color:#1c140e;font-weight:800;text-shadow:0 0 4px #fbf1d9,0 0 2px #fbf1d9}
-.key svg{border:3px solid #1c140e;box-shadow:inset 0 -5px 0 rgba(120,80,30,.2),0 8px 12px -6px rgba(40,25,10,.6);transition:transform .45s cubic-bezier(.3,2,.4,1)}
+.pad .ok.hit::after{background-image:url("/remote/looks/hose-laugh.webp?v=6afce666")}
+.padhint{color:#191919;font-weight:700;background:var(--paper);border:2px solid #191919;border-radius:999px;width:max-content;max-width:100%;margin:6px auto 16px;padding:3px 10px}
+/* keys: chunky ink buttons that squash when pressed */
+.key{color:#191919;font-weight:800;text-shadow:0 0 4px #f2f2f2,0 0 2px #f2f2f2}
+.key svg{border:3px solid #191919;box-shadow:inset 0 -5px 0 rgba(109,109,109,.18),0 4px 0 #191919;transition:transform .45s cubic-bezier(.3,2,.4,1)}
 .key.prs svg,.key:active svg{transform:scale(1.12,.82);transition:transform .06s}
-#kclose svg{color:#d8352a}
+#kclose svg{color:#646464}
 nav{border-width:3px}
-nav button.on{box-shadow:inset 0 0 0 2px #1c140e,inset 0 -4px 0 rgba(0,0,0,.18)}
-.card .pw{border:3px solid #1c140e;border-radius:14px;box-shadow:0 10px 16px -8px rgba(40,25,10,.65)}
-.card.sel .pw{border-color:var(--acc);box-shadow:0 0 0 3px #1c140e,0 10px 16px -6px rgba(40,25,10,.7)}
-.card .pw .sc{background:var(--air);color:#1c140e;border:2px solid #1c140e}
-.gh{color:#1c140e}.gh::after{background:#1c140e;height:3px;border-radius:2px}
+nav button.on{box-shadow:inset 0 0 0 2px #191919,inset 0 -4px 0 rgba(0,0,0,.18)}
+.card .pw{border:3px solid #191919;border-radius:14px;box-shadow:0 4px 0 #191919}
+.card.sel .pw{border-color:var(--acc);box-shadow:0 0 0 3px #191919,0 6px 0 #191919}
+.card .pw .sc{background:var(--air);color:#191919;border:2px solid #191919}
+.gh{color:#191919}.gh::after{background:#191919;height:3px;border-radius:2px}
 .dbg{display:none}
-.dhead .pw{border:4px solid #1c140e}
-.np .art{border:4px solid #1c140e;border-radius:20px;box-shadow:0 20px 30px -14px rgba(40,25,10,.8)}
-.np .st8{color:#1c140e}
-.ctl button{color:#1c140e}
-.ctl .big{border:3px solid #1c140e;background:var(--t-pri);color:#fff8e6;box-shadow:inset 0 -5px 0 rgba(0,0,0,.18),0 10px 16px -8px rgba(40,25,10,.7)}
+.dhead .pw{border:4px solid #191919}
+.np .art{border:4px solid #191919;border-radius:20px;box-shadow:0 6px 0 #191919}
+.np .st8{color:#191919}
+.ctl button{color:#191919}
+.ctl .big{border:3px solid #191919;background:var(--t-pri);color:#f7f7f7;box-shadow:inset 0 -5px 0 rgba(0,0,0,.18),0 5px 0 #191919}
 .toast::before{background:var(--acc);box-shadow:none}
-input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--acc) var(--p,0%),rgba(28,20,14,.2) var(--p,0%))}
-input[type=range]::-webkit-slider-thumb{background:#fbf1d9;box-shadow:0 0 0 3px #1c140e}
+input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--acc) var(--p,0%),rgba(25,25,25,.2) var(--p,0%))}
+input[type=range]::-webkit-slider-thumb{background:#f2f2f2;box-shadow:0 0 0 3px #191919}
 .prs{filter:none!important}
 .btn,.ep,.pcrow,.copy,.seas button,nav button,.hbtn{transition:transform .45s cubic-bezier(.3,2,.4,1)}
 .btn.prs,.seas button.prs,nav button.prs,.hbtn.prs{transform:scale(1.08,.88)!important;transition:transform .06s!important}
 .rip{display:none}
+html.lk-cartoon #bgcard .bgopt.pri{background:radial-gradient(26% 7% at 24% 9%,rgba(255,255,255,.8) 94%,rgba(255,255,255,0) 100%),radial-gradient(130% 100% at 30% 10%,color-mix(in srgb,var(--acc) 55%,#f7f7f7) 0,var(--acc) 52%,color-mix(in srgb,var(--acc) 70%,#000) 100%)}
+html.lk-cartoon #bgcard .bgopt{box-shadow:inset 0 -4px 0 rgba(0,0,0,.12),0 4px 0 #191919}
+@media (prefers-reduced-motion:reduce){.pad,.padfx::before,.lkdeco *,body::after,html::after{animation:none!important}}
 </style>
 <style id="lk-axolotl">/* ===== Axolotl: a cute pixel-art pond. Everything is pixel art: notched pixel panels with bevels, a pixel font,
    two little axolotls swimming about (4-frame swim cycle), pixel bubbles rising in 4px steps; the pad is a lily pad
@@ -2030,12 +2076,12 @@ input[type=range]::-webkit-slider-thumb{background:#fbf1d9;box-shadow:0 0 0 3px 
   --t-pad:none;--t-padb:transparent;--t-padsh:none;--t-ok:transparent;--t-okc:transparent;--t-oksh:none;--t-arc:#fff;--t-star:rgba(90,31,69,.25);--t-hfx:3px 3px 0 #5a1f45}
 body.shows{--t-pri:#1fae98;--t-prish:inset -4px -4px 0 #127a6a,inset 4px 4px 0 #6fe0cc}
 html{background:#c4f4f0}
-body::before{background:url("/remote/looks/axo-bg.webp") center bottom/cover;image-rendering:pixelated}
+body::before{background:url("/remote/looks/axo-bg.webp?v=b1bc5c3f") center bottom/cover;image-rendering:pixelated}
 /* pixel bubbles rise in 4px steps */
-body::after{inset:0 0 -256px 0;background:url("/remote/looks/axo-bubbles.webp") 0 0/192px 256px;image-rendering:pixelated;opacity:.9;will-change:transform;animation:ax-up 10s steps(64) infinite}
+body::after{inset:0 0 -256px 0;background:url("/remote/looks/axo-bubbles.webp?v=2835fda8") 0 0/192px 256px;image-rendering:pixelated;opacity:.9;will-change:transform;animation:ax-up 10s steps(64) infinite}
 @keyframes ax-up{to{transform:translateY(-256px)}}
 /* two axolotls swimming about: a 4-frame swim cycle while they cross, pause, turn round */
-html::after,main::after{inset:auto;left:0;width:144px;height:88px;background:url("/remote/looks/axo-swim.webp") 0 0/576px 88px;image-rendering:pixelated;
+html::after,main::after{inset:auto;left:0;width:144px;height:88px;background:url("/remote/looks/axo-swim.webp?v=d0f3d0a9") 0 0/576px 88px;image-rendering:pixelated;
   will-change:transform;animation:ax-swim .6s steps(4) infinite,ax-path 30s linear infinite}
 html::after{top:58%}
 main::after{top:30%;width:108px;height:66px;background-size:432px 66px;animation:ax-swim2 .7s steps(4) infinite,ax-path2 41s linear -12s infinite;opacity:.85}
@@ -2058,17 +2104,17 @@ main::after{top:30%;width:108px;height:66px;background-size:432px 66px;animation
 .seg .pill{top:4px;bottom:4px;height:auto;border-radius:0;background:var(--t-pri);box-shadow:var(--t-prish);transition:left .3s steps(5),width .3s steps(5)}
 .search input,.search input::placeholder{font-family:var(--font)}
 /* the lily pad + axolotl face */
-.pad{background:url("/remote/looks/axo-pad.webp") center/100% 100% no-repeat;image-rendering:pixelated;border:0;box-shadow:none;-webkit-mask:none;mask:none;will-change:transform;animation:ax-float 4s steps(8) infinite}
+.pad{background:url("/remote/looks/axo-pad.webp?v=fb333e76") center/100% 100% no-repeat;image-rendering:pixelated;border:0;box-shadow:none;-webkit-mask:none;mask:none;will-change:transform;animation:ax-float 4s steps(8) infinite}
 @keyframes ax-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 .pad::before{inset:-2%;border:4px solid rgba(255,255,255,.75);border-radius:50%;will-change:transform,opacity;animation:ax-ripple 3s steps(6) infinite}
 @keyframes ax-ripple{from{transform:scale(.9);opacity:.9}to{transform:scale(1.18);opacity:0}}
 .pad::after{background:conic-gradient(from calc(var(--a,0deg) - 45deg),transparent 0deg,rgba(255,255,255,.4) 30deg,rgba(255,255,255,.4) 60deg,transparent 90deg)}
 .pad .ar svg{opacity:0}
-.pad .ar::before{content:"";grid-area:1/1;width:36px;height:44px;background:url("/remote/looks/axo-arrows.webp") 0 0/144px 44px no-repeat;image-rendering:pixelated}
+.pad .ar::before{content:"";grid-area:1/1;width:36px;height:44px;background:url("/remote/looks/axo-arrows.webp?v=89471c82") 0 0/144px 44px no-repeat;image-rendering:pixelated}
 .pad .ar svg{grid-area:1/1}
 .pad .ar.right::before{background-position:-36px 0}.pad .ar.down::before{background-position:-72px 0}.pad .ar.left::before{background-position:-108px 0}
 .pad .ar.hit{transform:translateY(2px) scale(1.15)}
-.pad .ok{left:22%;width:56%;top:26%;height:45%;border-radius:0;background:url("/remote/looks/axo-face.webp") 0 0/200% 100% no-repeat;image-rendering:pixelated;font-size:0;
+.pad .ok{left:22%;width:56%;top:26%;height:45%;border-radius:0;background:url("/remote/looks/axo-face.webp?v=08fba2a8") 0 0/200% 100% no-repeat;image-rendering:pixelated;font-size:0;
   will-change:transform;animation:ax-blink 4.5s steps(1) infinite,ax-bob 1.2s steps(2) infinite;transition:none}
 @keyframes ax-blink{0%,91%{background-position:0 0}92%,96%{background-position:100% 0}97%,100%{background-position:0 0}}
 @keyframes ax-bob{50%{transform:translateY(-3px)}}
@@ -2112,8 +2158,8 @@ input[type=range]::-webkit-slider-thumb{border-radius:0!important}
   --t-pad:none;--t-padb:transparent;--t-padsh:none;--t-ok:transparent;--t-okc:#fff;--t-oksh:none;--t-arc:#d8e4ee;--t-keyc:#e6edf4;--t-star:rgba(255,255,255,.14)}
 body.shows{--t-pricol:#0c1a00}
 html{background:#06080c}
-body::before{background:linear-gradient(180deg,rgba(6,8,12,.55),rgba(6,8,12,.86) 60%,#06080c),url("/remote/looks/elec-bg.webp") center/cover}
-html::after{opacity:0;will-change:opacity;background:linear-gradient(180deg,rgba(6,8,12,.55),rgba(6,8,12,.9) 60%,#06080c),url("/remote/looks/elec-flash.webp") center/cover;animation:el-glow 13s 3s ease-out infinite}
+body::before{background:linear-gradient(180deg,rgba(6,8,12,.55),rgba(6,8,12,.86) 60%,#06080c),url("/remote/looks/elec-bg.webp?v=7dcfb529") center/cover}
+html::after{opacity:0;will-change:opacity;background:linear-gradient(180deg,rgba(6,8,12,.55),rgba(6,8,12,.9) 60%,#06080c),url("/remote/looks/elec-flash.webp?v=84622215") center/cover;animation:el-glow 13s 3s ease-out infinite}
 @keyframes el-glow{0%,86%,100%{opacity:0}87%{opacity:.7}88.5%{opacity:.25}89.5%{opacity:.6}95%{opacity:0}}
 .seg{background:rgba(14,17,23,.8);border:1px solid rgba(255,255,255,.06);border-radius:999px;padding:4px}
 .seg button{color:var(--dim);font-weight:800;letter-spacing:.12em;font-size:11px;padding:10px 0}.seg button.on{color:var(--t-pricol)}
@@ -2121,10 +2167,10 @@ html::after{opacity:0;will-change:opacity;background:linear-gradient(180deg,rgba
 /* ---- plasma globe in a smoked-glass bezel ---- */
 .pad{border:0;background:radial-gradient(circle,#120a26,#06040c 70%);
   box-shadow:0 0 0 10px #10141a,0 0 0 11px rgba(255,255,255,.07),0 0 0 12px #07090c,0 40px 70px -30px #000,0 0 70px -20px color-mix(in srgb,var(--acc) 50%,transparent)}
-.pad::before{inset:2%;border:0;border-radius:50%;background:url("/remote/looks/elec-plasma0.webp") center/contain no-repeat;-webkit-mask:none;mask:none;filter:none;opacity:.92;
+.pad::before{inset:2%;border:0;border-radius:50%;background:url("/remote/looks/elec-plasma0.webp?v=ef48dd66") center/contain no-repeat;-webkit-mask:none;mask:none;filter:none;opacity:.92;
   will-change:transform,opacity;animation:el-spin 60s linear infinite,el-f0 4s ease-in-out infinite alternate}
-.padfx::before,.padfx::after{content:"";position:absolute;inset:2%;border-radius:50%;background:url("/remote/looks/elec-plasma1.webp") center/contain no-repeat;will-change:transform,opacity;animation:el-spin 80s linear infinite reverse,el-f1 3s ease-in-out infinite alternate}
-.padfx::after{background-image:url("/remote/looks/elec-plasma2.webp");animation:el-spin 70s linear -9s infinite,el-f2 2.2s ease-in-out -.4s infinite alternate}
+.padfx::before,.padfx::after{content:"";position:absolute;inset:2%;border-radius:50%;background:url("/remote/looks/elec-plasma1.webp?v=7762403a") center/contain no-repeat;will-change:transform,opacity;animation:el-spin 80s linear infinite reverse,el-f1 3s ease-in-out infinite alternate}
+.padfx::after{background-image:url("/remote/looks/elec-plasma2.webp?v=2be2935d");animation:el-spin 70s linear -9s infinite,el-f2 2.2s ease-in-out -.4s infinite alternate}
 @keyframes el-f0{from{opacity:.92}to{opacity:.6}}
 @keyframes el-f1{from{opacity:0}to{opacity:.55}}
 @keyframes el-f2{from{opacity:.05}to{opacity:.5}}
@@ -2148,8 +2194,8 @@ html::after{opacity:0;will-change:opacity;background:linear-gradient(180deg,rgba
 .ctl button{color:#eef3f8}
 
 /* realistic: the real storm shows through more */
-body::before{background:linear-gradient(180deg,rgba(6,8,12,.3),rgba(6,8,12,.7) 62%,#06080c),url("/remote/looks/elec-bg.webp") center/cover}
-html::after{background:linear-gradient(180deg,rgba(6,8,12,.2),rgba(6,8,12,.75) 62%,#06080c),url("/remote/looks/elec-flash.webp") center/cover}
+body::before{background:linear-gradient(180deg,rgba(6,8,12,.3),rgba(6,8,12,.7) 62%,#06080c),url("/remote/looks/elec-bg.webp?v=7dcfb529") center/cover}
+html::after{background:linear-gradient(180deg,rgba(6,8,12,.2),rgba(6,8,12,.75) 62%,#06080c),url("/remote/looks/elec-flash.webp?v=84622215") center/cover}
 </style>
 <style id="lk-ice">/* ===== Ice - "Glacier": pale Nordic light, frost only at the very edges and a few slow flakes; panels are frosted white
    with hairlines and cool shadows; the pad is a clear disc of ice with a soft glint passing over it now and then ===== */
@@ -2162,8 +2208,8 @@ html::after{background:linear-gradient(180deg,rgba(6,8,12,.2),rgba(6,8,12,.75) 6
   --t-nav:rgba(255,255,255,.9);--t-navb:rgba(80,120,170,.14);--t-navsh:0 24px 50px -22px rgba(30,70,120,.5);--t-sheet:#f8fbfe;--t-page:rgba(244,248,252,.97);
   --t-pad:none;--t-padb:transparent;--t-padsh:none;--t-ok:transparent;--t-okc:var(--acc);--t-oksh:none;--t-arc:#3b5878;--t-keyc:#1c4f86;--t-star:rgba(60,100,150,.2)}
 html{background:linear-gradient(180deg,#f7fafd,#e6eef7 60%,#d9e5f1)}
-body::before{background:url("/remote/looks/ice-frost.webp") center/100% 100% no-repeat;opacity:.55}
-body::after{inset:-500px 0 0 -500px;background:url("/remote/looks/ice-snow2.webp") 0 0/500px 500px;opacity:.55;will-change:transform;animation:ic-snow 60s linear infinite}
+body::before{background:url("/remote/looks/ice-frost.webp?v=b4d45c8a") center/100% 100% no-repeat;opacity:.55}
+body::after{inset:-500px 0 0 -500px;background:url("/remote/looks/ice-snow2.webp?v=80c43ae3") 0 0/500px 500px;opacity:.55;will-change:transform;animation:ic-snow 60s linear infinite}
 @keyframes ic-snow{to{transform:translate(-80px,500px)}}
 .pcchip h1,.bhead h2,.dhead h2,.np h2{color:#0e2238}
 .pcchip h1 small{color:var(--mute)}
@@ -2175,7 +2221,7 @@ body::after{inset:-500px 0 0 -500px;background:url("/remote/looks/ice-snow2.webp
   background:radial-gradient(circle at 34% 26%,rgba(255,255,255,.95) 0 8%,rgba(255,255,255,0) 30%),
     radial-gradient(circle at 50% 55%,rgba(255,255,255,.55),rgba(214,232,248,.65) 62%,rgba(178,208,236,.85) 88%,rgba(240,248,255,.95) 97%,rgba(150,185,220,.6) 100%);
   box-shadow:inset 0 2px 1px rgba(255,255,255,.9),inset 0 -14px 30px rgba(110,160,210,.25),0 40px 60px -34px rgba(30,70,120,.6),0 0 0 1px rgba(255,255,255,.8)}
-.padfx{display:block!important;position:absolute;inset:12%;pointer-events:none;z-index:0;background:url("/remote/looks/ice-flake.webp") center/contain no-repeat;opacity:.14}
+.padfx{display:block!important;position:absolute;inset:12%;pointer-events:none;z-index:0;background:url("/remote/looks/ice-flake.webp?v=a40a4847") center/contain no-repeat;opacity:.14}
 .pad::before{inset:0;border:0;border-radius:50%;overflow:hidden;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.75) 50%,transparent 60%) -150% 0/200% 100% no-repeat;
   -webkit-mask:radial-gradient(closest-side,#000 99%,transparent);mask:radial-gradient(closest-side,#000 99%,transparent);will-change:opacity;animation:ic-glint 9s ease-in-out infinite}
 @keyframes ic-glint{0%,70%{background-position:-150% 0}100%{background-position:250% 0}}
@@ -2197,12 +2243,37 @@ body::after{inset:-500px 0 0 -500px;background:url("/remote/looks/ice-snow2.webp
 
 /* realistic: real frost feathers on the glass, and a disc of real glacier ice (Mendenhall ice cave) seen through a lens */
 html{background:#e9f1f8}
-body::before{background:url("/remote/looks/ice-frost.webp") center/cover;opacity:1}
-.pad{background:url("/remote/looks/ice-disc.webp") center/100% 100% no-repeat;box-shadow:0 40px 60px -34px rgba(30,70,120,.7)}
+body::before{background:url("/remote/looks/ice-frost.webp?v=b4d45c8a") center/cover;opacity:1}
+.pad{background:url("/remote/looks/ice-disc.webp?v=4c7c5cc6") center/100% 100% no-repeat;box-shadow:0 40px 60px -34px rgba(30,70,120,.7)}
 .pad .ar{color:#fff;filter:drop-shadow(0 1px 3px rgba(10,40,80,.9))}.pad .ar.hit{color:#fff;filter:drop-shadow(0 0 8px #2f6fc0)}
 .padfx{display:none!important}
 </style>
 <style id="lk-shared">
+.lkdeco{display:none}
+/* "Where do you want to watch?" - shown when the PC is up but Movie Guide isn't open on the TV */
+body.bgmode #p-remote .rwrap{display:none!important}
+html body.bgmode #bgcard{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;margin:10px 0 18px;padding:28px 18px 18px;border-radius:var(--t-pr,26px);
+  background:var(--t-panel,var(--surf));border:1px solid var(--t-pb,var(--line));box-shadow:var(--t-psh,0 20px 50px -30px #000);filter:none;opacity:1}
+#bgcard .bgart{position:relative;width:150px;height:92px;margin-bottom:6px;color:var(--acc)}
+#bgcard .bgart svg{position:absolute;filter:drop-shadow(0 8px 20px color-mix(in srgb,var(--acc) 45%,transparent))}
+#bgcard .bgtvart{left:0;top:0;width:118px;height:88px;animation:bgfloat 4s ease-in-out infinite}
+#bgcard .bgphart{right:0;bottom:0;width:44px;height:76px;color:var(--acc2,var(--acc));animation:bgfloat 4s ease-in-out -2s infinite}
+@keyframes bgfloat{50%{transform:translateY(-6px)}}
+#bgcard>b{font:800 21px/1.2 var(--display);color:var(--text);letter-spacing:-.01em}
+#bgcard>span{color:var(--mute);font-size:13.5px;line-height:1.5;max-width:300px;margin:0 0 8px}
+#bgcard .bgopts{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+#bgcard .bgopt{display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 10px 16px;border-radius:calc(var(--t-pr,26px) * .8);text-align:center;
+  background:var(--t-btn,var(--surf2));border:1px solid var(--t-pb,var(--line));color:var(--text);box-shadow:var(--t-psh,none);font:inherit;cursor:pointer;
+  transition:transform .25s cubic-bezier(.2,1.4,.4,1)}
+#bgcard .bgopt svg{width:34px;height:34px;color:var(--acc)}
+#bgcard .bgopt b{font:800 15px var(--display);color:var(--text)}
+#bgcard .bgopt small{font-size:11.5px;line-height:1.4;color:var(--mute)}
+#bgcard .bgopt.pri{background:var(--t-pri,linear-gradient(135deg,var(--acc),var(--acc2)));box-shadow:var(--t-prish,0 14px 30px -14px var(--acc));border-color:transparent}
+#bgcard .bgopt.pri b,#bgcard .bgopt.pri small,#bgcard .bgopt.pri svg{color:var(--t-pricol,var(--onacc))}
+#bgcard .bgopt.pri small{opacity:.8}
+#bgcard .bgopt:active{transform:scale(.95)}
+html.lk-classic #bgcard .bgopt.pri{background:var(--acc)}html.lk-classic #bgcard .bgopt.pri b,html.lk-classic #bgcard .bgopt.pri small,html.lk-classic #bgcard .bgopt.pri svg{color:#fff}
+
 .lkvid{display:none}
 
 /* ---------- shared by both looks: press feedback (quick) and Settings ---------- */
@@ -2305,6 +2376,7 @@ html #sets #lkcred a{color:#b9b4d0;text-decoration:underline;text-underline-offs
 </script>
 </head>
 <body>
+<div class="lkdeco" aria-hidden="true"><i class="dc c1"></i><i class="dc c2"></i><i class="dc c3"></i><i class="dc c4"></i><i class="dc c5"></i><i class="dh h2"><b class="tr t1"></b><b class="tr t2"></b></i><i class="dh h3"><b class="fl f1"></b><b class="fl f2"></b><b class="fl f3"></b><b class="fl f4"></b><b class="fl f5"></b><b class="fl f6"></b><b class="fl f7"></b><b class="fl f8"></b><b class="fl f9"></b></i></div>
 <header>
   <div class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></div>
   <button class="pcchip" id="pcbtn" aria-label="Switch PC"><h1 id="pcname">Movie Guide<small><span class="dot" id="tvdot"></span><span id="tvstate">Connecting…</span></small></h1>
@@ -2316,9 +2388,14 @@ html #sets #lkcred a{color:#b9b4d0;text-decoration:underline;text-underline-offs
   <button id="updlater">Later</button><button id="updgo">Update</button></div>
 <main>
   <!-- REMOTE -->
-  <section class="page" id="p-remote"><div class="bgcard" id="bgcard"><b>Movie Guide isn't open on the TV</b><span>It's running quietly on your PC just for this phone: browse and watch here, or open it on the TV to use the remote.</span>
-      <button class="btn pri" id="bgtv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg>Open Movie Guide on the TV</button>
-      <button class="btn" id="bgbrowse">Browse on this phone</button></div>
+  <section class="page" id="p-remote"><div class="bgcard" id="bgcard">
+      <div class="bgart"><svg class="bgtvart" viewBox="0 0 64 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><rect x="3" y="3" width="58" height="34" rx="5"/><path d="M24 45h16M32 37v8"/></svg><svg class="bgphart" viewBox="0 0 28 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><rect x="3" y="3" width="22" height="42" rx="5"/><path d="M11 39h6"/></svg></div>
+      <b>Where do you want to watch?</b>
+      <span>Movie Guide is running on your PC, but it isn't open on the TV yet.</span>
+      <div class="bgopts">
+        <button class="bgopt pri" id="bgtv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><b>On the TV</b><small>Open Movie Guide on the big screen and use the remote</small></button>
+        <button class="bgopt" id="bgbrowse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg><b>On this phone</b><small>Browse your library and stream it here</small></button>
+      </div></div>
     <div class="rwrap"><div class="rtop">
     <div class="seg" id="tvtabs"><div class="pill"></div><button data-t="movie" class="on">Movies</button><button data-t="series">Shows</button><button data-t="playlists">Playlists</button></div>
     <div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6c7284" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -2445,14 +2522,14 @@ html #sets #lkcred a{color:#b9b4d0;text-decoration:underline;text-underline-offs
     <button class="lookc" data-look="new"><span class="lkp new"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>Afterglow<i></i></b><small>Big type, glow, round pad</small></button>
     <button class="lookc" data-look="classic"><span class="lkp old"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>Classic<i></i></b><small>The old look: orange and simple</small></button>
     <button class="lookc" data-look="glass"><span class="lkp glass"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>Liquid Glass<i></i></b><small>Shiny bubbles over moving colour</small></button>
-    <button class="lookc" data-look="space"><span class="lkp gen" style="--pb:url(/remote/looks/space-sky.webp) center/cover,#010103;--pd:url(/remote/looks/space-bh-poster.webp) center/220% auto no-repeat;--pk:#0c0f1b;--pn:rgba(14,16,28,.9);--pa:#a9bfff;--pr:50%"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>Space<i></i></b><small>A black hole with a spinning accretion disk</small></button>
+    <button class="lookc" data-look="space"><span class="lkp gen" style="--pb:url(/remote/looks/space-sky.webp?v=889f2760) center/cover,#010103;--pd:url(/remote/looks/space-bh-poster.webp?v=3ae78dbb) center/220% auto no-repeat;--pk:#0c0f1b;--pn:rgba(14,16,28,.9);--pa:#a9bfff;--pr:50%"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>Space<i></i></b><small>A black hole with a spinning accretion disk</small></button>
     <button class="lookc" data-look="win98"><span class="lkp gen" style="--pb:#008080;--pd:#c0c0c0;--pk:#c0c0c0;--pn:#c0c0c0;--pa:linear-gradient(90deg,#000080,#1084d0);--pr:0"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>Retro 98<i></i></b><small>The old desktop: windows and a taskbar</small></button>
-    <button class="lookc" data-look="sixties"><span class="lkp gen" style="--pb:radial-gradient(circle at 105% 0%,#e9b44c 0 40%,transparent 41%),radial-gradient(circle at 110% 90%,#d4592a 0 30%,transparent 31%),#f2e8d5;--pd:url(/remote/looks/sixties-record.webp) center/100% 100%;--pk:transparent;--pn:#fbf6ec;--pa:#d4592a;--pr:50%"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>60s<i></i></b><small>Mid-century: warm paper, bold calm shapes</small></button>
-    <button class="lookc" data-look="water"><span class="lkp gen" style="--pb:url(/remote/looks/water-sea.webp) center/cover;--pd:url(/remote/looks/water-orb.webp) center/100% 100%;--pk:radial-gradient(closest-side,rgba(60,170,230,.4),rgba(230,252,255,.8) 96%,transparent);--pn:transparent;--pa:#5ee6ff;--pr:50%"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>Water<i></i></b><small>Underwater: rays, bubbles, fish</small></button>
-    <button class="lookc" data-look="cartoon"><span class="lkp gen" style="--pb:url(/remote/looks/hose-bg.webp) center bottom/cover;--pd:url(/remote/looks/hose-sun.webp) center/contain no-repeat;--pk:transparent;--pn:#fbf1d9;--pa:#d8352a;--pr:50%"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>Rubber Hose<i></i></b><small>1930s rubber-hose cartoon</small></button>
-    <button class="lookc" data-look="axolotl"><span class="lkp gen" style="--pb:url(/remote/looks/axo-bg.webp) center bottom/cover;--pd:url(/remote/looks/axo-pad.webp) center/100% 100%;--pk:url(/remote/looks/axo-face.webp) 0 0/200% 100% no-repeat;--pn:#fff6fb;--pa:#ff5c9e;--pr:0"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>Axolotl<i></i></b><small>Pixel-art pond with axolotl pals</small></button>
-    <button class="lookc" data-look="electric"><span class="lkp gen" style="--pb:linear-gradient(rgba(6,8,12,.5),#06080c),url(/remote/looks/elec-bg.webp) center/cover;--pd:url(/remote/looks/elec-plasma0.webp) center/contain no-repeat,#06040c;--pk:rgba(10,12,18,.8);--pn:#151a21;--pa:#47d4ff;--pr:50%"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>Electricity<i></i></b><small>Graphite: smoked glass and a plasma globe</small></button>
-    <button class="lookc" data-look="ice"><span class="lkp gen" style="--pb:url(/remote/looks/ice-frost.webp) center/cover;--pd:url(/remote/looks/ice-disc.webp) center/100% 100%;--pk:#fff;--pn:rgba(255,255,255,.92);--pa:#2f6fc0;--pr:50%"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>Ice<i></i></b><small>Glacier: frosted white and clear ice</small></button>
+    <button class="lookc" data-look="sixties"><span class="lkp gen" style="--pb:radial-gradient(circle at 105% 0%,#e9b44c 0 40%,transparent 41%),radial-gradient(circle at 110% 90%,#d4592a 0 30%,transparent 31%),#f2e8d5;--pd:url(/remote/looks/sixties-record.webp?v=ebc04797) center/100% 100%;--pk:transparent;--pn:#fbf6ec;--pa:#d4592a;--pr:50%"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>60s<i></i></b><small>Mid-century: warm paper, bold calm shapes</small></button>
+    <button class="lookc" data-look="water"><span class="lkp gen" style="--pb:url(/remote/looks/water-sea.webp?v=bcfe94f3) center/cover;--pd:url(/remote/looks/water-orb.webp?v=eb084a65) center/100% 100%;--pk:radial-gradient(closest-side,rgba(60,170,230,.4),rgba(230,252,255,.8) 96%,transparent);--pn:transparent;--pa:#5ee6ff;--pr:50%"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>Water<i></i></b><small>Underwater: rays, bubbles, fish</small></button>
+    <button class="lookc" data-look="cartoon"><span class="lkp gen" style="--pb:url(/remote/looks/hose-card.webp?v=fa0cb9f7) center/cover;--pd:none;--pk:transparent;--pn:#efefef;--pa:#2a2a2a;--pr:50%"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>Rubber Hose<i></i></b><small>Black-and-white 1930s cartoon</small></button>
+    <button class="lookc" data-look="axolotl"><span class="lkp gen" style="--pb:url(/remote/looks/axo-bg.webp?v=b1bc5c3f) center bottom/cover;--pd:url(/remote/looks/axo-pad.webp?v=fb333e76) center/100% 100%;--pk:url(/remote/looks/axo-face.webp?v=08fba2a8) 0 0/200% 100% no-repeat;--pn:#fff6fb;--pa:#ff5c9e;--pr:0"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>Axolotl<i></i></b><small>Pixel-art pond with axolotl pals</small></button>
+    <button class="lookc" data-look="electric"><span class="lkp gen" style="--pb:linear-gradient(rgba(6,8,12,.5),#06080c),url(/remote/looks/elec-bg.webp?v=7dcfb529) center/cover;--pd:url(/remote/looks/elec-plasma0.webp?v=ef48dd66) center/contain no-repeat,#06040c;--pk:rgba(10,12,18,.8);--pn:#151a21;--pa:#47d4ff;--pr:50%"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>Electricity<i></i></b><small>Graphite: smoked glass and a plasma globe</small></button>
+    <button class="lookc" data-look="ice"><span class="lkp gen" style="--pb:url(/remote/looks/ice-frost.webp?v=b4d45c8a) center/cover;--pd:url(/remote/looks/ice-disc.webp?v=4c7c5cc6) center/100% 100%;--pk:#fff;--pn:rgba(255,255,255,.92);--pa:#2f6fc0;--pr:50%"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>Ice<i></i></b><small>Glacier: frosted white and clear ice</small></button>
   </div>
   <details id="lkcred"><summary>Photo credits</summary><div><p><b>Space:</b> Black Hole Accretion Disk Visualization by NASA's Goddard Space Flight Center / Jeremy Schnittman (Public domain)</p>
 <p><b>Water:</b> Where Eagles Dare by Laszlo Ilyes (CC BY 2.0)</p>
@@ -2608,7 +2685,8 @@ function setPage(p) {
 $$("nav button").forEach(b => b.onclick = () => { buzz(); setPage(b.dataset.p); });
 function segPill(seg) { const on = $("button.on", seg), pill = $(".pill", seg); if (on && pill) { pill.style.left = on.offsetLeft + "px"; pill.style.width = on.offsetWidth + "px"; } }
 addEventListener("resize", () => $$(".seg").forEach(segPill));
-try { const ro = new ResizeObserver(es => es.forEach(e => segPill(e.target))); $$(".seg").forEach(x => ro.observe(x)); } catch (_) {}
+try { const ro = new ResizeObserver(es => es.forEach(e => segPill(e.target.closest(".seg") || e.target))); $$(".seg").forEach(x => { ro.observe(x); $$("button", x).forEach(b => ro.observe(b)); }); } catch (_) {}
+try { document.fonts.addEventListener("loadingdone", () => $$(".seg").forEach(segPill)); document.fonts.ready.then(() => $$(".seg").forEach(segPill)); } catch (_) {}
 
 /* ---------------- remote ---------------- */
 document.addEventListener("pointerdown", e => {
@@ -2691,9 +2769,14 @@ async function loadLib(force) {
   try {
     const r = await post("library");
     if (r.error) { if (!S.lib) { $("#bempty").innerHTML = `<b>Can't load your library</b>${esc(r.error)}`; } return; }
-    S.lib = r; S.libAt = Date.now(); setTv(true); drawGrid();
-  } catch (e) { if (!S.lib && e.message !== "not paired") $("#bempty").innerHTML = `<b>Can't reach the PC</b>Check you're on the same Wi-Fi.`; }
+    S.lib = r; S.libAt = Date.now(); S.libTry = 0; setTv(true); drawGrid();
+  } catch (e) {
+    if (!S.lib && e.message !== "not paired") $("#bempty").innerHTML = `<b>Can't reach the PC</b>Check you're on the same Wi-Fi.`;
+    // right after the app opens the phone's Wi-Fi or the PC can be a moment behind: keep trying quietly
+    if (!S.lib && (S.libTry = (S.libTry || 0) + 1) <= 8) setTimeout(() => { if (!S.lib) loadLib(); }, Math.min(800 * S.libTry, 4000));
+  }
 }
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !S.lib && S.page === "browse") loadLib(); });
 function rEntry(it) { const r = S.lib?.ratings || {}; const e = r[it.id]; if (e && e.by) return e; if (it.imdbID) for (const k in r) if (r[k]?.imdbID === it.imdbID && r[k].by) return r[k]; return null; }
 function avgOf(it) { const e = rEntry(it); if (!e) return 0; const v = Object.values(e.by).filter(Boolean); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; }
 function list() {
@@ -3604,12 +3687,12 @@ function setLook(l) {
   requestAnimationFrame(() => { $$(".seg").forEach(segPill); fold(); });
 }
 /* some looks play a short looping video in the pad (only loaded while that look is on) */
-const LOOK_VIDEO = { space: "/remote/looks/space-bh.webm" };
+const LOOK_VIDEO = { space: { src: "/remote/looks/space-bh.webm?v=2e9960a6", poster: "/remote/looks/space-bh-poster.webp?v=3ae78dbb" } };
 function lookVideo(l) {
   const v = document.querySelector(".lkvid"); if (!v) return;
-  const src = LOOK_VIDEO[l];
+  const lv = LOOK_VIDEO[l], src = lv && lv.src;
   if (src) {
-    if (!v.getAttribute("src")) { v.onplaying = () => v.classList.add("playing"); v.onerror = () => v.classList.remove("playing"); v.poster = src.replace(/\.webm$/, "-poster.webp"); v.setAttribute("src", src); }
+    if (!v.getAttribute("src")) { v.onplaying = () => v.classList.add("playing"); v.onerror = () => v.classList.remove("playing"); v.poster = lv.poster; v.setAttribute("src", src); }
     v.muted = true; const p = v.play(); if (p) p.catch(() => {});
   } else if (v.getAttribute("src")) { v.pause(); v.classList.remove("playing"); v.removeAttribute("src"); v.load(); }
 }
@@ -3642,7 +3725,11 @@ async function switchLook(l, card) {
     if (document.startViewTransition) await document.startViewTransition(apply).finished;
     else { const v = $("#lkveil"); v.classList.add("on"); await new Promise(r => setTimeout(r, 180)); apply(); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); v.classList.remove("on"); await new Promise(r => setTimeout(r, 260)); }
   } catch (_) { apply(); }
-  requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove("lk-switching")));
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    document.documentElement.classList.remove("lk-switching");
+    $$(".seg").forEach(segPill);                              // the new look's fonts change the tab sizes
+    if (S.page === "browse") { if (S.lib) { const y = $("#p-browse").scrollTop; drawGrid(); $("#p-browse").scrollTop = y; } else loadLib(); }
+  }));
   card && card.classList.remove("loading"); lookBusy = false;
   toast(((card && card.querySelector("b")?.textContent) || "New") + " look");
 }
