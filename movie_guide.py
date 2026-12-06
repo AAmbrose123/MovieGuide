@@ -74,7 +74,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = "Movie Guide"
-VERSION = "3.0.0"                       # set automatically by the GitHub build from the release tag
+VERSION = "3.1.0"                       # set automatically by the GitHub build from the release tag
 GITHUB_REPO = "AAmbrose123/MovieGuide"  # where updates are published
 FROZEN = getattr(sys, "frozen", False)  # True when running as the built MovieGuide.exe
 HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
@@ -4697,11 +4697,28 @@ def make_remote_handler(app):
                                         "ffmpeg": bool(_ffmpeg())}, "")
             if u.path.startswith("/remote/looks/"):              # artwork for the phone's looks (cached by the phone)
                 name = u.path.rsplit("/", 1)[-1]
-                f = LOOKS_DIR / name if LOOKS_DIR and re.fullmatch(r"[a-z0-9\-]+\.(webp|svg|png)", name) else None
+                f = LOOKS_DIR / name if LOOKS_DIR and re.fullmatch(r"[a-z0-9\-]+\.(webp|svg|png|mp4|webm)", name) else None
                 if not f or not f.is_file():
                     return self._send(404, b"no such picture", "text/plain")
-                ct = {"webp": "image/webp", "svg": "image/svg+xml", "png": "image/png"}[name.rsplit(".", 1)[-1]]
-                return self._send(200, f.read_bytes(), ct, "public, max-age=604800")
+                ct = {"webp": "image/webp", "svg": "image/svg+xml", "png": "image/png", "mp4": "video/mp4", "webm": "video/webm"}[name.rsplit(".", 1)[-1]]
+                data = f.read_bytes()
+                rng = re.fullmatch(r"bytes=(\d*)-(\d*)", (self.headers.get("Range") or "").strip())
+                if ct.startswith("video/") and rng:                    # videos are fetched in pieces
+                    a = int(rng.group(1)) if rng.group(1) else max(0, len(data) - int(rng.group(2) or 0))
+                    b = min(int(rng.group(2)), len(data) - 1) if rng.group(1) and rng.group(2) else len(data) - 1
+                    if a >= len(data):
+                        return self._send(416, b"", "text/plain")
+                    part = data[a:b + 1]
+                    self.send_response(206)
+                    self.send_header("Content-Type", ct)
+                    self.send_header("Content-Length", str(len(part)))
+                    self.send_header("Content-Range", "bytes %d-%d/%d" % (a, b, len(data)))
+                    self.send_header("Accept-Ranges", "bytes")
+                    self.send_header("Cache-Control", "public, max-age=604800")
+                    self.end_headers()
+                    self.wfile.write(part)
+                    return
+                return self._send(200, data, ct, "public, max-age=604800")
             if u.path == "/remote/home":                         # the phone app's connect screen (it keeps a copy)
                 if not HOME_FILE:
                     return self._send(404, b"no connect screen here", "text/plain")
