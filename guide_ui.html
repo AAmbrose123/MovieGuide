@@ -794,6 +794,8 @@ body.motion #scroller .card:hover .pw::before{transition:transform .9s var(--eas
 .genres span{background:rgba(255,255,255,.07);border-radius:20px;padding:5px 12px;font-size:12.5px;color:#dedbd4}
 .bigscores{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:24px 0 6px;max-width:620px}
 .bs{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:13px 15px;display:flex;align-items:center;gap:12px;min-width:0}
+.bs.bslink{cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
+.bs.bslink:hover,.bs.bslink:focus-visible{background:rgba(255,255,255,.1);border-color:var(--accline,rgba(255,255,255,.25));transform:translateY(-1px);outline:none}
 .bs .lg{width:38px;height:38px;flex:none;display:grid;place-items:center}
 .bs .lg svg{width:34px;height:34px}
 .imdbl{background:var(--imdb);color:#000;font-weight:900;font-size:12.5px;padding:5px;border-radius:5px;letter-spacing:-.4px}
@@ -1064,6 +1066,629 @@ table.heat tfoot td{height:30px;font-size:12.5px;border-top:2px solid var(--line
 .awaybox li.ok i{background:rgba(74,222,128,.18);color:#4ade80}
 .awaybox li.no i{background:rgba(255,170,60,.18);color:#ffb347}
 .awaybox li .btn{padding:6px 12px;font-size:12.5px;margin-left:4px}
+.alxsteps{margin:14px 0;padding:14px 16px 14px 36px;border-radius:14px;border:1px solid var(--line);background:var(--bg);font-size:13.5px;line-height:1.6;color:var(--mute);display:flex;flex-direction:column;gap:12px}
+.alxsteps b{color:var(--text)}
+.alxsteps .row{margin-top:6px}
+.alxsteps .field{flex:1;min-width:0}
+.alxsteps .btn{flex:none}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Unbounded:wght@500;700&family=Pixelify+Sans:wght@500;700&family=Shrikhand&family=Comfortaa:wght@500;700&family=Fredoka:wght@500;600;700&family=Josefin+Sans:wght@600;700&display=swap">
+<style id="pc-looks">/* ===== the phone's looks on the PC: the phone tells the PC which look it uses, and the PC dresses up the same way.
+   "classic" is the PC's original style, so it adds nothing. ===== */
+html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice){
+  --accsoft:color-mix(in srgb,var(--acc) 15%,transparent);--accline:color-mix(in srgb,var(--acc) 45%,transparent);
+  --tint:color-mix(in srgb,var(--text) 6%,transparent);--tint2:color-mix(in srgb,var(--text) 11%,transparent);
+  --pnl:var(--surf);--pnlb:var(--line);--pnlsh:0 18px 40px -26px rgba(0,0,0,.7);--blur:none;--r:14px;--rp:999px;--bw:1px;
+  --pri:var(--acc);--pricol:#111;--hd:var(--display)}
+html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) body,html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) body.shows,html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) body.pls{
+  --accsoft:color-mix(in srgb,var(--acc) 15%,transparent);--accline:color-mix(in srgb,var(--acc) 45%,transparent)}
+html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) body{font-family:var(--font)}
+/* the page art sits behind everything; the app's own floors become see-through so it shows */
+html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) body,html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) .scroller,html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) .body,html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) .bar,html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) .rail,
+html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) .rail::before,html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) body.listview{background:transparent!important}
+html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice)::before,html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice)::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none}
+/* panels */
+html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) .top{background:var(--pnl);border-bottom:var(--bw) solid var(--pnlb);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) :is(.det,.modal,.ctx,#qdock,#lsize){background:var(--sheet,var(--bg2))!important;border:var(--bw) solid var(--pnlb);color:var(--text);
+  box-shadow:var(--pnlsh);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) .det .shade{background:linear-gradient(180deg,color-mix(in srgb,var(--sheetc,var(--bg2)) 30%,transparent) 0,
+  color-mix(in srgb,var(--sheetc,var(--bg2)) 94%,transparent) 360px,var(--sheetc,var(--bg2)))!important}
+html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) :is(.lcol,.mleft){background:color-mix(in srgb,var(--sheetc,var(--bg2)) 40%,transparent)!important}
+html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) :is(.chip,.sel,.sel option,.sbtn,.ep,.plitem,.heatwrap,.field,.frow,.lcf,.pvtab,.seacard,.myrate,.syncpc,.toast){
+  background-color:var(--pnl2,var(--surf));border-color:var(--pnlb);color:var(--text)}
+html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) :is(.search input,.iconbtn,.tabs,.epview){background:var(--pnl2,var(--surf));border-color:var(--pnlb);color:var(--text)}
+html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) :is(.backb,.closex,.navb,.btn.sec,.tx,.tab .n,.lcopies,#qdock .qbtn,.frow .rm,.frow .rv){background:var(--btn,var(--surf2))!important;color:var(--text);border-color:var(--pnlb)}
+html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) :is(.genres span,.bs,.actor,.copy,.mrrow .mx,.seacard .sbig,.swr,.awaybox,.ep .pl,.gsec.rg.none,.ctx .cs,.ep .qb:hover,.pinb:hover,
+  #qdock .qexp:hover,#qdock .qlist li:hover,.ctx .ci:hover,.ctx .ci.hassub:hover,#appmin:hover){background:var(--tint)!important}
+html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) :is(.copy:hover,.res:hover){background:var(--tint2)!important}
+html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) :is(.copy .q i,.mcbig.n,table.heat td,.legend i.dash,#qdock .qkeys kbd,.gsec.rg.none .gbadge,.ep .rt .hb.nv){background:var(--line2)}
+html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) .myrate .ring::before,html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) .mybadge .ob::before,html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) :is(.mybadge .rc,.pvchk){background:var(--sheetc,var(--bg2))!important}
+/* corners and the accent */
+html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) :is(.modal,.ctx,#qdock,.ep,.seacard,.myrate,.heatwrap,.plitem,.copy,.awaybox,.pw,.ph,.toast,.banner){border-radius:var(--r)}
+html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) :is(.chip,.sel,.search input,.tabs,.tab,.btn,.sbtn,.iconbtn,.backb,.closex,.navb,.viewsw,.viewsw button,.epview,.epview button,.genres span){border-radius:var(--rp)}
+html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) :is(.btn.pri,.chip.on,.sbtn.on,.viewsw button.on,.epview button.on,.pvtab.on,.rail button.on,#railbub,#qdock .qplay,.ep:hover .pl,.ep.lastw .pl){
+  background:var(--pri)!important;color:var(--pricol)!important;border-color:transparent}
+html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) .tab.on[data-t=movie],html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) .tabpill[data-t=movie]{background:var(--movie);color:var(--pricol)}
+html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) .tab.on[data-t=series],html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) .tabpill[data-t=series]{background:var(--show);color:var(--pricol)}
+html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) :is(.det h2,.modal header h3,.empty h2,.plhead h2,.sect>h3,.ephead h3,.seahead h4,.brand){font-family:var(--hd)}
+html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) ::-webkit-scrollbar-thumb{background:var(--line2)}
+html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) body.listview.kbnav #scroller .card:is(:focus-visible,.kbcur){background:var(--accsoft)}
+/* the trailer player */
+html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) .tscreen{border:var(--bw) solid var(--pnlb);border-radius:var(--r);box-shadow:0 0 0 6px var(--accsoft),0 40px 90px -30px #000}
+html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) .trov .back{background:color-mix(in srgb,var(--bg) 88%,#000)}
+
+/* ---------- Afterglow (the phone's default) ---------- */
+html.lk-new{--bg:#08070d;--bg2:#13121c;--surf:rgba(255,255,255,.05);--surf2:rgba(255,255,255,.09);--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);
+  --text:#f6f4fb;--mute:#aaa6b9;--dim:#6f6b81;--movie:#ff4d79;--show:#2be0d0;--font:"Manrope","Segoe UI",system-ui,sans-serif;--display:"Unbounded","Manrope",sans-serif;
+  --pnl:rgba(19,18,28,.82);--pnl2:rgba(255,255,255,.05);--sheet:#13121c;--sheetc:#13121c;--r:20px;--blur:blur(18px);
+  --pri:linear-gradient(135deg,var(--acc),color-mix(in srgb,var(--acc) 55%,#ffa14a));--pricol:#1d0710;
+  background:radial-gradient(40% 30% at 88% 0%,color-mix(in srgb,#ff4d79 22%,transparent),transparent 70%),radial-gradient(40% 32% at 0% 40%,color-mix(in srgb,#6d8bff 12%,transparent),transparent 72%),#08070d}
+html.lk-new body.shows{--pri:linear-gradient(135deg,var(--acc),#6d8bff)}
+
+/* ---------- Liquid Glass ---------- */
+html.lk-glass{--bg:#0a0a1c;--bg2:rgba(22,22,34,.62);--surf:rgba(255,255,255,.085);--surf2:rgba(255,255,255,.15);--line:rgba(255,255,255,.14);--line2:rgba(255,255,255,.22);
+  --text:#fff;--mute:#c9c7dc;--dim:#8e8ba6;--movie:#ff4d79;--show:#2be0d0;--font:"Manrope","Segoe UI",system-ui,sans-serif;--display:"Unbounded","Manrope",sans-serif;
+  --pnl:rgba(255,255,255,.07);--pnl2:rgba(255,255,255,.085);--sheet:rgba(24,22,40,.55);--sheetc:#1a1830;--blur:blur(26px) saturate(1.6);--r:24px;
+  --pnlsh:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(255,255,255,.08),0 30px 60px -30px rgba(0,0,0,.8);
+  --pri:linear-gradient(135deg,rgba(255,255,255,.9),var(--acc) 60%);--pricol:#14081a;
+  background:radial-gradient(60% 40% at 90% 8%,color-mix(in srgb,#ff4d79 80%,transparent),transparent 70%),radial-gradient(55% 38% at 0% 34%,rgba(90,80,255,.8),transparent 70%),
+    radial-gradient(60% 40% at 100% 66%,color-mix(in srgb,#2be0d0 60%,transparent),transparent 72%),#0a0a1c fixed}
+html.lk-glass::after{background:rgba(6,6,16,.25)}
+html.lk-glass :is(.chip,.ep,.sbtn,.search input,.iconbtn,.tabs,.plitem,.seacard,.copy){-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+
+/* ---------- Space ---------- */
+html.lk-space{--bg:#04050a;--bg2:#0b0d16;--surf:rgba(16,19,32,.78);--surf2:rgba(255,255,255,.06);--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.13);
+  --text:#eef1fa;--mute:#a7aec4;--dim:#6c7390;--movie:#a9bfff;--show:#ffcf9a;--font:"Manrope","Segoe UI",sans-serif;--display:"Manrope",sans-serif;
+  --pnl:rgba(8,10,18,.72);--pnl2:linear-gradient(180deg,rgba(22,26,42,.82),rgba(12,14,24,.82));--sheet:rgba(11,13,22,.94);--sheetc:#0b0d16;--r:18px;--blur:blur(10px);
+  --pri:linear-gradient(135deg,#fff 0%,var(--acc) 60%);--pricol:#070912;
+  background:#02030a}
+/* the sky itself is a live canvas (see .pcsky) */
+.pcsky{display:none}
+html.lk-space .pcsky{display:block;position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;pointer-events:none}
+html.lk-space :is(.det h2,.empty h2,.brand){letter-spacing:.02em;font-weight:800}
+
+/* ---------- Retro 98 ---------- */
+html.lk-win98{--bev:inset -1px -1px #0a0a0a,inset 1px 1px #fff,inset -2px -2px #808080,inset 2px 2px #dfdfdf;--sunk:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #0a0a0a,inset -2px -2px #dfdfdf;
+  --bg:#008080;--bg2:#c0c0c0;--surf:#c0c0c0;--surf2:#c0c0c0;--line:#808080;--line2:#808080;--text:#000;--mute:#222;--dim:#555;--movie:#000080;--show:#000080;
+  --font:Tahoma,"Segoe UI",Verdana,sans-serif;--display:Tahoma,"Segoe UI",Verdana,sans-serif;--r:0;--rp:0;--bw:0px;--pnl:#c0c0c0;--pnl2:#c0c0c0;--sheet:#c0c0c0;--sheetc:#c0c0c0;
+  --pnlsh:var(--bev);--pri:#000080;--pricol:#fff;background:#008080}
+html.lk-win98 body{font-size:12px}
+html.lk-win98 .top{box-shadow:var(--bev);border:0}
+html.lk-win98 .top .brand{background:linear-gradient(90deg,#000080,#1084d0);color:#fff;padding:3px 10px;font-weight:700}
+html.lk-win98 :is(.chip,.sbtn,.btn,.iconbtn,.backb,.closex,.navb,.tab,.viewsw button,.epview button,.ep,.copy,.genres span,.tx,#qdock .qbtn){box-shadow:var(--bev)!important;border:0!important;background-color:#c0c0c0}
+html.lk-win98 :is(.chip.on,.sbtn.on,.tab.on,.btn.pri,.viewsw button.on,.epview button.on){box-shadow:var(--sunk)!important}
+html.lk-win98 :is(.search input,.sel,.field,.frow,.heatwrap,.tabs,.epview,.viewsw){background:#fff!important;box-shadow:var(--sunk);border:0;color:#000}
+html.lk-win98 :is(.modal,.ctx,#qdock){box-shadow:var(--bev),4px 4px 0 rgba(0,0,0,.35)!important;padding-top:22px}
+html.lk-win98 :is(.modal,.ctx,#qdock)::before{content:"";position:absolute;left:3px;right:3px;top:3px;height:18px;background:linear-gradient(90deg,#000080,#1084d0);z-index:5}
+html.lk-win98 .ctx{padding-top:24px}
+html.lk-win98 .pw{box-shadow:var(--sunk);border-radius:0}
+html.lk-win98 .card .meta .t{color:#fff}
+html.lk-win98 .bar :is(.count,.status){color:#fff}
+html.lk-win98 :is(.ctx .ci:hover,.ctx .ci.accent){background:#000080!important;color:#fff}
+
+/* ---------- 60s mid-century ---------- */
+html.lk-sixties{--bg:#f2e8d5;--bg2:#fbf6ec;--surf:#fbf6ec;--surf2:#f3eadb;--line:#e3d4b9;--line2:#d6c3a2;--text:#2c2117;--mute:#6b5846;--dim:#9a8670;
+  --movie:#d4592a;--show:#22857a;--font:"Manrope","Segoe UI",sans-serif;--display:"Josefin Sans","Manrope",sans-serif;--r:18px;
+  --pnl:rgba(251,246,236,.9);--pnl2:#fbf6ec;--sheet:#fbf6ec;--sheetc:#fbf6ec;--pnlsh:0 1px 0 rgba(255,255,255,.7) inset,0 16px 30px -24px rgba(80,50,20,.6);--pricol:#fff8ec;
+  background:radial-gradient(circle at 108% -4%,#e9b44c 0 22vmax,transparent calc(22vmax + 1px)),
+    radial-gradient(circle at -18% 104%,transparent 0 24vmax,#2f8a7e calc(24vmax + 1px) 30vmax,transparent calc(30vmax + 1px)),
+    radial-gradient(circle at 120% 78%,#d4592a 0 16vmax,transparent calc(16vmax + 1px)),#f2e8d5 fixed}
+html.lk-sixties::before{background:url("/looks/cartoon-paper.webp") center/cover;opacity:.28}
+html.lk-sixties :is(.det h2,.empty h2,.modal header h3,.sect>h3,.brand){text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+
+/* ---------- Water ---------- */
+html.lk-water{--bg:#05365a;--bg2:rgba(3,40,66,.9);--surf:rgba(6,60,98,.62);--surf2:rgba(140,220,255,.16);--line:rgba(180,240,255,.28);--line2:rgba(180,240,255,.42);
+  --text:#effcff;--mute:#bfe6f5;--dim:#86bfd6;--movie:#5ee6ff;--show:#6dffcf;--font:"Manrope","Segoe UI",sans-serif;--display:"Comfortaa","Manrope",sans-serif;--r:22px;
+  --pnl:rgba(4,48,80,.66);--pnl2:linear-gradient(170deg,rgba(40,130,185,.55),rgba(6,52,92,.72));--sheet:rgba(3,40,66,.94);--sheetc:#03283f;--blur:blur(12px);
+  --pnlsh:inset 0 1.5px 0 rgba(255,255,255,.35),0 14px 30px -20px #001;--pri:linear-gradient(160deg,#a8f6ff,#3cc9f2 55%,#1a7fd4);--pricol:#022437;
+  background:url("/looks/water-sea.webp") center/cover fixed,#0a5d92}
+html.lk-water::before{background:url("/looks/water-caus2.webp") center/cover;opacity:.2;-webkit-mask:linear-gradient(#000 20%,transparent 70%);mask:linear-gradient(#000 20%,transparent 70%)}
+html.lk-water::after{background:url("/looks/water-bub1.webp") 0 0/360px 720px;opacity:.5;animation:pcl-up 18s linear infinite}
+
+/* ---------- Rubber Hose ---------- */
+html.lk-cartoon{--paper:linear-gradient(rgba(255,249,234,.88),rgba(248,234,204,.88)),url("/looks/cartoon-paper.webp") 0 0/420px auto;
+  --bg:#86c8cc;--bg2:#fbf1dc;--surf:#fbf1dc;--surf2:#f3e3c2;--line:#22160f;--line2:#22160f;--text:#22160f;--mute:#5a4636;--dim:#86705a;--movie:#d8352a;--show:#2a8ea6;
+  --font:"Fredoka","Manrope",sans-serif;--display:"Shrikhand",Georgia,serif;--r:18px;--bw:3px;--pnl:var(--paper);--pnl2:var(--paper);--sheet:var(--paper);--sheetc:#fbf1dc;
+  --pnlsh:inset 0 -4px 0 rgba(150,100,50,.14),0 4px 0 #22160f;--pricol:#fff6e4;
+  background:url("/looks/hose-pc.webp") center bottom/cover fixed,#86c8cc}
+html.lk-cartoon::after{background:radial-gradient(120% 85% at 50% 45%,transparent 55%,rgba(60,32,14,.42) 100%)}
+html.lk-cartoon :is(.chip,.sbtn,.btn,.iconbtn,.backb,.closex,.navb,.tab,.ep,.copy,.search input,.sel,.genres span,.seacard,.plitem){border:3px solid #22160f!important;box-shadow:0 3px 0 #22160f}
+html.lk-cartoon .pw{border:3px solid #22160f;box-shadow:0 4px 0 #22160f}
+html.lk-cartoon .meta{text-shadow:0 0 6px #fbf1dc,0 0 2px #fbf1dc}
+html.lk-cartoon :is(.det h2,.empty h2){font-weight:400;letter-spacing:.01em}
+
+html.lk-cartoon::before{background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .16  0 0 0 0 .09  0 0 0 0 .04  0 0 0 .55 0'/></filter><rect width='100%25' height='100%25' filter='url(%23g)'/></svg>") 0 0/200px 200px;
+  opacity:.3;animation:hz-grain .5s steps(4) infinite,hz-flicker 3s steps(1) infinite;pointer-events:none}
+@keyframes hz-grain{25%{background-position:-70px 40px}50%{background-position:50px -90px}75%{background-position:-30px -40px}}
+@keyframes hz-flicker{0%{opacity:.3}20%{opacity:.24}22%{opacity:.35}60%{opacity:.27}62%{opacity:.32}}
+html.lk-cartoon .folder:not(.fnew) .ffront b{color:#fff6e4!important;-webkit-text-stroke:5px #22160f;paint-order:stroke fill;text-shadow:2px 3px 0 #22160f!important}
+html.lk-cartoon .folder:not(.fnew) .ffront small{color:#22160f!important;font-weight:800;text-shadow:0 0 3px rgba(255,246,228,.7)}
+/* ---------- Axolotl ---------- */
+html.lk-axolotl{--bev:inset -4px -4px 0 #f6b8d2,inset 4px 4px 0 #fff;--bg:#c4f4f0;--bg2:#fff6fb;--surf:#fff6fb;--surf2:#ffe3ef;--line:#5a1f45;--line2:#5a1f45;
+  --text:#4a1838;--mute:#7a3a62;--dim:#9a6486;--movie:#ff5c9e;--show:#1fae98;--font:"Pixelify Sans","Manrope",monospace;--display:"Pixelify Sans",monospace;
+  --r:0;--rp:0;--bw:3px;--pnl:#fff6fb;--pnl2:#fff6fb;--sheet:#fff6fb;--sheetc:#fff6fb;--pnlsh:var(--bev),0 0 0 3px #5a1f45;--pricol:#fff;
+  background:#c4f4f0}
+html.lk-axolotl::before{background:url("/looks/axo-bg.webp") center bottom/cover;image-rendering:pixelated}
+html.lk-axolotl::after{background:url("/looks/axo-bubbles.webp") 0 0/192px 256px;opacity:.7;image-rendering:pixelated;animation:pcax-up 16s linear infinite}
+html.lk-axolotl :is(.chip,.sbtn,.btn,.iconbtn,.backb,.closex,.navb,.ep,.copy,.search input,.sel,.seacard,.plitem,.pw){border:3px solid #5a1f45!important;box-shadow:var(--bev)!important;border-radius:0!important}
+html.lk-axolotl .meta{text-shadow:0 0 6px #fff6fb,0 0 2px #fff6fb}
+
+/* ---------- Electricity ---------- */
+html.lk-electric{--bg:#06080c;--bg2:#0d1016;--surf:rgba(18,22,29,.86);--surf2:rgba(255,255,255,.05);--line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.12);
+  --text:#eef3f8;--mute:#a1adbb;--dim:#67737f;--movie:#47d4ff;--show:#b6ff5c;--font:"Manrope","Segoe UI",sans-serif;--display:"Manrope",sans-serif;--r:18px;
+  --pnl:rgba(13,16,22,.8);--pnl2:linear-gradient(180deg,#151a21,#0f1318);--sheet:rgba(13,16,22,.95);--sheetc:#0d1016;--blur:blur(10px);
+  --pnlsh:inset 0 1px 0 rgba(255,255,255,.05),0 20px 40px -26px #000;--pri:linear-gradient(135deg,#d9f6ff,var(--acc) 50%);--pricol:#03121a;
+  background:linear-gradient(180deg,rgba(6,8,12,.3),rgba(6,8,12,.75) 62%,#06080c),url("/looks/elec-bg.webp") center/cover fixed,#06080c}
+html.lk-electric::after{background:linear-gradient(180deg,rgba(6,8,12,.2),rgba(6,8,12,.8) 62%,#06080c),url("/looks/elec-flash.webp") center/cover;opacity:0;animation:pcl-flash 13s 3s ease-out infinite}
+html.lk-electric :is(.chip.on,.btn.pri,.sbtn.on){box-shadow:0 0 18px -2px var(--acc)}
+
+/* ---------- Ice ---------- */
+html.lk-ice{--bg:#eef4fa;--bg2:#f8fbfe;--surf:rgba(255,255,255,.78);--surf2:rgba(255,255,255,.92);--line:rgba(80,120,170,.16);--line2:rgba(80,120,170,.24);
+  --text:#0e2238;--mute:#4a6077;--dim:#7d92a8;--movie:#2f6fc0;--show:#13857f;--font:"Manrope","Segoe UI",sans-serif;--display:"Manrope",sans-serif;--r:20px;
+  --pnl:rgba(255,255,255,.72);--pnl2:linear-gradient(180deg,rgba(255,255,255,.92),rgba(246,250,254,.86));--sheet:rgba(248,251,254,.96);--sheetc:#f8fbfe;--blur:blur(14px);
+  --pnlsh:inset 0 1px 0 #fff,0 18px 36px -26px rgba(30,70,120,.45);--pri:linear-gradient(135deg,color-mix(in srgb,var(--acc) 70%,#fff),var(--acc));--pricol:#fff;
+  background:url("/looks/ice-frost.webp") center/cover fixed,#e9f1f8}
+html.lk-ice::after{background:url("/looks/ice-snow2.webp") 0 0/500px 500px;opacity:.45;animation:pcl-snow 60s linear infinite}
+
+/* the light looks: the PC paints some text and stars white for its dark style; make those dark here */
+html:is(.lk-sixties,.lk-win98,.lk-cartoon,.lk-axolotl,.lk-ice) :is(.pc span,.kick .pill,.genres span,.plot,.facts span,.copy .q i,#qdock .qkeys kbd,.frow code,#lsize,.myrate .ring b,.mybadge .ob b,
+  body.listview #scroller .card .meta .t,body.kbnav #scroller .card:is(:focus-visible,.kbcur) .meta .t,#qdock .qexp:hover,#qdock .qlist li button:hover,.ep .qb:hover){color:var(--text)}
+html:is(.lk-sixties,.lk-win98,.lk-cartoon,.lk-axolotl,.lk-ice) :is(.ph b,body.listview #scroller .card .meta .s){color:var(--mute)}
+html:is(.lk-sixties,.lk-win98,.lk-cartoon,.lk-axolotl,.lk-ice) :is(.stars .st svg,.myrate .ring b svg){fill:color-mix(in srgb,var(--text) 20%,transparent)}
+html:is(.lk-sixties,.lk-win98,.lk-cartoon,.lk-axolotl,.lk-ice) :is(.awards,.ep .rt){color:#8a6400}
+html:is(.lk-sixties,.lk-win98,.lk-cartoon,.lk-axolotl,.lk-ice) :is(.ctx .ci.danger,.ctx .ci.danger i,.linky.delx,.delwarn,.delwarn b,.misstag,.misscount,.misschip,.msg.bad,.mrrow .mx:hover,.ctx .cstars .cclr:hover,
+  .ep.inq .qb:hover,#qdock .qlist li button[data-a="x"]:hover,#qdock .qbtn.ghost:hover,.myrate .vs.down){color:#b42318}
+html:is(.lk-sixties,.lk-win98,.lk-cartoon,.lk-axolotl,.lk-ice) :is(.lwarn,.pvno,.awaybox li.no i,.lcf summary){color:#9a5b00}
+html.lk-win98 .brand i{background:#c0c0c0;box-shadow:var(--bev)}
+
+/* Axolotl: two axolotls swim across behind the library (24-frame swim, smooth) */
+html.lk-axolotl body::before,html.lk-axolotl body::after{content:"";position:fixed;z-index:-1;pointer-events:none;left:0;top:62%;width:144px;height:88px;
+  background:url("/looks/axo-swim2.webp") 0 0/3456px 88px;image-rendering:pixelated;will-change:transform;
+  animation:pcax-path 30s linear infinite,pcax-swim .85s steps(24) infinite}
+html.lk-axolotl body::after{top:30%;width:108px;height:66px;background-size:2592px 66px;opacity:.85;animation:pcax-path2 41s linear -12s infinite,pcax-swim2 .95s steps(24) infinite}
+@keyframes pcax-swim{to{background-position:-3456px 0}}
+@keyframes pcax-swim2{to{background-position:-2592px 0}}
+@keyframes pcax-up{from{background-position:0 0}to{background-position:0 -256px}}
+@keyframes pcax-path{0%{transform:translate(-160px,0)}20%{transform:translate(18vw,-14px)}26%{transform:translate(26vw,-6px)}46%{transform:translate(calc(100vw + 20px),10px)}
+  46.01%{transform:translate(calc(100vw + 20px),10px) scaleX(-1)}70%{transform:translate(52vw,-10px) scaleX(-1)}76%{transform:translate(44vw,-2px) scaleX(-1)}100%{transform:translate(-160px,0) scaleX(-1)}}
+@keyframes pcax-path2{0%{transform:translate(calc(100vw + 20px),0) scaleX(-1)}50%{transform:translate(-130px,18px) scaleX(-1)}50.01%{transform:translate(-130px,18px)}100%{transform:translate(calc(100vw + 20px),0)}}
+/* ================= themed playlist folders: one design per look, coloured by each folder's own colour (--h) ================= */
+.folder .fx,.folder .fx2{display:none;pointer-events:none}
+.folder .bhc,.folder .zapc{display:none}
+
+/* ---- Afterglow: a neon folder - deep tinted back, a glowing gradient flap with a light sweeping across ---- */
+html.lk-new .folder:not(.fnew) .fback{background:linear-gradient(165deg,hsl(var(--h) 60% 20%),hsl(var(--h) 70% 9%));
+  box-shadow:inset 0 0 0 1px hsl(var(--h) 90% 65% / .35),0 0 50px -10px hsl(var(--h) 95% 60% / .55)}
+html.lk-new .folder:not(.fnew) .fback::before{background:hsl(var(--h) 60% 22%)}
+html.lk-new .folder:not(.fnew) .ffront{overflow:hidden;
+  background:radial-gradient(120% 90% at 15% 0%,rgba(255,255,255,.35),transparent 55%),linear-gradient(125deg,hsl(var(--h) 95% 64%),hsl(calc(var(--h) + 40) 92% 56%));
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.6),0 -12px 34px -10px hsl(var(--h) 95% 60% / .7)}
+html.lk-new .folder:not(.fnew) .fx2{display:block;position:absolute;inset:0;border-radius:inherit;
+  background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.38) 50%,transparent 62%) 0 0/260% 100% no-repeat;animation:fd-sweep 6s ease-in-out infinite}
+html.lk-new .folder::after{background:radial-gradient(closest-side,hsl(var(--h) 95% 60% / .55),transparent)}
+@keyframes fd-sweep{0%,55%{background-position:130% 0}85%,100%{background-position:-40% 0}}
+
+/* ---- Liquid Glass: a folder of frosted glass - posters show blurred through the flap ---- */
+html.lk-glass .folder:not(.fnew) .fback{background:linear-gradient(160deg,hsl(var(--h) 85% 72% / .22),hsl(var(--h) 80% 45% / .12));
+  -webkit-backdrop-filter:blur(18px) saturate(1.7);backdrop-filter:blur(18px) saturate(1.7);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 1px rgba(255,255,255,.22),0 30px 60px -30px rgba(0,0,0,.7)}
+html.lk-glass .folder:not(.fnew) .fback::before{background:hsl(var(--h) 85% 72% / .22);box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+html.lk-glass .folder:not(.fnew) .fback::after{background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,.12));opacity:1}
+html.lk-glass .folder:not(.fnew) .ffront{
+  background:radial-gradient(70% 55% at 16% 0%,rgba(255,255,255,.42),transparent 62%),linear-gradient(115deg,transparent 58%,rgba(255,255,255,.14) 62%,transparent 70%),linear-gradient(170deg,hsl(var(--h) 95% 78% / .30),hsl(var(--h) 85% 50% / .22));
+  -webkit-backdrop-filter:blur(22px) saturate(1.9);backdrop-filter:blur(22px) saturate(1.9);
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.8),inset 0 0 0 1px rgba(255,255,255,.3),inset 0 -1px 0 rgba(255,255,255,.2),0 24px 50px -24px rgba(0,0,0,.7)}
+html.lk-glass .folder:not(.fnew) .ffront::before{background:rgba(255,255,255,.25)}
+html.lk-glass .folder:not(.fnew) .ffront .cnt{background:rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+html.lk-glass .folder::after{background:radial-gradient(closest-side,hsl(var(--h) 90% 60% / .45),transparent)}
+/* posters made of glass: a glossy surface with a moving reflection, a bright bevelled edge, faint rainbow fringes at the rim,
+   and the print slightly see-through so the frosted folder glows through it */
+html.lk-glass .folder:not(.fnew) .pci{border-radius:14px;
+  /* a slab of glass: its thickness shows as a pale aqua edge down one side, light passing through tints the shadow */
+  box-shadow:1px 1px 0 rgba(215,240,255,.6),2px 2px 0 rgba(185,228,250,.5),3px 3px 0 rgba(160,215,240,.42),4px 4px 0 rgba(135,200,232,.34),5px 5px 0 rgba(110,182,222,.26),
+    0 0 0 1px rgba(255,255,255,.42),-1.5px 0 0 rgba(90,190,255,.4),1.5px 0 0 rgba(255,100,150,.25),
+    0 24px 40px -12px rgba(0,0,0,.55),0 34px 60px -24px hsl(var(--h) 90% 70% / .5)}
+html.lk-glass .folder:not(.fnew) .pci img{opacity:.8;filter:saturate(1.22) contrast(1.08) brightness(1.05)}
+html.lk-glass .folder:not(.fnew) .pci::before,.glassgloss{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.46) 48%,rgba(255,255,255,.08) 54%,transparent 62%) 120% 0/260% 100% no-repeat,
+    radial-gradient(60% 38% at 16% 6%,rgba(255,255,255,.62),transparent 62%),
+    linear-gradient(128deg,rgba(255,255,255,.4) 0%,rgba(255,255,255,.1) 17%,transparent 29%,transparent 63%,rgba(255,255,255,.13) 73%,transparent 85%),
+    radial-gradient(135% 125% at 50% 50%,transparent 60%,rgba(225,242,255,.32) 100%),
+    linear-gradient(180deg,rgba(205,238,255,.08),rgba(120,190,232,.12));
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.55),inset 2px 0 0 rgba(255,255,255,.35),
+    inset -2px -2px 0 rgba(150,210,240,.55),inset 0 -18px 24px -14px rgba(255,255,255,.32),
+    inset 12px 0 16px -11px rgba(255,255,255,.38),inset -12px 0 18px -11px rgba(0,12,40,.38)}
+html.lk-glass :is(.folder:hover,body.kbnav .folder.kbcur):not(.fnew) .pci::before{animation:gl-sweep 3.2s cubic-bezier(.4,0,.2,1) infinite}
+html.lk-glass .folder:hover .pc.up .pci::before{animation-duration:1.6s}
+html.lk-glass .folder:hover .pc.up .pci{box-shadow:1px 1px 0 rgba(215,240,255,.7),2px 2px 0 rgba(185,228,250,.6),3px 3px 0 rgba(160,215,240,.5),4px 4px 0 rgba(135,200,232,.42),
+    5px 5px 0 rgba(110,182,222,.34),6px 6px 0 rgba(95,170,215,.26),0 0 0 2px rgba(255,255,255,.85),-2px 0 0 rgba(90,190,255,.5),2px 0 0 rgba(255,100,150,.35),
+    0 36px 60px rgba(0,0,0,.6),0 40px 70px -20px hsl(var(--h) 90% 70% / .6),0 0 40px -4px rgba(190,220,255,.6)}
+html.lk-glass .folder .pc.shattered{visibility:hidden}
+@keyframes gl-sweep{0%{background-position:120% 0,0 0,0 0}60%,100%{background-position:-60% 0,0 0,0 0}}
+/* the crack and the flying pieces live on top of everything while they last */
+.glasscrack{position:fixed;inset:0;width:100vw;height:100vh;z-index:550;pointer-events:none}
+.glassshard{position:fixed;z-index:600;pointer-events:none;overflow:hidden;will-change:transform,opacity;background:#222}
+.glassshard img{width:100%;height:100%;object-fit:cover;display:block;opacity:.95}
+
+/* ---- Space: each folder is a black hole in its own colour. Point at it: the hole flares, an Einstein ring pulses out, and the
+   posters swing round the accretion disk - far side, then near side - and climb out of the hole. Leave: they're pulled back in. ---- */
+html.lk-space .folder:not(.fnew) .fback{background:none;box-shadow:none}
+html.lk-space .folder:not(.fnew) .fback::before,html.lk-space .folder:not(.fnew) .fback::after{display:none}
+html.lk-space .folder:not(.fnew) .fx{display:block;position:absolute;left:-17%;width:134%;aspect-ratio:16/9;top:-20%;
+  -webkit-mask:radial-gradient(ellipse 50% 50% at 50% 50%,#000 62%,transparent 100%);mask:radial-gradient(ellipse 50% 50% at 50% 50%,#000 62%,transparent 100%);
+  filter:hue-rotate(calc((var(--h) - 32) * 1deg)) saturate(1.25);transition:transform 1.1s cubic-bezier(.16,1,.3,1),filter .9s}
+html.lk-space .folder:not(.fnew) .bhc{display:block;width:100%;height:100%}
+html.lk-space .folder:not(.fnew) .fx::after{content:"";position:absolute;left:50%;top:50%;width:30%;aspect-ratio:1;margin:-15% 0 0 -15%;border-radius:50%;opacity:0;
+  box-shadow:0 0 0 2px rgba(255,236,210,.9),0 0 22px 6px rgba(255,190,120,.55),inset 0 0 18px 4px rgba(255,190,120,.45)}
+html.lk-space :is(.folder:hover,body.kbnav .folder.kbcur):not(.fnew) .fx{transform:scale(1.12);filter:hue-rotate(calc((var(--h) - 32) * 1deg)) saturate(1.5) brightness(1.25)}
+html.lk-space :is(.folder:hover,body.kbnav .folder.kbcur):not(.fnew) .fx::after{animation:bh-ring 1.1s cubic-bezier(.2,.7,.3,1)}
+/* posters orbit the hole on a tilted ring that follows the disk - small and dark round the back, big and bright across the front,
+   turning in 3D as they swing. Point at the folder and they glide out of the orbit into an even row across the front of the hole,
+   all the same size and fully lit, and hold still so picking one is easy; leave and they swing back into orbit. Positions come
+   from script (ORB) every frame, blending smoothly between the two. */
+html.lk-space .folder:not(.fnew) .pc{--tx:0px;--ty:-100px;--ry:0deg;--rz:0deg;--sc:.3;--op:0;--br:1;--zi:20;
+  transform:translate3d(var(--tx),var(--ty),0) rotateY(var(--ry)) rotate(var(--rz)) scale(calc(var(--sc) * var(--sx,1)),calc(var(--sc) * var(--sy,1)));
+  opacity:var(--op);filter:brightness(var(--br));z-index:var(--zi);transition:none}
+html.lk-space .folder:not(.fnew) .pci{box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 0 1px hsl(var(--h) 90% 75% / .35),0 0 26px -6px hsl(var(--h) 95% 60% / .7)}
+/* the picked poster: lifts up right where it is, glowing; a lensing ring flares behind it */
+html.lk-space .folder:not(.fnew) .pc.up{z-index:60!important;opacity:1;filter:none}
+html.lk-space .folder:hover .pc.up .pci{transform:translate3d(0,-24px,0) scale(1.22);
+  box-shadow:0 30px 60px rgba(0,0,0,.75),0 0 0 2px #fff,0 0 40px 6px hsl(var(--h) 95% 60% / .8),0 0 120px 20px hsl(var(--h) 95% 55% / .35)}
+html.lk-space .folder:not(.fnew) .pc.up::before{content:"";position:absolute;left:50%;top:45%;width:170%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,transparent 58%,hsl(var(--h) 95% 70% / .55) 66%,transparent 74%);animation:bh-lens 1.6s ease-out infinite}
+html.lk-space .folder:hover .fan:has(.pc.up) .pc:not(.up) .pci::after{opacity:.5}
+@keyframes bh-lens{0%{opacity:0;scale:.7}30%{opacity:1}100%{opacity:0;scale:1.25}}
+/* swallowed: stretched along the pull and drawn into the hole; the hole flares and its ring pulses */
+html.lk-space .folder .pc.sucked{z-index:70!important}
+html.lk-space .folder .pc.sucked{visibility:hidden}
+html.lk-space .folder.swallowing .pc:not(.sucked){opacity:.1!important;filter:brightness(.4)!important;transition:opacity .3s ease,filter .3s ease!important}
+html.lk-space .folder.swallowing .fx{transform:scale(1.14)}
+.bhghost{position:fixed;z-index:500;pointer-events:none;border-radius:12px;overflow:hidden;transform-origin:50% 50%;will-change:transform,filter,opacity}
+.bhghost img{width:100%;height:100%;object-fit:cover;display:block}
+.bhghost span{display:grid;place-items:center;height:100%;padding:10px;text-align:center;font-size:13px;font-weight:700;color:#cfcdc7}
+html.lk-space .folder .pc.sucked::before{display:none}
+html.lk-space .folder.gulping .fx{filter:hue-rotate(calc((var(--h) - 32) * 1deg)) saturate(1.7) brightness(2.1)!important;transform:scale(1.16)!important;transition:filter .15s,transform .3s}
+html.lk-space .folder.gulping .fx::after{animation:bh-ring .9s cubic-bezier(.2,.7,.3,1)}
+@keyframes bh-suck{
+  0%{transform:translate3d(0,-24px,0) scale(1.22);opacity:1}
+  30%{transform:translate3d(calc(var(--dx) * .18),calc(var(--dy) * .18 - 16px),0) rotate(var(--ang)) scale(.7,1.55);opacity:1}
+  70%{transform:translate3d(calc(var(--dx) * .7),calc(var(--dy) * .7),0) rotate(var(--ang)) scale(.22,1.6);opacity:.9}
+  100%{transform:translate3d(var(--dx),var(--dy),0) rotate(var(--ang)) scale(.03,1.3);opacity:0}}
+html.lk-space .folder:not(.fnew) .ffront{height:38%;
+  background:linear-gradient(180deg,rgba(14,16,30,.55),rgba(6,7,14,.88));-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  box-shadow:inset 0 1px 0 hsl(var(--h) 95% 75% / .7),inset 0 0 0 1px hsl(var(--h) 80% 70% / .22),0 -14px 44px -14px hsl(var(--h) 95% 60% / .6)}
+html.lk-space .folder:not(.fnew) .ffront::before{background:linear-gradient(90deg,transparent,hsl(var(--h) 95% 75% / .7),transparent);box-shadow:none}
+html.lk-space .folder:not(.fnew) .ffront .cnt{background:hsl(var(--h) 90% 60% / .16);box-shadow:inset 0 0 0 1px hsl(var(--h) 90% 70% / .45)}
+html.lk-space :is(.folder:hover,body.kbnav .folder.kbcur):not(.fnew) .ffront{transform:rotateX(-18deg)}
+html.lk-space .folder::after{background:radial-gradient(closest-side,hsl(var(--h) 95% 60% / .4),transparent)}
+@keyframes bh-ring{0%{opacity:0;transform:scale(.6)}15%{opacity:1}100%{opacity:0;transform:scale(3.4)}}
+@keyframes bh-out{
+  0%{opacity:0;filter:brightness(.15);transform:translate3d(0,-104px,0) scale(.03,.06) rotate(0)}
+  22%{opacity:1;filter:brightness(.45);transform:translate3d(calc(var(--x) * -1.7px - 18px),-122px,0) scale(.16,.12) rotate(calc(var(--r) * -2deg - 8deg))}
+  48%{filter:brightness(.8);transform:translate3d(calc(var(--x) * 2.2px + 22px),-86px,0) scale(.42,.36) rotate(calc(var(--r) * 2deg + 6deg))}
+  100%{opacity:1;filter:none;transform:translate3d(calc(var(--x) * 1px), calc(-160px + var(--y) * 1px), 0) rotate(calc(var(--r) * 1deg))}}
+
+/* ---- Retro 98: a Windows 98 folder icon, blown up - flat 256-colour bands, checkerboard dithering, a hard black outline and a
+   chunky pixel drop shadow. Its name sits in a little window whose title bar is grey until you point at it, then goes active blue.
+   The posters are Windows 98 windows: title bar with the movie's name and the _ [] X buttons, grey bevelled frame, picture in a
+   reduced palette. ---- */
+html.lk-win98 .folder::after{display:block;left:10px;right:-10px;top:10px;bottom:-10px;height:auto;border-radius:0;transform:none!important;opacity:1;z-index:0;
+  background:repeating-conic-gradient(rgba(0,0,0,.6) 0 25%,transparent 0 50%) 0 0/4px 4px}
+html.lk-win98 .folder:not(.fnew) .fback{border-radius:0;
+  background:repeating-conic-gradient(hsl(var(--h) 85% 44%) 0 25%,hsl(var(--h) 85% 52%) 0 50%) 0 0/4px 4px;
+  box-shadow:inset 0 0 0 2px #000,inset 4px 4px 0 hsl(var(--h) 90% 70%),inset -4px -4px 0 hsl(var(--h) 80% 30%)}
+html.lk-win98 .folder:not(.fnew) .fback::before{clip-path:polygon(0 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% 100%,0 100%);
+  border-radius:0;top:-22px;height:24px;width:150px;
+  background:repeating-conic-gradient(hsl(var(--h) 85% 50%) 0 25%,hsl(var(--h) 85% 57%) 0 50%) 0 0/4px 4px;
+  box-shadow:inset 2px 2px 0 #000,inset -2px 0 0 #000,inset 4px 4px 0 hsl(var(--h) 90% 74%)}
+html.lk-win98 .folder:not(.fnew) .fback::after{border-radius:0;opacity:1;background:repeating-linear-gradient(#fff 0 9px,#9db7ff 9px 10px);box-shadow:inset 0 0 0 2px #000,inset -3px -3px 0 #c0c0c0}
+html.lk-win98 .folder:not(.fnew) .ffront{border-radius:0;left:0;right:0;padding:16px 18px;
+  background:repeating-conic-gradient(rgba(255,255,255,.16) 0 25%,transparent 0 50%) 0 0/4px 4px,
+    linear-gradient(180deg,hsl(var(--h) 95% 76%) 0 16%,hsl(var(--h) 92% 68%) 16% 42%,hsl(var(--h) 90% 61%) 42% 74%,hsl(var(--h) 88% 54%) 74%);
+  box-shadow:inset 0 0 0 2px #000,inset 4px 4px 0 hsl(var(--h) 100% 87%),inset -4px -4px 0 hsl(var(--h) 80% 38%)}
+html.lk-win98 .folder:not(.fnew) .ffront::before{display:none}
+html.lk-win98 .folder:not(.fnew) .ffront .lbl{background:#c0c0c0;box-shadow:var(--bev),3px 3px 0 rgba(0,0,0,.4);padding:3px 3px 6px;max-width:calc(100% - 66px)}
+html.lk-win98 .folder:not(.fnew) .ffront b{font:700 14px Tahoma,"Segoe UI",sans-serif;color:#d4d0c8;text-shadow:none;padding:3px 8px;outline:0;
+  background:linear-gradient(90deg,#808080,#b5b5b5);width:auto;letter-spacing:0}
+html.lk-win98 :is(.folder:hover,body.kbnav .folder.kbcur):not(.fnew) .ffront b{background:linear-gradient(90deg,#000080,#1084d0);color:#fff;outline:0}
+html.lk-win98 .folder:not(.fnew) .ffront small{color:#000;font:12px Tahoma,sans-serif;padding:5px 8px 0;margin:0}
+html.lk-win98 .folder:not(.fnew) .ffront .cnt{border-radius:0;background:#c0c0c0;color:#000;font:700 18px Tahoma,sans-serif;box-shadow:var(--bev),3px 3px 0 rgba(0,0,0,.4)}
+html.lk-win98 :is(.folder:hover,body.kbnav .folder.kbcur) .ffront{transform:rotateX(-28deg)}
+/* the posters: little windows */
+html.lk-win98 .folder:not(.fnew) .pci{border-radius:0;background:#c0c0c0;padding:22px 3px 3px;box-shadow:var(--bev),5px 5px 0 rgba(0,0,0,.45)}
+html.lk-win98 .folder:not(.fnew) .pci img{filter:url(#w98pal) contrast(1.05);image-rendering:pixelated;box-shadow:inset 1px 1px #808080}
+html.lk-win98 .folder:not(.fnew) .pci span{background:#fff;color:#000;font:11px Tahoma,sans-serif;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}
+html.lk-win98 .folder:not(.fnew) .pci::before{content:attr(data-t);position:absolute;left:3px;right:3px;top:3px;height:18px;z-index:2;box-sizing:border-box;
+  padding:0 56px 0 5px;font:700 11px/18px Tahoma,"Segoe UI",sans-serif;color:#d4d0c8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='14' shape-rendering='crispEdges'%3E%3Crect x='0' width='16' height='14' fill='%23000'/%3E%3Crect x='0' width='15' height='13' fill='%23fff'/%3E%3Crect x='1' y='1' width='14' height='12' fill='%23808080'/%3E%3Crect x='1' y='1' width='13' height='11' fill='%23c0c0c0'/%3E%3Crect x='16' width='16' height='14' fill='%23000'/%3E%3Crect x='16' width='15' height='13' fill='%23fff'/%3E%3Crect x='17' y='1' width='14' height='12' fill='%23808080'/%3E%3Crect x='17' y='1' width='13' height='11' fill='%23c0c0c0'/%3E%3Crect x='34' width='16' height='14' fill='%23000'/%3E%3Crect x='34' width='15' height='13' fill='%23fff'/%3E%3Crect x='35' y='1' width='14' height='12' fill='%23808080'/%3E%3Crect x='35' y='1' width='13' height='11' fill='%23c0c0c0'/%3E%3Crect x='4' y='9' width='6' height='2' fill='%23000'/%3E%3Crect x='19.5' y='2.5' width='8' height='8' fill='none' stroke='%23000'/%3E%3Crect x='19' y='2' width='9' height='2' fill='%23000'/%3E%3Cpath d='M38 3l7 7M45 3l-7 7' stroke='%23000' stroke-width='1.7'/%3E%3C/svg%3E") right 2px center/50px 14px no-repeat,linear-gradient(90deg,#808080,#b5b5b5)}
+html.lk-win98 .folder:hover .pc.up .pci::before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='14' shape-rendering='crispEdges'%3E%3Crect x='0' width='16' height='14' fill='%23000'/%3E%3Crect x='0' width='15' height='13' fill='%23fff'/%3E%3Crect x='1' y='1' width='14' height='12' fill='%23808080'/%3E%3Crect x='1' y='1' width='13' height='11' fill='%23c0c0c0'/%3E%3Crect x='16' width='16' height='14' fill='%23000'/%3E%3Crect x='16' width='15' height='13' fill='%23fff'/%3E%3Crect x='17' y='1' width='14' height='12' fill='%23808080'/%3E%3Crect x='17' y='1' width='13' height='11' fill='%23c0c0c0'/%3E%3Crect x='34' width='16' height='14' fill='%23000'/%3E%3Crect x='34' width='15' height='13' fill='%23fff'/%3E%3Crect x='35' y='1' width='14' height='12' fill='%23808080'/%3E%3Crect x='35' y='1' width='13' height='11' fill='%23c0c0c0'/%3E%3Crect x='4' y='9' width='6' height='2' fill='%23000'/%3E%3Crect x='19.5' y='2.5' width='8' height='8' fill='none' stroke='%23000'/%3E%3Crect x='19' y='2' width='9' height='2' fill='%23000'/%3E%3Cpath d='M38 3l7 7M45 3l-7 7' stroke='%23000' stroke-width='1.7'/%3E%3C/svg%3E") right 2px center/50px 14px no-repeat,linear-gradient(90deg,#000080,#1084d0);color:#fff}
+html.lk-win98 .folder:hover .pc.up .pci{box-shadow:var(--bev),8px 8px 0 rgba(0,0,0,.5)}
+html.lk-win98 .folder:hover .fan:has(.pc.up) .pc:not(.up) .pci::after{background:repeating-conic-gradient(rgba(0,0,0,.6) 0 25%,transparent 0 50%) 0 0/2px 2px;opacity:1}
+
+/* the blue screen */
+.bsod{position:fixed;inset:0;z-index:3000;background:#0000aa;color:#fff;display:grid;place-items:center;cursor:none;user-select:none;
+  font-family:"Lucida Console",Consolas,"Courier New",monospace;font-size:min(1.95vw,3.4vh);line-height:1.28;text-shadow:0 0 2px rgba(255,255,255,.45);
+  animation:bsod-on .2s steps(3)}
+.bsod::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(rgba(0,0,0,.16) 0 1px,transparent 1px 3px),radial-gradient(130% 110% at 50% 50%,transparent 60%,rgba(0,0,30,.55))}
+.bsodin{width:74ch;max-width:96vw}
+.bsodhd{text-align:center;margin-bottom:1.5em}
+.bsodhd span{background:#aaaaaa;color:#0000aa;padding:0 .45em;text-shadow:none}
+.bsod pre{margin:0;font:inherit;white-space:pre}
+.bsodgo{text-align:center;margin-top:1.7em}
+.bsodgo i{font-style:normal;animation:bsod-blink 1s steps(1) infinite}
+.bsod.off{animation:bsod-off .32s ease-in forwards}
+@keyframes bsod-on{0%{opacity:0}34%{opacity:1;filter:brightness(2.2)}67%{filter:brightness(1.4)}100%{filter:none}}
+@keyframes bsod-off{0%{transform:scale(1,1);filter:brightness(1)}55%{transform:scale(1,.006);filter:brightness(3)}100%{transform:scale(0,.006);filter:brightness(6);opacity:0}}
+@keyframes bsod-blink{50%{opacity:0}}
+/* ---- 60s: the folder is a mid-century record player - a lacquered deck in the folder's colour framed in teak, a turntable
+   with a strobe-dot rim and a silver tonearm, and a speaker-cloth front with a brass name plate and a brass knob. The movies are
+   records racked behind it, peeking over the top - each label is the movie's poster, big enough to know it at a glance. Point at
+   the player and they fan up; the one you point at shows its title. Click a record and it's put on the turntable and played. ---- */
+html.lk-sixties .folder:not(.fnew) .fan{z-index:0}                 /* the records stand behind the player */
+html.lk-sixties .folder:not(.fnew) .fback{border-radius:11px;background:url("/looks/tt-plinth.webp") 0 0/100% 100% no-repeat;
+  box-shadow:0 2px 0 #3a2210,0 22px 34px -14px rgba(50,28,8,.75)}
+html.lk-sixties .folder:not(.fnew) .fback::before,html.lk-sixties .folder:not(.fnew) .fback::after{display:none}
+/* the platter, with a felt slipmat in the folder's colour and a chrome spindle */
+html.lk-sixties .folder:not(.fnew) .fx{display:block;position:absolute;left:60px;top:10px;width:172px;height:172px;border-radius:50%;
+  background:url("/looks/tt-platter.webp") 0 0/100% 100% no-repeat;filter:drop-shadow(2px 4px 4px rgba(0,0,0,.35))}
+html.lk-sixties .folder:not(.fnew) .fx::before{content:"";position:absolute;inset:19px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,#fafafa 0 1.5px,#9a9a9a 2.5px,#555 3.5px,transparent 4.5px),
+    radial-gradient(circle,transparent 0 60%,rgba(0,0,0,.18) 100%),url("/looks/tt-felt.webp") 0 0/90px 90px,hsl(var(--h) 52% 44%);
+  background-blend-mode:normal,normal,multiply,normal;box-shadow:inset 0 1px 2px rgba(0,0,0,.4)}
+html.lk-sixties .folder.playing .fx{animation:rec-spin 1.8s linear infinite}
+/* the record once it's on the platter */
+.platrec{position:absolute;inset:6px;border-radius:50%;pointer-events:none;background:url("/looks/sixties-record.webp") center/100% no-repeat,#111;
+  box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.platrec::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 20deg,transparent 0 30deg,rgba(255,255,255,.16) 45deg,transparent 60deg 200deg,rgba(255,255,255,.12) 215deg,transparent 230deg)}
+.platrec::before{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px;border-radius:50%;z-index:2;background:radial-gradient(circle at 35% 35%,#fff,#888);box-shadow:0 0 0 1px #333}
+/* the tonearm: resting by its post; it cues over the record, then drops onto the outer groove */
+html.lk-sixties .folder:not(.fnew)::before{content:"";position:absolute;left:266px;top:8px;width:96px;height:186px;z-index:2;pointer-events:none;
+  background:url("/looks/tt-arm.webp") 0 0/100% 100% no-repeat;transform-origin:52px 44px;transform:rotate(-4deg);
+  filter:drop-shadow(4px 7px 3px rgba(0,0,0,.35));transition:transform .7s cubic-bezier(.45,0,.3,1),filter .3s}
+html.lk-sixties .folder.playing::before{transform:rotate(47deg);filter:drop-shadow(7px 11px 4px rgba(0,0,0,.3))}
+html.lk-sixties .folder.needle::before{transform:rotate(50deg);filter:drop-shadow(3px 5px 2px rgba(0,0,0,.4));transition-duration:.35s}
+/* the movies are album sleeves: square, the poster blown up and softly blurred to fill the sleeve as its artwork, the whole
+   poster sharp in the middle, the title printed across the top. Each one's record peeks out of the top, the movie's poster
+   on its label. They stand behind the player; point at it and they fan up; point at one and its record slides further out */
+.folder .prec{display:none}
+html.lk-sixties .folder:not(.fnew) .pc{width:168px;height:168px;left:-84px;transform:translate3d(calc(var(--x0) * 1.9px),-86px,0) rotate(calc(var(--r0) * 1deg))}
+html.lk-sixties :is(.folder:hover,body.kbnav .folder.kbcur):not(.fnew) .pc{transform:translate3d(calc(var(--x) * 1.18px), calc(-222px + var(--y) * 1px), 0) rotate(calc(var(--r) * .8deg))}
+/* the record */
+html.lk-sixties .folder:not(.fnew) .prec{display:block;position:absolute;left:4%;width:92%;aspect-ratio:1;top:-25%;border-radius:50%;pointer-events:none;
+  background:url("/looks/sixties-record.webp") center/100% no-repeat,#111;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4));
+  transform-origin:50% 103%;transition:transform .3s cubic-bezier(.2,.7,.3,1),opacity .25s,filter .25s}
+html.lk-sixties .folder:not(.fnew) .prec::after{content:"";position:absolute;inset:23%;border-radius:50%;
+  background:var(--poster,none) center/cover,hsl(var(--h) 55% 45%);
+  box-shadow:0 0 0 3px hsl(var(--h) 62% 50%),0 0 0 4.5px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.2)}
+html.lk-sixties .folder:not(.fnew) .prec::before{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px;border-radius:50%;z-index:2;
+  background:#1a1410;box-shadow:0 0 0 1.5px rgba(255,255,255,.4)}
+html.lk-sixties .folder:hover .pc.up .prec{transform:translate3d(0,-10px,0) rotate(calc(var(--r) * -.8deg)) scale(1.12) translateY(-25%);
+  transition:transform .5s cubic-bezier(.3,1.2,.4,1)}
+/* the sleeve */
+html.lk-sixties .folder:not(.fnew) .pci{border-radius:3px;background:var(--poster,none) center 30%/cover,hsl(var(--h) 45% 40%);
+  box-shadow:0 14px 26px -8px rgba(40,25,10,.55),0 0 0 1px rgba(60,40,15,.35);transition:transform .3s cubic-bezier(.2,.7,.3,1),box-shadow .3s,filter .25s}
+html.lk-sixties .folder:not(.fnew) .pci::after{inset:24px 0 0 0;opacity:1;z-index:0;
+  background:radial-gradient(130% 120% at 50% 45%,rgba(30,18,6,.12) 40%,rgba(40,24,8,.5) 100%);
+  -webkit-backdrop-filter:blur(9px) saturate(1.15) brightness(.82);backdrop-filter:blur(9px) saturate(1.15) brightness(.82)}
+html.lk-sixties .folder:not(.fnew) .pci img{position:absolute;left:0;top:28px;width:100%;height:calc(100% - 32px);object-fit:contain;z-index:1;
+  filter:drop-shadow(0 4px 9px rgba(0,0,0,.6)) sepia(.08) saturate(1.06)}
+html.lk-sixties .folder:not(.fnew) .pci span{position:relative;z-index:1;background:hsl(var(--h) 55% 48%);color:#fff8ec;font:700 15px/1.2 "Josefin Sans",sans-serif;text-transform:uppercase;letter-spacing:.06em;padding:40px 14px 14px}
+/* the title, printed across the top of the sleeve */
+html.lk-sixties .folder:not(.fnew) .pci::before{content:attr(data-t);position:absolute;left:0;right:0;top:0;height:24px;box-sizing:border-box;z-index:2;padding:5px 8px 0;
+  background:linear-gradient(#fbf6ec,#efe4cd);border-bottom:3px solid hsl(var(--h) 60% 48%);
+  color:#2c2117;font:700 11.5px/1.15 "Josefin Sans",sans-serif;text-transform:uppercase;letter-spacing:.08em;text-align:left;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 4px rgba(0,0,0,.18)}
+/* pointing at one: it lifts, the rest step back */
+html.lk-sixties .folder:hover .fan:has(.pc.up) .pc:not(.up) :is(.pci,.prec){filter:brightness(.5)}
+html.lk-sixties .folder:hover .fan:has(.pc.up) .pc:not(.up) .pci::after{background:radial-gradient(130% 120% at 50% 45%,rgba(30,18,6,.12) 40%,rgba(40,24,8,.5) 100%)}
+html.lk-sixties .folder:hover .pc.up .pci{transform:translate3d(0,-10px,0) rotate(calc(var(--r) * -.8deg)) scale(1.12);box-shadow:0 30px 50px -10px rgba(40,25,10,.7),0 0 0 3px #fbf6ec}
+html.lk-sixties .folder:not(.fnew) .pc::after,html.lk-sixties .folder:not(.fnew) .pc::before{display:none}
+/* in this look the players sit at the top of the page, just under the room the sleeves need to rise into */
+html.lk-sixties .shelf{align-content:start}
+/* the record on its way to the turntable, and on it */
+.recghost img,.recghost span,.platrec img,.platrec span{position:absolute;left:23%;top:23%;width:54%;height:54%;border-radius:50%;object-fit:cover;
+  box-shadow:0 0 0 3px hsl(var(--h) 62% 50%),0 0 0 4.5px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.2)}
+.recghost span,.platrec span{display:grid;place-items:center;background:hsl(var(--h) 62% 50%);color:#fff8ec;font:700 12px/1.15 "Josefin Sans",sans-serif;
+  text-transform:uppercase;letter-spacing:.04em;padding:14px;text-align:center;overflow:hidden}
+
+/* the front: walnut fascia with an aluminium trim, an engraved brushed-aluminium name plate and a chrome knob */
+html.lk-sixties .folder:not(.fnew) .ffront{border-radius:0 0 11px 11px;left:0;right:0;height:30%;padding:20px 18px 10px;align-items:center;
+  background:url("/looks/tt-front.webp") 0 0/100% 100% no-repeat;box-shadow:0 -3px 8px rgba(0,0,0,.28)}
+html.lk-sixties .folder:not(.fnew) .ffront::before{display:none}
+html.lk-sixties .folder:not(.fnew) .ffront .lbl{padding:5px 14px 6px;border-radius:3px;max-width:calc(100% - 70px);
+  background:repeating-linear-gradient(90deg,rgba(255,255,255,.08) 0 1px,transparent 1px 3px),linear-gradient(180deg,#f1f0ec,#c4c3be 55%,#e2e1dc);
+  box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(0,0,0,.25),0 0 0 1px rgba(0,0,0,.35),0 2px 3px rgba(0,0,0,.45)}
+html.lk-sixties .folder:not(.fnew) .ffront b{font:700 17px/1.1 "Josefin Sans",sans-serif;text-transform:uppercase;letter-spacing:.14em;color:#3b3a37;text-shadow:0 1px 0 rgba(255,255,255,.75)}
+html.lk-sixties .folder:not(.fnew) .ffront small{color:#5d5b56;font-weight:700;margin-top:1px;font-size:11.5px;letter-spacing:.04em}
+html.lk-sixties .folder:not(.fnew) .ffront .cnt{width:44px;height:44px;min-width:0;padding:0;border-radius:50%;color:#2b2a28;font:700 15px "Josefin Sans",sans-serif;
+  background:radial-gradient(circle at 50% 50%,transparent 0 55%,rgba(0,0,0,.12) 56% 58%,transparent 59%),
+    repeating-conic-gradient(from 0deg,#f2f2f0 0 4deg,#b9b8b4 4deg 8deg);
+  box-shadow:inset 0 0 0 4px #d9d8d4,inset 0 0 0 5px rgba(0,0,0,.25),0 0 0 1px rgba(0,0,0,.4),0 3px 5px rgba(0,0,0,.5);text-shadow:0 1px 0 rgba(255,255,255,.8)}
+html.lk-sixties :is(.folder:hover,body.kbnav .folder.kbcur) .ffront{transform:rotateX(-8deg)}
+html.lk-sixties .folder::after{background:radial-gradient(closest-side,rgba(60,35,10,.45),transparent)}
+/* playing: the other records step back, the record on the platter spins, notes float up */
+html.lk-sixties .folder.loading .pc:not(.onplatter){opacity:0;transition:opacity .3s}
+html.lk-sixties .folder .pc.onplatter .prec{opacity:0;transition:none}
+.recghost{position:fixed;left:0;top:0;z-index:520;pointer-events:none;border-radius:50%;transform-origin:50% 50%}
+.recghost .rec{position:absolute;inset:0;border-radius:50%;background:url("/looks/sixties-record.webp") center/100% no-repeat,#111;
+  box-shadow:0 14px 28px -8px rgba(40,25,10,.6);animation:rec-spin .9s linear infinite}
+.recghost.on .rec{animation-duration:1.8s}
+.recghost .rec::after{content:"";position:absolute;inset:0;border-radius:50%;
+  background:conic-gradient(from 20deg,transparent 0 30deg,rgba(255,255,255,.16) 45deg,transparent 60deg 200deg,rgba(255,255,255,.12) 215deg,transparent 230deg)}
+.recghost::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#ddd;box-shadow:0 0 0 2px #555}
+.recnote{position:fixed;z-index:530;pointer-events:none;font:700 38px/1 Georgia,serif;color:hsl(var(--h) 62% 42%);text-shadow:0 2px 0 #fbf6ec,0 4px 10px rgba(60,35,10,.35)}
+@keyframes rec-spin{to{rotate:360deg}}
+
+/* ---- Water: the folder is a body of clear water, loosely folder-shaped, drawn live (WATER) - no solid case at all. Point at it
+   and your pointer is under the water, pushing it about; the posters rise out of it, soaked. ---- */
+.folder .wtc{display:none}
+html.lk-water .folder:not(.fnew) .fback{background:none;box-shadow:none}
+html.lk-water .folder:not(.fnew) .fback::before,html.lk-water .folder:not(.fnew) .fback::after{display:none}
+html.lk-water .folder:not(.fnew) .fx{display:block;position:absolute;inset:-80px;pointer-events:none;}
+html.lk-water .folder:not(.fnew) .wtc{display:block;width:100%;height:100%}
+/* no WebGL: a simple translucent pool instead */
+html.lk-water .folder.nogl:not(.fnew) .fback{border-radius:26px;background:linear-gradient(170deg,hsl(var(--h) 70% 60% / .55),hsl(var(--h) 70% 28% / .8));
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 18px 30px -16px rgba(0,25,50,.5)}
+/* the name floats on the water: no flap, no plate */
+html.lk-water .folder:not(.fnew) .ffront{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;overflow:visible;padding:20px 26px}
+html.lk-water .folder:not(.fnew) .ffront::before,html.lk-water .folder:not(.fnew) .fx2{display:none}
+html.lk-water :is(.folder:hover,body.kbnav .folder.kbcur) .ffront{transform:none}
+html.lk-water .folder:not(.fnew) .ffront b{color:#f4feff;text-shadow:0 1px 0 rgba(0,40,70,.5),0 2px 14px rgba(0,30,60,.7);animation:wt-bob 5s ease-in-out infinite}
+html.lk-water .folder:not(.fnew) .ffront small{color:rgba(230,250,255,.9);text-shadow:0 1px 6px rgba(0,30,60,.7)}
+html.lk-water .folder:not(.fnew) .ffront .cnt{border-radius:50%;background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.75) 0 9%,rgba(255,255,255,.12) 30%,transparent 62%),rgba(200,240,255,.14);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),inset 0 -6px 10px rgba(255,255,255,.12),0 4px 12px rgba(0,30,60,.35);animation:wt-bob 4.2s ease-in-out -1s infinite}
+/* the posters wait under the surface and rise all the way out of it - soaked: the paper warped and wavy, the colour darker
+   where the water has wicked up from the bottom, beads of water and a wet sheen on the front, drops gathering at the bottom
+   edge and falling */
+html.lk-water .folder:not(.fnew) .pc{opacity:0;transform:translate3d(calc(var(--x0) * 1px),40px,0) rotate(calc(var(--r0) * 1deg));
+  transition:transform .5s cubic-bezier(.4,0,.2,1),opacity .35s}
+html.lk-water :is(.folder:hover,body.kbnav .folder.kbcur):not(.fnew) .pc{opacity:1;transform:translate3d(calc(var(--x) * 1px), calc(-236px + var(--y) * 1px), 0) rotate(calc(var(--r) * 1deg));
+  transition:transform .9s cubic-bezier(.16,1,.3,1) calc(var(--dk) * 45ms),opacity .4s calc(var(--dk) * 45ms)}
+html.lk-water .folder:not(.fnew) .pci{filter:url(#soggy) saturate(1.14) brightness(.92) contrast(1.04);
+  box-shadow:0 16px 30px rgba(0,25,50,.5),0 0 0 1px rgba(200,240,255,.25)}
+html.lk-water .folder:hover .fan:has(.pc.up) .pc:not(.up) .pci{filter:url(#soggy) saturate(1.05) brightness(.5)}
+html.lk-water .folder:not(.fnew) .pci::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;
+  background:
+    radial-gradient(circle at 30% 30%,rgba(255,255,255,.9) 0 .9px,rgba(255,255,255,.28) 1.6px,rgba(0,20,40,.28) 2.8px,transparent 3.4px) calc(var(--k) * 23px) calc(var(--k) * 17px)/46px 58px,
+    radial-gradient(circle at 30% 30%,rgba(255,255,255,.85) 0 1.4px,rgba(255,255,255,.22) 2.6px,rgba(0,20,40,.26) 4.2px,transparent 5px) calc(var(--k) * -31px + 19px) calc(var(--k) * 29px + 7px)/71px 89px,
+    radial-gradient(ellipse 2.2px 4px at 30% 40%,rgba(255,255,255,.75) 0 .8px,rgba(255,255,255,.2) 1.6px,rgba(0,20,40,.22) 2.6px,transparent 3.2px) calc(var(--k) * 13px + 31px) calc(var(--k) * -11px + 43px)/53px 67px,
+    linear-gradient(90deg,transparent 0 18%,rgba(255,255,255,.07) 18.6% 19.4%,transparent 20% 63%,rgba(255,255,255,.06) 63.5% 64.3%,transparent 65%),
+    linear-gradient(118deg,transparent 28%,rgba(255,255,255,.2) 40%,rgba(255,255,255,.04) 47%,transparent 55%,transparent 66%,rgba(255,255,255,.1) 71%,transparent 78%)}
+html.lk-water .folder:not(.fnew) .pci::after{opacity:1;mix-blend-mode:multiply;background:linear-gradient(to top,rgba(0,40,70,.5),rgba(0,40,70,.18) 34%,transparent 58%)}
+html.lk-water .folder:not(.fnew) .pc::before,html.lk-water .folder:not(.fnew) .pc::after{content:"";position:absolute;bottom:-3px;width:6px;height:9px;z-index:3;pointer-events:none;opacity:0;
+  border-radius:50% 50% 50% 50% / 62% 62% 38% 38%;
+  background:radial-gradient(circle at 35% 35%,rgba(255,255,255,.95) 0 1px,rgba(200,240,255,.55) 2px,rgba(120,190,230,.45) 3.4px,rgba(60,130,180,.5) 100%);
+  box-shadow:0 1px 2px rgba(0,30,60,.35)}
+html.lk-water .folder:not(.fnew) .pc::before{left:calc(22% + var(--k) * 9%)}
+html.lk-water .folder:not(.fnew) .pc::after{left:calc(68% - var(--k) * 7%)}
+html.lk-water :is(.folder:hover,body.kbnav .folder.kbcur):not(.fnew) .pc:not(.up)::before{animation:wt-drip 2.3s cubic-bezier(.5,0,.9,.5) calc(var(--k) * -.43s) infinite}
+html.lk-water :is(.folder:hover,body.kbnav .folder.kbcur):not(.fnew) .pc:not(.up)::after{animation:wt-drip 2.9s cubic-bezier(.5,0,.9,.5) calc(var(--k) * -.71s - .3s) infinite}
+html.lk-water .folder:hover .pc.up .pci{box-shadow:0 34px 60px rgba(0,25,50,.65),0 0 0 2px rgba(220,245,255,.9)}
+@keyframes wt-drip{0%{opacity:0;transform:translateY(0) scale(.2)}12%{opacity:1}40%{transform:translateY(1px) scale(1)}50%{transform:translateY(3px) scale(.9,1.25)}
+  56%{opacity:1;transform:translateY(10px) scale(.8,1.1)}78%,100%{opacity:0;transform:translateY(90px) scale(.7,1.2)}}
+html.lk-water .folder::after{background:radial-gradient(closest-side,hsl(var(--h) 80% 50% / .25),transparent)}
+@keyframes wt-bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-3px) rotate(-.6deg)}}
+
+/* ---- Rubber Hose: an inked paper folder with cartoon eyes that look around and blink; it boings when you point at it ---- */
+html.lk-cartoon .folder:not(.fnew) .fback{border-radius:18px;background:linear-gradient(hsl(var(--h) 80% 60% / .78),hsl(var(--h) 80% 60% / .78)),var(--paper);
+  box-shadow:inset 0 0 0 3px #22160f,0 5px 0 #22160f}
+html.lk-cartoon .folder:not(.fnew) .fback::before{clip-path:none;border-radius:14px 14px 0 0;width:150px;top:-24px;height:28px;
+  background:linear-gradient(hsl(var(--h) 80% 60% / .78),hsl(var(--h) 80% 60% / .78)),var(--paper);box-shadow:inset 3px 3px 0 #22160f,inset -3px 0 0 #22160f}
+html.lk-cartoon .folder:not(.fnew) .fback::after{background:#fffaf0;box-shadow:inset 0 0 0 3px #22160f;opacity:1}
+html.lk-cartoon .folder:not(.fnew) .ffront{border-radius:18px 18px 22px 22px;background:linear-gradient(hsl(var(--h) 85% 56% / .86),hsl(var(--h) 85% 56% / .86)),var(--paper);
+  box-shadow:inset 0 0 0 3px #22160f,0 5px 0 #22160f}
+html.lk-cartoon .folder:not(.fnew) .ffront::before{background:#22160f;height:3px;box-shadow:none;opacity:.25}
+html.lk-cartoon .folder:not(.fnew) .ffront b{font-family:"Shrikhand",Georgia,serif;font-weight:400;color:#22160f;text-shadow:none}
+html.lk-cartoon .folder:not(.fnew) .ffront small{color:#2a8ea6}
+html.lk-cartoon .folder:not(.fnew) .ffront .cnt{border-radius:50%;background:#fffaf0;color:#22160f;box-shadow:inset 0 0 0 3px #22160f,0 3px 0 #22160f}
+html.lk-cartoon .folder:not(.fnew) .fx2{display:block;position:absolute;left:50%;top:-40px;width:78px;height:56px;margin-left:-39px}
+html.lk-cartoon .folder:not(.fnew) .fx2::before,html.lk-cartoon .folder:not(.fnew) .fx2::after{content:"";position:absolute;top:0;width:36px;height:56px;transform-origin:50% 100%;
+  background:url("/looks/hose-pupil.webp") 50% 62%/52% auto no-repeat,url("/looks/hose-eyew.webp") center/100% 100% no-repeat;
+  animation:fd-look 7s ease-in-out infinite,fd-blink 4.6s infinite}
+html.lk-cartoon .folder:not(.fnew) .fx2::before{left:0}
+html.lk-cartoon .folder:not(.fnew) .fx2::after{right:0}
+html.lk-cartoon :is(.folder:hover,body.kbnav .folder.kbcur):not(.fnew){animation:fd-boing .6s cubic-bezier(.3,1.6,.5,1)}
+html.lk-cartoon :is(.folder:hover,body.kbnav .folder.kbcur):not(.fnew) .fx2::before,
+html.lk-cartoon :is(.folder:hover,body.kbnav .folder.kbcur):not(.fnew) .fx2::after{background-size:62% auto,100% 100%;background-position:50% 30%,center}
+html.lk-cartoon .folder::after{background:radial-gradient(closest-side,rgba(60,32,14,.45),transparent)}
+@keyframes fd-look{0%,18%{background-position:50% 62%,center}24%,42%{background-position:24% 58%,center}48%,66%{background-position:76% 58%,center}72%,100%{background-position:50% 62%,center}}
+@keyframes fd-blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+@keyframes fd-boing{0%{transform:translateY(0) scale(1)}30%{transform:translateY(-10px) scale(1.04,.94)}55%{transform:translateY(-4px) scale(.97,1.04)}100%{transform:translateY(-4px) scale(1)}}
+
+/* ---- Axolotl: each folder is a little pixel-art fish tank - pond scene, glass shine, rising bubbles and an axolotl paddling
+   back and forth - on a pixel stand in the folder's colour. Point at it and the posters rise up out of the water ---- */
+html.lk-axolotl .folder::after{display:none}
+html.lk-axolotl .folder:not(.fnew) .fback{border-radius:0;overflow:hidden;image-rendering:pixelated;
+  clip-path:polygon(0 6px,6px 6px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 6px,100% 6px,100% 100%,0 100%);
+  background:linear-gradient(transparent 24px,rgba(255,255,255,.7) 24px 28px,rgba(255,255,255,.25) 28px 32px,transparent 32px),
+    linear-gradient(hsl(var(--h) 85% 72% / .32),hsl(var(--h) 80% 55% / .32)),url("/looks/axo-bg.webp") center 78%/cover,#9fe3f0;
+  box-shadow:inset 0 0 0 3px #5a1f45,inset 0 0 0 6px hsl(var(--h) 70% 72%),inset 0 0 0 9px #5a1f45,inset 18px 0 0 -9px rgba(255,255,255,.45)}
+html.lk-axolotl .folder:not(.fnew) .fback::before{clip-path:none;border-radius:0;left:-6px;right:-6px;width:auto;top:-16px;height:16px;
+  background:repeating-linear-gradient(90deg,transparent 0 22px,rgba(90,31,69,.35) 22px 25px),hsl(var(--h) 65% 58%);
+  box-shadow:inset 0 0 0 3px #5a1f45,inset 0 6px 0 hsl(var(--h) 80% 76%)}
+html.lk-axolotl .folder:not(.fnew) .fback::after{left:9px;right:9px;top:32px;bottom:0;height:auto;border-radius:0;opacity:.75;box-shadow:none;
+  background:url("/looks/axo-bubbles.webp") 0 0/192px 256px;image-rendering:pixelated;animation:tank-bub 9s linear infinite}
+html.lk-axolotl .folder:not(.fnew) .fx{display:block;position:absolute;left:0;top:44%;width:108px;height:66px;
+  background:url("/looks/axo-swim2.webp") 0 0/2592px 66px;image-rendering:pixelated;animation:fd-axswim .95s steps(24) infinite,tank-swim 16s ease-in-out infinite}
+html.lk-axolotl :is(.folder:hover,body.kbnav .folder.kbcur):not(.fnew) .fx{animation-duration:.45s,16s}
+html.lk-axolotl .folder:not(.fnew) .pc{transform:translate3d(calc(var(--x0) * 1px),40px,0) rotate(calc(var(--r0) * 1deg));opacity:0;transition:transform .4s,opacity .25s}
+html.lk-axolotl :is(.folder:hover,body.kbnav .folder.kbcur):not(.fnew) .pc{opacity:1;transform:translate3d(calc(var(--x) * 1px), calc(-150px + var(--y) * 1px), 0) rotate(calc(var(--r) * 1deg));
+  transition:transform .8s cubic-bezier(.2,1.25,.4,1) calc(var(--dk) * 45ms),opacity .3s calc(var(--dk) * 45ms)}
+html.lk-axolotl .folder:not(.fnew) .ffront{border-radius:0;left:-6px;right:-6px;height:34%;
+  clip-path:polygon(0 6px,6px 6px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 6px,100% 6px,100% calc(100% - 6px),calc(100% - 6px) calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 6px),0 calc(100% - 6px));
+  background:repeating-linear-gradient(0deg,transparent 0 15px,rgba(90,31,69,.28) 15px 18px),
+    repeating-linear-gradient(90deg,transparent 0 37px,rgba(90,31,69,.22) 37px 40px),hsl(var(--h) 70% 70%);
+  box-shadow:inset 0 0 0 3px #5a1f45,inset 6px 6px 0 hsl(var(--h) 85% 84%),inset -6px -6px 0 hsl(var(--h) 60% 52%)}
+html.lk-axolotl .folder:not(.fnew) .ffront::before{display:none}
+html.lk-axolotl :is(.folder:hover,body.kbnav .folder.kbcur) .ffront{transform:none}
+html.lk-axolotl .folder:not(.fnew) .ffront b{font-family:"Pixelify Sans",monospace;color:#4a1838;font-size:22px;text-shadow:2px 2px 0 hsl(var(--h) 90% 88%)}
+html.lk-axolotl .folder:not(.fnew) .ffront small{color:#5a1f45;font-family:"Pixelify Sans",monospace}
+html.lk-axolotl .folder:not(.fnew) .ffront .cnt{border-radius:0;background:#fff6fb;color:#4a1838;font-family:"Pixelify Sans",monospace;box-shadow:inset 0 0 0 3px #5a1f45,inset -4px -4px 0 #f6b8d2}
+html.lk-axolotl .pci{border-radius:0;box-shadow:0 0 0 3px #5a1f45,6px 6px 0 rgba(90,31,69,.3)}
+@keyframes fd-axswim{to{background-position:-2592px 0}}
+@keyframes tank-bub{from{background-position:0 0}to{background-position:0 -256px}}
+@keyframes tank-swim{0%{transform:translate(14px,0)}8%{transform:translate(40px,-8px)}42%{transform:translate(250px,10px)}48%{transform:translate(256px,4px) scaleX(-1)}
+  56%{transform:translate(220px,-6px) scaleX(-1)}92%{transform:translate(20px,8px) scaleX(-1)}97%,100%{transform:translate(14px,0)}}
+
+/* ---- Electricity: the folder is made of lightning - its outline is live, crackling arcs (drawn each frame), and it throws
+   branching bolts out into the dark that light the whole folder up. Point at it and it goes wild, striking up past the posters ---- */
+html.lk-electric .folder:not(.fnew){--zap:0}
+html.lk-electric .folder:not(.fnew) .fback{border-radius:16px;
+  background:radial-gradient(70% 70% at 50% 45%,hsl(var(--h) 100% 55% / calc(.08 + var(--zap) * .3)),transparent 75%),rgba(8,10,15,.62);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  box-shadow:0 0 calc(30px + var(--zap) * 70px) calc(var(--zap) * 10px) hsl(var(--h) 100% 60% / calc(.18 + var(--zap) * .5))}
+html.lk-electric .folder:not(.fnew) .fback::before{background:rgba(8,10,15,.62)}
+html.lk-electric .folder:not(.fnew) .fback::after{display:none}
+html.lk-electric .folder:not(.fnew) :is(.fx,.fx2){display:block;position:absolute;inset:-150px;z-index:0}
+html.lk-electric .folder:not(.fnew) .fx2{inset:-120px}
+html.lk-electric .folder:not(.fnew) .zapc{display:block;width:100%;height:100%}
+html.lk-electric .folder:not(.fnew) .ffront{border-radius:14px;
+  background:linear-gradient(180deg,hsl(var(--h) 100% 60% / calc(.06 + var(--zap) * .22)),rgba(10,12,18,.82) 70%);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  box-shadow:0 -10px calc(30px + var(--zap) * 40px) -12px hsl(var(--h) 100% 60% / calc(.4 + var(--zap) * .5))}
+html.lk-electric .folder:not(.fnew) .ffront::before{display:none}
+html.lk-electric .folder:not(.fnew) .ffront :is(.lbl,.cnt){position:relative;z-index:1}
+html.lk-electric .folder:not(.fnew) .ffront b{text-shadow:0 0 12px hsl(var(--h) 100% 60% / .8),0 0 calc(var(--zap) * 26px) hsl(var(--h) 100% 70%)}
+html.lk-electric .folder:not(.fnew) .ffront .cnt{background:transparent;box-shadow:inset 0 0 0 1.5px hsl(var(--h) 100% 70%),0 0 14px -2px hsl(var(--h) 100% 60%)}
+html.lk-electric .folder::after{background:radial-gradient(closest-side,hsl(var(--h) 100% 55% / calc(.25 + var(--zap) * .5)),transparent)}
+html.lk-electric .folder:not(.fnew) .pci{box-shadow:0 14px 30px rgba(0,0,0,.6),0 0 0 1px hsl(var(--h) 100% 70% / .5),0 0 calc(var(--zap) * 30px) hsl(var(--h) 100% 60% / .7)}
+
+/* ---- Ice: a block of clear ice in the folder's colour, frost on the back and a slowly turning snowflake ---- */
+html.lk-ice .folder:not(.fnew) .fback{border-radius:14px;
+  background:linear-gradient(160deg,hsl(var(--h) 70% 94% / .85),hsl(var(--h) 60% 78% / .7)),url("/looks/ice-frost.webp") center/cover;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.95),inset 0 0 34px rgba(255,255,255,.75),0 24px 44px -26px rgba(30,70,120,.55)}
+html.lk-ice .folder:not(.fnew) .fback::before{background:hsl(var(--h) 70% 92% / .9);box-shadow:inset 0 1px 0 #fff}
+html.lk-ice .folder:not(.fnew) .fback::after{background:linear-gradient(180deg,#fff,#eef4fa);opacity:1}
+html.lk-ice .folder:not(.fnew) .ffront{
+  background:conic-gradient(from 210deg at 70% 0%,rgba(255,255,255,.0),rgba(255,255,255,.45) 20deg,rgba(255,255,255,0) 40deg),
+    linear-gradient(170deg,rgba(255,255,255,.82),hsl(var(--h) 70% 86% / .7));
+  -webkit-backdrop-filter:blur(10px) saturate(1.3);backdrop-filter:blur(10px) saturate(1.3);
+  box-shadow:inset 0 0 0 1px #fff,inset 0 2px 0 #fff,0 20px 40px -24px rgba(30,70,120,.55)}
+html.lk-ice .folder:not(.fnew) .ffront::before{background:hsl(var(--h) 60% 60% / .3);box-shadow:none}
+html.lk-ice .folder:not(.fnew) .ffront b{color:#0e2238;text-shadow:0 1px 0 #fff}
+html.lk-ice .folder:not(.fnew) .ffront small{color:#4a6077}
+html.lk-ice .folder:not(.fnew) .ffront .cnt{background:#fff;color:hsl(var(--h) 60% 38%);box-shadow:inset 0 0 0 1px hsl(var(--h) 60% 70% / .5)}
+html.lk-ice .folder:not(.fnew) .fx2{display:block;position:absolute;right:20px;top:-30px;width:60px;height:60px;
+  background:url("/looks/ice-flake.webp") center/100% no-repeat;filter:drop-shadow(0 0 6px hsl(var(--h) 80% 60%)) drop-shadow(0 2px 3px rgba(30,70,120,.4));
+  animation:fd-turn 24s linear infinite}
+html.lk-ice :is(.folder:hover,body.kbnav .folder.kbcur):not(.fnew) .fx2{animation-duration:4s}
+html.lk-ice .folder::after{background:radial-gradient(closest-side,hsl(var(--h) 60% 50% / .3),transparent)}
+@keyframes fd-turn{to{transform:rotate(360deg)}}
+
+/* the "New playlist" folder in each look */
+html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) .fnew .fback{border-color:color-mix(in srgb,var(--text) 28%,transparent)}
+html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) .fnew .plus{background:var(--pri);color:var(--pricol)}
+html:is(.lk-win98,.lk-axolotl) .fnew .fback{border-radius:0}
+html.lk-cartoon .fnew .fback{border:3px dashed #22160f}
+@media (prefers-reduced-motion:reduce){.folder .fx,.folder .fx2,.folder .fx::before,.folder .fx::after,.folder .fx2::before,.folder .fx2::after{animation:none!important}}
+/* drop-down lists (like the Look menu): Windows draws the open list itself and can't show see-through colours, so give every
+   look a solid background and its own text colour there - otherwise some looks came out white on white */
+html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) select option,html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) .sel option{background:var(--sheetc,#1b1b20)!important;color:var(--text)!important}
+html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) select option:checked{background:var(--acc)!important;color:var(--pricol,#fff)!important}
+@keyframes pcl-up{from{background-position:0 0}to{background-position:0 -720px}}
+@keyframes pcl-snow{from{background-position:0 0}to{background-position:500px 500px}}
+@keyframes pcl-flash{0%,90%,100%{opacity:0}92%{opacity:.9}94%{opacity:.2}96%{opacity:.7}}
+@media (prefers-reduced-motion:reduce){html.lk-axolotl body::before,html.lk-axolotl body::after{animation:none!important}html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice)::after{animation:none!important}}
 </style>
 </head>
 <body>
@@ -1110,6 +1735,1111 @@ table.heat tfoot td{height:30px;font-size:12.5px;border-top:2px solid var(--line
 <div class="ov" id="modal"><div class="back" data-close></div><div id="modalBox"></div></div>
 <div class="ov trov" id="trailer"></div>
 <div class="toast" id="toast"></div>
+<canvas class="pcsky" aria-hidden="true"></canvas>
+<script>
+/* ===== Space: a live starfield drawn at the screen's full resolution (sharp on a 4K TV) - stars twinkle and drift in
+   two depths over faint nebulae, with the odd shooting star. Only runs while the Space look is on and the window shows. ===== */
+(function () {
+  const H = document.documentElement, cv = document.querySelector(".pcsky"), ctx = cv.getContext("2d", {alpha: false});
+  let raf = 0, W = 0, Ht = 0, dpr = 1, stars = [], neb = null, glow = {}, shoot = null, nextShoot = 0, last = 0;
+  let mx = 0, my = 0, smx = 0, smy = 0, comet = null, nextComet = 0, pulsar = null;
+  addEventListener("mousemove", e => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; }, {passive: true});
+  const still = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (_) { return false; } };
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const COLS = [[255, 255, 255], [205, 220, 255], [170, 195, 255], [255, 236, 210], [255, 214, 170]];
+  function glowSprite(rgb) {
+    const k = rgb.join(","); if (glow[k]) return glow[k];
+    const s = 64, c = document.createElement("canvas"); c.width = c.height = s; const g = c.getContext("2d");
+    const gr = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+    gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(.08, `rgba(${k},.95)`); gr.addColorStop(.25, `rgba(${k},.22)`); gr.addColorStop(1, `rgba(${k},0)`);
+    g.fillStyle = gr; g.fillRect(0, 0, s, s);
+    g.globalCompositeOperation = "lighter";                       // diffraction spikes
+    for (const [w, h] of [[s, 1.4], [1.4, s]]) { const lg = g.createLinearGradient(w > h ? 0 : s / 2, w > h ? s / 2 : 0, w > h ? s : s / 2, w > h ? s / 2 : s);
+      lg.addColorStop(0, `rgba(${k},0)`); lg.addColorStop(.5, `rgba(${k},.8)`); lg.addColorStop(1, `rgba(${k},0)`); g.fillStyle = lg; g.fillRect((s - w) / 2, (s - h) / 2, w, h); }
+    return glow[k] = c;
+  }
+  function nebula() {                                              // painted once at a quarter size; soft anyway
+    const c = document.createElement("canvas"); c.width = Math.max(320, W >> 2); c.height = Math.max(180, Ht >> 2); const g = c.getContext("2d");
+    const w = c.width, h = c.height;
+    g.fillStyle = "#020309"; g.fillRect(0, 0, w, h);
+    const blob = (x, y, r, col, a) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${col},${a})`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); };
+    for (let i = 0; i < 26; i++) blob(rnd(0, w), rnd(0, h), rnd(.08, .32) * w, ["70,60,170", "40,90,190", "120,50,150", "30,120,150", "150,70,120"][i % 5], rnd(.04, .11));
+    g.save(); g.translate(w / 2, h / 2); g.rotate(-.42);                 // a faint galaxy band with dust in it
+    for (let i = 0; i < 9000; i++) { const x = rnd(-.75, .75) * w, y = (Math.random() + Math.random() + Math.random() - 1.5) * h * .12;
+      g.fillStyle = `rgba(${Math.random() < .5 ? "230,225,255" : "255,235,215"},${rnd(.03, .16)})`; g.fillRect(x, y, 1, 1); }
+    for (let i = 0; i < 30; i++) blob(rnd(-.6, .6) * w, rnd(-.03, .03) * h, rnd(.02, .06) * w, "200,190,255", .05);
+    for (let i = 0; i < 18; i++) blob(rnd(-.6, .6) * w, rnd(-.02, .02) * h, rnd(.02, .05) * w, "2,3,9", .5);
+    g.restore();
+    // a distant spiral galaxy, tilted, somewhere off the band
+    const gx = rnd(.12, .88) * w, gy = rnd(.12, .4) * h, gr = Math.min(w, h) * rnd(.07, .1), tilt = rnd(.35, .55), rot = rnd(0, 6.28);
+    blob(gx, gy, gr * .5, "255,230,200", .35); blob(gx, gy, gr * 1.2, "160,170,255", .08);
+    g.save(); g.translate(gx, gy); g.rotate(rot); g.scale(1, tilt);
+    for (let arm = 0; arm < 2; arm++) for (let i = 0; i < 900; i++) {
+      const t = Math.random() * 3.2, r = gr * .12 * Math.exp(t * .62), a = t * 1.9 + arm * Math.PI + rnd(-.35, .35) * (1 - t / 4);
+      g.fillStyle = `rgba(${Math.random() < .3 ? "255,210,230" : "200,215,255"},${rnd(.08, .35) * (1 - t / 3.6)})`;
+      g.fillRect(Math.cos(a) * r + rnd(-1, 1), Math.sin(a) * r + rnd(-1, 1), 1, 1);
+    }
+    g.restore();
+    return c;
+  }
+  function setup() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.round(innerWidth * dpr); Ht = Math.round(innerHeight * dpr);
+    cv.width = W; cv.height = Ht;
+    const n = Math.min(3200, Math.round(W * Ht / 2600));
+    stars = Array.from({length: n}, () => {
+      const z = Math.random() < .7 ? rnd(.25, .55) : rnd(.6, 1), big = Math.random() < .018;
+      return {x: Math.random(), y: Math.random(), z, r: (big ? rnd(1.1, 1.8) : rnd(.35, 1.05) * (0.6 + z * .6)) * dpr,
+        a: big ? rnd(.75, 1) : rnd(.25, .9) * (0.5 + z * .5), sp: rnd(.4, 2.6), ph: rnd(0, 6.28), tw: rnd(.15, .55), c: COLS[(Math.random() * COLS.length) | 0], big};
+    });
+    neb = nebula();
+    pulsar = {x: rnd(.1, .9), y: rnd(.08, .6), z: .9, period: rnd(1.1, 1.8)};
+  }
+  function frame(now) {
+    raf = requestAnimationFrame(frame);
+    const t = now / 1000, dt = Math.min(.05, last ? t - last : 0); last = t;
+    const drift = t * .0016;                                           // the whole sky turns very slowly
+    smx += (mx - smx) * Math.min(1, dt * 2.5); smy += (my - smy) * Math.min(1, dt * 2.5);      // look around: near stars shift more
+    const PX = -smx * 34 * dpr, PY = -smy * 22 * dpr;
+    const nx = (Math.sin(t * .011) * .02) * W + PX * .25, ny = (Math.cos(t * .009) * .015) * Ht + PY * .25;
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(neb, -W * .04 + nx, -Ht * .04 + ny, W * 1.08, Ht * 1.08);
+    for (const s of stars) {
+      let x = (s.x + drift * s.z) % 1; x = x * W + PX * s.z; const y = s.y * Ht + PY * s.z;
+      const tw = 1 - s.tw + s.tw * (.5 + .5 * Math.sin(t * s.sp + s.ph)) * (.75 + .25 * Math.sin(t * s.sp * 2.7 + s.ph * 1.9));
+      const a = s.a * tw;
+      if (s.big) { const sz = s.r * 22 * (.8 + .4 * tw); ctx.globalAlpha = a; ctx.drawImage(glowSprite(s.c), x - sz / 2, y - sz / 2, sz, sz); }
+      else { ctx.globalAlpha = a; ctx.fillStyle = `rgb(${s.c[0]},${s.c[1]},${s.c[2]})`;
+        if (s.r < 1.2) ctx.fillRect(x - s.r / 2, y - s.r / 2, s.r, s.r); else { ctx.beginPath(); ctx.arc(x, y, s.r / 2, 0, 6.283); ctx.fill(); } }
+    }
+    ctx.globalAlpha = 1;
+    // a pulsar: a steady pin of blue-white light with a sharp beat
+    if (pulsar) { const ph = (t / pulsar.period) % 1, b = Math.exp(-ph * 9) * .9 + .15, sz = 26 * dpr * (.6 + b);
+      ctx.globalAlpha = Math.min(1, b); ctx.drawImage(glowSprite([190, 215, 255]), pulsar.x * W + PX * pulsar.z - sz / 2, pulsar.y * Ht + PY * pulsar.z - sz / 2, sz, sz); ctx.globalAlpha = 1; }
+    // now and then a comet drifts across, its tail streaming out behind
+    if (!nextComet) nextComet = t + rnd(8, 16);
+    if (!comet && t > nextComet) { const fromL = Math.random() < .5;
+      comet = {x0: fromL ? -.05 : 1.05, y0: rnd(.05, .45), x1: fromL ? 1.05 : -.05, y1: rnd(.15, .7), born: t, dur: rnd(14, 22)}; }
+    if (comet) {
+      const p = (t - comet.born) / comet.dur;
+      if (p >= 1) { comet = null; nextComet = t + rnd(25, 50); }
+      else {
+        const x = (comet.x0 + (comet.x1 - comet.x0) * p) * W + PX * .8, y = (comet.y0 + (comet.y1 - comet.y0) * p + Math.sin(p * 3.14) * .05) * Ht + PY * .8;
+        const vx = (comet.x1 - comet.x0) * W, vy = (comet.y1 - comet.y0) * Ht, vl = Math.hypot(vx, vy), ux = -vx / vl, uy = -vy / vl, L = 170 * dpr;
+        const fade = Math.min(1, p * 8, (1 - p) * 8);
+        for (const [w2, a2] of [[7 * dpr, .06], [3 * dpr, .16], [1.2 * dpr, .5]]) {
+          const g = ctx.createLinearGradient(x, y, x + ux * L, y + uy * L); g.addColorStop(0, `rgba(200,235,255,${a2 * fade})`); g.addColorStop(1, "rgba(120,170,255,0)");
+          ctx.strokeStyle = g; ctx.lineWidth = w2; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x, y);
+          ctx.quadraticCurveTo(x + ux * L * .5 + uy * 12 * dpr, y + uy * L * .5 - ux * 12 * dpr, x + ux * L, y + uy * L); ctx.stroke();
+        }
+        const hz = 16 * dpr; ctx.globalAlpha = fade; ctx.drawImage(glowSprite([220, 240, 255]), x - hz / 2, y - hz / 2, hz, hz); ctx.globalAlpha = 1;
+      }
+    }
+    if (!shoot && t > nextShoot) { const ang = rnd(.25, .6); shoot = {x: rnd(.1, .9) * W, y: rnd(.02, .4) * Ht, vx: Math.cos(ang) * W * .55, vy: Math.sin(ang) * W * .55, life: 0, dur: rnd(.6, 1.1)}; }
+    if (shoot) {
+      shoot.life += dt; const p = shoot.life / shoot.dur;
+      if (p >= 1) { shoot = null; nextShoot = t + rnd(6, 16); }
+      else { const x = shoot.x + shoot.vx * shoot.life, y = shoot.y + shoot.vy * shoot.life, L = .09;
+        const g = ctx.createLinearGradient(x, y, x - shoot.vx * L, y - shoot.vy * L), a = Math.sin(p * Math.PI);
+        g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(1, "rgba(160,190,255,0)");
+        ctx.strokeStyle = g; ctx.lineWidth = 1.6 * dpr; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - shoot.vx * L, y - shoot.vy * L); ctx.stroke(); }
+    }
+  }
+  function sync() {
+    const on = H.classList.contains("lk-space") && !document.hidden;
+    if (on && !raf) { if (!W || cv.width !== Math.round(innerWidth * Math.min(window.devicePixelRatio || 1, 2))) setup(); nextShoot = performance.now() / 1000 + 4;
+      if (still()) frame(performance.now()), cancelAnimationFrame(raf), raf = 0; else raf = requestAnimationFrame(frame); }
+    else if (!on && raf) { cancelAnimationFrame(raf); raf = 0; last = 0; }
+  }
+  let rt = 0; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (!H.classList.contains("lk-space")) { W = 0; return; } setup(); if (!raf) sync(); }, 200); });
+  new MutationObserver(sync).observe(H, {attributes: true, attributeFilter: ["class"]});
+  document.addEventListener("visibilitychange", sync);
+  sync();
+})();
+
+/* ===== Space: each playlist folder is a black hole. One copy of the black-hole film plays (only while Space is on and a
+   folder is on screen); every folder draws it into its own canvas, tinted to the folder's colour by CSS. ===== */
+window.BH = (function () {
+  const H = document.documentElement, cans = new Set(), vis = new Set(); let vid = null, raf = 0, lastNow = 0;
+  const io = new IntersectionObserver(es => { for (const e of es) e.isIntersecting ? vis.add(e.target) : vis.delete(e.target); kick(); });
+  function attach(root) {
+    for (const fx of root.querySelectorAll(".folder:not(.fnew) .fx")) {
+      if (fx.querySelector(".bhc")) continue;
+      const c = document.createElement("canvas"); c.className = "bhc"; fx.appendChild(c); cans.add(c); io.observe(c);
+    }
+    for (const c of [...cans]) if (!c.isConnected) { cans.delete(c); vis.delete(c); io.unobserve(c); }
+    kick();
+  }
+  const want = () => H.classList.contains("lk-space") && !document.hidden && [...vis].some(c => c.isConnected);
+  function kick() {
+    if (want()) {
+      if (!vid) { vid = document.createElement("video"); vid.muted = true; vid.loop = true; vid.playsInline = true; vid.preload = "auto"; vid.src = "/looks/space-bh.webm"; }
+      const p = vid.play(); if (p) p.catch(() => {});
+      if (!raf) raf = requestAnimationFrame(draw);
+    } else { if (vid) vid.pause(); if (raf) cancelAnimationFrame(raf); raf = 0; }
+  }
+  function draw(now) {
+    raf = requestAnimationFrame(draw);
+    if (!vid || vid.readyState < 2) return;
+    const dt = lastNow ? Math.min(.05, (now - lastNow) / 1000) : 0; lastNow = now;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), vw = vid.videoWidth, vh = vid.videoHeight;
+    for (const c of vis) {
+      if (!c.isConnected) continue;
+      const w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr); if (!w || !h) continue;
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+      const s = Math.max(w / vw, h / vh), sw = w / s, sh = h / s, ctx = c.getContext("2d");
+      ctx.globalCompositeOperation = "source-over";
+      ctx.drawImage(vid, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, w, h);
+      extras(c, ctx, w, h, dt, now / 1000);
+    }
+  }
+  /* drawn in the film's own orange so the folder's colour tint (CSS hue-rotate) recolours it with everything else */
+  function extras(c, ctx, w, h, dt, t) {
+    const f = c._f || (c._f = c.closest(".folder")), hov = !!f && (f.matches(":hover") || f.classList.contains("kbcur"));
+    c._h = (c._h || 0) + ((hov ? 1 : 0) - (c._h || 0)) * Math.min(1, dt * 3.5);
+    const cx = w / 2, cy = h * .5, R = w * .37, rH = w * .072, tilt = .2, u = w / 500, hv = c._h;
+    const spawn = any => ({r: any ? rH + Math.random() * (R - rH) : R * (.85 + Math.random() * .2), a: Math.random() * 6.283, s: .6 + Math.random() * .8, hot: Math.random() < .14});
+    if (!c._p) c._p = Array.from({length: 80}, () => spawn(true));
+    if (c._gulp > 0) c._gulp -= dt;
+    ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
+    const speed = 1 + hv * 1.4 + (c._gulp > 0 ? 3 : 0);
+    for (const p of c._p) {
+      const k = R / p.r;
+      p.a += dt * .8 * p.s * Math.pow(k, 1.5) * speed;                        // faster the further in (Kepler)
+      p.r -= dt * w * .018 * p.s * k * speed;                                 // and drifting inwards
+      if (p.r < rH) Object.assign(p, spawn(false));
+      const sn = Math.sin(p.a), x = cx + Math.cos(p.a) * p.r, y = cy + sn * p.r * tilt, back = sn < 0;
+      if (back && Math.abs(x - cx) < rH * 1.25) continue;                     // passing behind the hole
+      const heat = Math.min(1, (R - p.r) / (R - rH)), a = (back ? .4 : .9) * (.25 + .75 * heat) * (p.hot ? 1 : .65);
+      const sz = (1 + heat * 1.7) * u * (p.hot ? 1.5 : 1), L = sz * 3.5 * Math.pow(k, .8) * speed;
+      const tx = -Math.sin(p.a), ty = Math.cos(p.a) * tilt;
+      ctx.strokeStyle = `rgba(255,${(170 + heat * 70) | 0},${(100 + heat * 130) | 0},${a})`; ctx.lineWidth = sz;
+      ctx.beginPath(); ctx.moveTo(x - tx * L, y - ty * L); ctx.lineTo(x, y); ctx.stroke();
+    }
+    if (hv > .02) {                                                           // relativistic jets, both poles
+      const L = h * .5 * hv, jw = w * .011 * (.85 + .3 * Math.random());
+      for (const dir of [-1, 1]) {
+        const g = ctx.createLinearGradient(cx, cy, cx, cy + dir * L);
+        g.addColorStop(0, `rgba(255,245,230,${.85 * hv})`); g.addColorStop(.3, `rgba(255,190,120,${.5 * hv})`); g.addColorStop(1, "rgba(255,140,70,0)");
+        ctx.fillStyle = g; ctx.beginPath();
+        ctx.moveTo(cx - jw, cy); ctx.lineTo(cx + jw, cy); ctx.lineTo(cx + jw * .2, cy + dir * L); ctx.lineTo(cx - jw * .2, cy + dir * L); ctx.fill();
+        const gw = ctx.createLinearGradient(cx, cy, cx, cy + dir * L * .8);           // the wide soft glow round it
+        gw.addColorStop(0, `rgba(255,180,110,${.18 * hv})`); gw.addColorStop(1, "rgba(255,150,80,0)");
+        ctx.fillStyle = gw; ctx.fillRect(cx - jw * 5, Math.min(cy, cy + dir * L * .8), jw * 10, L * .8);
+        for (let i = 0; i < 4; i++) {                                                // bright knots racing out along it
+          const q = (t * .8 + i / 4) % 1, yy = cy + dir * L * q, rr = jw * (2.2 - q * 1.5);
+          const gg = ctx.createRadialGradient(cx, yy, 0, cx, yy, rr * 2.4);
+          gg.addColorStop(0, `rgba(255,240,215,${.85 * hv * (1 - q)})`); gg.addColorStop(1, "rgba(255,170,90,0)");
+          ctx.fillStyle = gg; ctx.fillRect(cx - rr * 2.4, yy - rr * 2.4, rr * 4.8, rr * 4.8);
+        }
+      }
+    }
+    ctx.globalCompositeOperation = "source-over";
+  }
+  function gulp(f) { const c = f && f.querySelector(".bhc"); if (c) c._gulp = .7; }
+  new MutationObserver(kick).observe(H, {attributes: true, attributeFilter: ["class"]});
+  document.addEventListener("visibilitychange", kick);
+  return {attach, gulp};
+})();
+</script>
+<script>
+/* ===== Electricity: folders made of lightning. Each folder has two canvases - one behind (the back and its tab, plus the bolts
+   it throws out) and one on the front flap (so its arcs tip forward with it). Arcs are rebuilt every frame by midpoint
+   displacement so they crackle; thrown bolts keep their shape, branch, and flicker as they die, lighting the folder (--zap).
+   Only runs while Electricity is on, the window shows and a folder is on screen. ===== */
+window.ZAP = (function () {
+  const H = document.documentElement, items = new Set(), vis = new Set(); let raf = 0, lastDraw = 0;
+  const io = new IntersectionObserver(es => { for (const e of es) e.isIntersecting ? vis.add(e.target) : vis.delete(e.target); kick(); });
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  function attach(root) {
+    for (const f of root.querySelectorAll(".folder:not(.fnew)")) {
+      for (const [sel, kind] of [[".fx", "back"], [".fx2", "front"]]) {
+        const w = f.querySelector(sel); if (!w || w.querySelector(".zapc")) continue;
+        const c = document.createElement("canvas"); c.className = "zapc";
+        Object.assign(c, {_kind: kind, _folder: f, _bolts: [], _next: 0});
+        w.appendChild(c); items.add(c); io.observe(c);
+      }
+    }
+    for (const c of [...items]) if (!c.isConnected) { items.delete(c); vis.delete(c); io.unobserve(c); }
+    kick();
+  }
+  const want = () => H.classList.contains("lk-electric") && !document.hidden && [...vis].some(c => c.isConnected);
+  function kick() { if (want()) { if (!raf) raf = requestAnimationFrame(frame); } else if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+
+  // a jagged line from a to b: midpoint displacement, perpendicular to the line
+  function jag(ax, ay, bx, by, disp, out) {
+    const dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy);
+    if (len < 3 || disp < 1.2) { out.push(bx, by); return; }
+    const nx = -dy / len, ny = dx / len, o = (Math.random() - .5) * disp;
+    const mx = (ax + bx) / 2 + nx * o, my = (ay + by) / 2 + ny * o;
+    jag(ax, ay, mx, my, disp / 2, out); jag(mx, my, bx, by, disp / 2, out);
+  }
+  function stroke(ctx, pts, hue, a, scale) {          // glow passes then a white-hot core, added together
+    if (pts.length < 4 || a <= 0.01) return;
+    const path = new Path2D(); path.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) path.lineTo(pts[i], pts[i + 1]);
+    const passes = [[14 * scale, `hsla(${hue},100%,55%,${.05 * a})`], [7 * scale, `hsla(${hue},100%,60%,${.13 * a})`],
+                    [3.2 * scale, `hsla(${hue},100%,72%,${.5 * a})`], [1.3 * scale, `rgba(255,255,255,${.95 * a})`]];
+    for (const [w, col] of passes) { ctx.lineWidth = w; ctx.strokeStyle = col; ctx.stroke(path); }
+  }
+  // a thrown bolt: fixed shape with a couple of branches
+  function makeBolt(x, y, ang, len, hover) {
+    const ex = x + Math.cos(ang) * len, ey = y + Math.sin(ang) * len, main = [x, y]; jag(x, y, ex, ey, len * .32, main);
+    const parts = [{pts: main, w: 1}];
+    const nb = hover ? 3 : 2;
+    for (let k = 0; k < nb; k++) {
+      const i = 2 * Math.floor(rnd(.2, .7) * (main.length / 2)), bx = main[i], by = main[i + 1];
+      const ba = ang + rnd(-.9, .9), bl = len * rnd(.25, .5), b = [bx, by]; jag(bx, by, bx + Math.cos(ba) * bl, by + Math.sin(ba) * bl, bl * .35, b);
+      parts.push({pts: b, w: .6});
+    }
+    const life = rnd(.16, .34);
+    return {parts, born: performance.now() / 1000, life, flick: Array.from({length: 6}, () => rnd(.25, 1))};
+  }
+  function outline(kind, w, h) {                        // the folder's shape, in its own pixels
+    return kind === "back"
+      ? [[0, h - 6], [0, -12], [12, -26], [138, -26], [158, 0], [w - 16, 0], [w, 16], [w, h - 6]]
+      : [[0, h - 14], [0, 14], [14, 0], [w - 14, 0], [w, 14], [w, h - 14], [w - 14, h], [14, h], [0, h - 14]];
+  }
+  function frame(now) {
+    raf = requestAnimationFrame(frame);
+    if (now - lastDraw < 30) return;                    // ~33 fps: lightning reads best a little jumpy
+    lastDraw = now; const t = now / 1000, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const zaps = new Map();
+    for (const c of vis) {
+      if (!c.isConnected) continue;
+      const host = c.parentElement.parentElement, f = c._folder, w = host.offsetWidth, h = host.offsetHeight;
+      const M = c._kind === "back" ? 150 : 120, cw = Math.round((w + 2 * M) * dpr), ch = Math.round((h + 2 * M) * dpr);
+      if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
+      if (c._hue == null) c._hue = parseFloat(getComputedStyle(f).getPropertyValue("--h")) || 200;
+      const hue = c._hue, hover = f.matches(":hover") || f.classList.contains("kbcur");
+      const ctx = c.getContext("2d");
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cw, ch);
+      ctx.setTransform(dpr, 0, 0, dpr, M * dpr, M * dpr);
+      ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      // 1) the body: every edge is a live arc, two strands, segments flaring and dropping out
+      const pts = outline(c._kind, w, h), energy = hover ? 1 : .8;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [ax, ay] = pts[i], [bx, by] = pts[i + 1], L = Math.hypot(bx - ax, by - ay);
+        for (let s = 0; s < 2; s++) {
+          const a = (s ? .35 : 1) * energy * (Math.random() < .08 ? .15 : rnd(.55, 1));
+          const p = [ax, ay]; jag(ax, ay, bx, by, Math.min(L * .07, hover ? 13 : 8) * (s ? 1.6 : 1), p);
+          stroke(ctx, p, hue, a, s ? .7 : 1);
+        }
+      }
+      // little sparks crawling along the edges
+      for (let k = 0; k < (hover ? 6 : 3); k++) {
+        const i = Math.floor(Math.random() * (pts.length - 1)), u = Math.random(), [ax, ay] = pts[i], [bx, by] = pts[i + 1];
+        const x = ax + (bx - ax) * u, y = ay + (by - ay) * u, g = ctx.createRadialGradient(x, y, 0, x, y, 9);
+        g.addColorStop(0, "rgba(255,255,255,.9)"); g.addColorStop(.3, `hsla(${hue},100%,65%,.5)`); g.addColorStop(1, `hsla(${hue},100%,60%,0)`);
+        ctx.fillStyle = g; ctx.fillRect(x - 9, y - 9, 18, 18);
+      }
+      // 2) bolts thrown off the folder (the back canvas has more room; the flap throws a few too)
+      if (t > c._next) {
+        const n = c._kind === "back" ? 1 : (Math.random() < .5 ? 1 : 0);
+        for (let k = 0; k < n; k++) {
+          const i = Math.floor(Math.random() * (pts.length - 1)), u = Math.random(), [ax, ay] = pts[i], [bx, by] = pts[i + 1];
+          const x = ax + (bx - ax) * u, y = ay + (by - ay) * u, cx = w / 2, cy = h / 2;
+          let ang = Math.atan2(y - cy, x - cx) + rnd(-.7, .7);
+          if (hover && c._kind === "back" && Math.random() < .55) ang = -Math.PI / 2 + rnd(-.9, .9);     // strike up past the posters
+          c._bolts.push(makeBolt(x, y, ang, rnd(.45, .95) * (M - 8) * (hover ? 1.15 : 1), hover));
+        }
+        c._next = t + (hover ? rnd(.06, .22) : rnd(.35, 1.4)) * (c._kind === "back" ? 1 : 1.8);
+      }
+      let zap = 0;
+      c._bolts = c._bolts.filter(b => {
+        const p = (t - b.born) / b.life; if (p >= 1) return false;
+        const a = b.flick[Math.min(5, Math.floor(p * 6))] * (1 - p * .6);
+        for (const part of b.parts) stroke(ctx, part.pts, hue, a * part.w, part.w * 1.15);
+        zap = Math.max(zap, a);
+        return true;
+      });
+      zaps.set(f, Math.max(zaps.get(f) || 0, zap));
+    }
+    for (const [f, z] of zaps) {                         // the folder lights up with each strike
+      const v = Math.round(z * 20) / 20; if (f._zap !== v) { f._zap = v; f.style.setProperty("--zap", v); }
+    }
+  }
+  new MutationObserver(kick).observe(H, {attributes: true, attributeFilter: ["class"]});
+  document.addEventListener("visibilitychange", kick);
+  return {attach};
+})();
+</script>
+<script>
+/* ===== Space: moves the posters round each black hole. Away from the folder they orbit on a tilted ring; point at it and they
+   glide into an even, still row across the front (h eases 0 -> 1), so picking is as easy as the normal fan. Only runs while
+   Space is on and a folder is on screen. ===== */
+window.ORB = (function () {
+  const H = document.documentElement, vis = new Set(); let raf = 0, last = 0;
+  const io = new IntersectionObserver(es => { for (const e of es) e.isIntersecting ? vis.add(e.target) : vis.delete(e.target); kick(); });
+  const SPEED = 22, D2R = Math.PI / 180;                // orbit: degrees a second
+  const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  function attach(root) {
+    for (const f of root.querySelectorAll(".folder[data-pl]")) {
+      if (f._orb) continue;
+      f._orb = {ang: Math.random() * 360, h: 0, hov: false, pcs: [...f.querySelectorAll(".pc")]};
+      io.observe(f);
+    }
+    for (const f of [...vis]) if (!f.isConnected) vis.delete(f);
+    kick();
+  }
+  const on = () => H.classList.contains("lk-space") && !document.hidden && vis.size;
+  function kick() { if (on()) { if (!raf) { last = 0; raf = requestAnimationFrame(tick); } } else if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+  function tick(now) {
+    raf = requestAnimationFrame(tick);
+    const dt = last ? Math.min(.05, (now - last) / 1000) : 0; last = now;
+    for (const f of vis) {
+      const o = f._orb; if (!o || !f.isConnected) continue;
+      const n = o.pcs.length; if (!n) continue;
+      const hover = f.matches(":hover") || f.classList.contains("kbcur");
+      o.ang = (o.ang + SPEED * dt) % 360;
+      if (hover && !o.hov) {                              // just arrived: hand out row slots left to right, by where each poster is now
+        const xs = o.pcs.map((pc, k) => [pc, Math.cos((o.ang + k * 360 / n) * D2R)]).sort((a, b) => a[1] - b[1]);
+        xs.forEach(([pc], j) => { pc._slot = j; });
+      }
+      o.hov = hover;
+      o.h += ((hover ? 1 : 0) - o.h) * Math.min(1, dt * (hover ? 6 : 3));
+      const h = ease(Math.min(1, Math.max(0, o.h)));
+      const step = Math.min(104, 470 / n), mid = (n - 1) / 2, SC = .62;
+      o.pcs.forEach((pc, k) => {
+        // in orbit
+        const a = (o.ang + k * 360 / n) * D2R, sn = Math.sin(a), cs = Math.cos(a), fr = .5 + .5 * sn;
+        const os = .34 * (.7 + .3 * sn);
+        const lf = Math.pow(Math.max(0, -sn), 4) * (1 - Math.abs(cs));   // right behind the hole: lensed into a stretched, brighter arc
+        const O = {tx: cs * 128, ty: -135 + sn * 24 + 113 * os, ry: -38 * cs, rz: -7 * cs, sc: os, sx: 1 + .9 * lf, sy: 1 - .45 * lf,
+                   op: Math.min(1, .12 + .88 * fr * fr + .4 * lf), br: .3 + .7 * fr + .5 * lf, zi: 20 + Math.round(sn * 10)};
+        // in the row (a gentle smile: the ends sit a little higher and lean out)
+        const j = pc._slot ?? k, d = j - mid, e = mid ? d / mid : 0;
+        const R = {tx: d * step, ty: -150 + e * e * 18 + 113 * SC, ry: 0, rz: d * 3, sc: SC, sx: 1, sy: 1, op: 1, br: 1, zi: 40 - Math.round(Math.abs(d))};
+        const L = (p, q) => p + (q - p) * h, st = pc.style;
+        st.setProperty("--tx", L(O.tx, R.tx).toFixed(1) + "px"); st.setProperty("--ty", L(O.ty, R.ty).toFixed(1) + "px");
+        st.setProperty("--ry", L(O.ry, R.ry).toFixed(1) + "deg"); st.setProperty("--rz", L(O.rz, R.rz).toFixed(1) + "deg");
+        st.setProperty("--sc", L(O.sc, R.sc).toFixed(3)); st.setProperty("--op", L(O.op, R.op).toFixed(3));
+        st.setProperty("--sx", L(O.sx, R.sx).toFixed(3)); st.setProperty("--sy", L(O.sy, R.sy).toFixed(3));
+        st.setProperty("--br", L(O.br, R.br).toFixed(3)); st.setProperty("--zi", h > .5 ? R.zi : O.zi);
+      });
+    }
+  }
+  /* picking on the Space look: of the posters under the pointer, the one whose middle is nearest; slack round the one you're on */
+  function pick(fd, e, cur) {
+    const front = fd.querySelector(".ffront").getBoundingClientRect();
+    if (e.clientY > front.top + 6 && e.clientX > front.left && e.clientX < front.right) return null;
+    if (cur) { const r = cur.querySelector(".pci").getBoundingClientRect(), m = 10;
+      if (e.clientX > r.left - m && e.clientX < r.right + m && e.clientY > r.top - m && e.clientY < r.bottom + m) {
+        // still on it - unless the pointer has clearly moved onto a neighbour's middle
+        let other = null, od = 1e9;
+        for (const pc of fd.querySelectorAll(".pc")) { if (pc === cur) continue; const q = pc.querySelector(".pci").getBoundingClientRect();
+          const cx = (q.left + q.right) / 2, dd = Math.abs(e.clientX - cx); if (e.clientY > q.top && e.clientY < q.bottom && dd < q.width * .3 && dd < od) { od = dd; other = pc; } }
+        return other || cur;
+      } }
+    let best = null, bd = 1e9;
+    for (const pc of fd.querySelectorAll(".pc")) {
+      const r = pc.querySelector(".pci").getBoundingClientRect(), m = 14;
+      if (e.clientX < r.left - m || e.clientX > r.right + m || e.clientY < r.top - m || e.clientY > r.bottom + m) continue;
+      const d = Math.abs(e.clientX - (r.left + r.right) / 2) + Math.abs(e.clientY - (r.top + r.bottom) / 2) * .3;
+      if (d < bd) { bd = d; best = pc; }
+    }
+    return best;
+  }
+  /* clicking a movie: the poster is sucked into the black hole. A copy of it is lifted out of the folder onto the screen (so the
+     folder's tilts and zoom can't bend it), winds up for a beat, then spirals in round the hole - each lap tighter and faster,
+     flattening into the disk, shrinking, darkening and tinting toward the folder's colour - and vanishes in the centre as the
+     hole flares. Then the movie opens. */
+  function swallow(f, pc, done) {
+    if (f._swallowing) return; f._swallowing = true;
+    const pci = pc.querySelector(".pci"), r = pci.getBoundingClientRect(), hr = (f.querySelector(".fx") || f).getBoundingClientRect();
+    const hue = parseFloat(getComputedStyle(f).getPropertyValue("--h")) || 200;
+    const w = Math.max(40, Math.min(r.width, r.height / 1.487)), h = w * 1.487;      // the poster's size on screen, upright
+    const sx = r.left + r.width / 2, sy = r.top + r.height / 2, cx = hr.left + hr.width / 2, cy = hr.top + hr.height / 2;
+    const ghost = document.createElement("div");
+    ghost.className = "bhghost"; ghost.innerHTML = pci.innerHTML;
+    Object.assign(ghost.style, {width: w + "px", height: h + "px", left: "0px", top: "0px", background: getComputedStyle(pci).background,
+      boxShadow: `0 0 0 2px #fff,0 0 40px 6px hsl(${hue} 95% 60% / .8)`});
+    document.body.appendChild(ghost);
+    pc.classList.add("sucked"); f.classList.add("swallowing");                 // the others fade back so the hole is clear
+    window.BH && BH.gulp && BH.gulp(f);
+    // the spiral, worked out in screen space
+    const dx = sx - cx, dy = sy - cy, r0 = Math.hypot(dx, dy / .45) || 1, a0 = Math.atan2(dy / .45, dx);
+    const dir = dx >= 0 ? -1 : 1, TURNS = 1.75, N = 40, frames = [];
+    for (let i = 0; i <= N; i++) {
+      const t = i / N, wind = Math.min(1, t / .14), p = Math.max(0, (t - .14) / .86);
+      const e = Math.pow(p, 1.9);                                   // slow to start, then faster and faster
+      const rr = r0 * (1 - e), ang = a0 + dir * (e * TURNS * 2 * Math.PI + p * .3);
+      const flat = .45 + .55 * (1 - e) * (1 - e);                   // flattens into the plane of the disk as it goes in
+      let x = cx + Math.cos(ang) * rr, y = cy + Math.sin(ang) * rr * .45;
+      if (p === 0) { x = sx; y = sy - 14 * Math.sin(wind * Math.PI / 2); }   // the wind-up: a little lift, a little grow
+      const lift = p > 0 ? 14 * (1 - Math.min(1, p * 4)) : 0;
+      const s = p === 0 ? 1 + .06 * Math.sin(wind * Math.PI / 2) : (1.06 * Math.pow(1 - e, 1.15) + .015);
+      const spin = dir * (e * 540 + p * 20);                        // the poster itself turns as it's dragged round
+      const sh = flat;                                              // squash into the disk
+      const op = t < .86 ? 1 : 1 - (t - .86) / .14;
+      const br = 1 - .75 * e;
+      frames.push({offset: t, opacity: op,
+        transform: `translate(${(x - w / 2).toFixed(1)}px,${(y - h / 2 - lift).toFixed(1)}px) rotate(${spin.toFixed(1)}deg) scale(${s.toFixed(3)},${(s * sh).toFixed(3)})`,
+        filter: `brightness(${br.toFixed(2)}) sepia(${(e * .6).toFixed(2)}) hue-rotate(${((hue - 40) * e).toFixed(0)}deg) blur(${(e * 1.2).toFixed(2)}px)`});
+    }
+    const DUR = 900;
+    ghost.animate(frames, {duration: DUR, easing: "linear", fill: "forwards"});
+    setTimeout(() => f.classList.add("gulping"), DUR * .78);        // the hole flares as it goes in
+    setTimeout(() => {
+      done(); ghost.remove();
+      setTimeout(() => { pc.classList.remove("sucked"); f.classList.remove("swallowing"); f._swallowing = false; }, 250);
+    }, DUR + 40);
+    setTimeout(() => f.classList.remove("gulping"), DUR + 700);
+  }
+  new MutationObserver(kick).observe(H, {attributes: true, attributeFilter: ["class"]});
+  document.addEventListener("visibilitychange", kick);
+  return {attach, pick, swallow};
+})();
+</script>
+<script>
+/* ===== Liquid Glass: choosing a movie cracks the glass. From the point you clicked, fractures race outward - long radial cracks
+   that wander and branch, ring cracks joining them into a spider-web, a crushed white star at the impact - through the poster
+   and on across the folder. Each fragment between the cracks catches the light a little differently. Then the poster bursts:
+   every fragment is a real piece of the poster that tumbles away in 3D while the movie opens, and the folder's cracks fade. ===== */
+window.GLASS = (function () {
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  function pointAt(ray, d) {                                  // a point a given distance along a crack
+    for (let i = 1; i < ray.pts.length; i++) {
+      const a = ray.pts[i - 1], b = ray.pts[i];
+      if (b.d >= d) { const u = (d - a.d) / ((b.d - a.d) || 1); return {x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u}; }
+    }
+    return null;
+  }
+  function jagged(a, b, out, disp) {                           // a short crack between two points, slightly ragged
+    const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy);
+    if (L < 6 || disp < .8) { out.push(b); return; }
+    const m = {x: (a.x + b.x) / 2 - dy / L * rnd(-disp, disp), y: (a.y + b.y) / 2 + dx / L * rnd(-disp, disp)};
+    jagged(a, m, out, disp / 2); jagged(m, b, out, disp / 2);
+  }
+  function build(P, needR, maxR) {
+    const n = Math.round(rnd(15, 21)), rays = [], branches = [];
+    const base = rnd(0, Math.PI * 2);
+    for (let i = 0; i < n; i++) {
+      let ang = base + i / n * Math.PI * 2 + rnd(-.16, .16), d = 0;
+      const pts = [{x: P.x, y: P.y, d: 0}], target = needR + 30 + Math.random() * Math.max(0, maxR - needR - 30);
+      while (d < target) {
+        const seg = rnd(6, 15) * (1 + d / 160);
+        ang += rnd(-.22, .22) * (d < 25 ? 1.8 : 1);
+        const last = pts[pts.length - 1], p = {x: last.x + Math.cos(ang) * seg, y: last.y + Math.sin(ang) * seg, d: d + seg};
+        pts.push(p); d += seg;
+        if (d > 28 && Math.random() < .07) {                   // a branch splitting off
+          let ba = ang + (Math.random() < .5 ? -1 : 1) * rnd(.35, .8), bd = 0;
+          const bp = [{x: p.x, y: p.y, d}], bl = rnd(18, 70);
+          while (bd < bl) { const s = rnd(5, 12); ba += rnd(-.25, .25); const q = bp[bp.length - 1]; bp.push({x: q.x + Math.cos(ba) * s, y: q.y + Math.sin(ba) * s, d: q.d + s}); bd += s; }
+          branches.push({pts: bp});
+        }
+      }
+      rays.push({pts, len: d});
+    }
+    // ring cracks: tight near the impact, wider further out, until they reach past the far corner of the poster
+    const radii = []; let r = rnd(7, 11);
+    while (r < needR + 12) { radii.push(r); r = r * rnd(1.55, 1.85) + rnd(4, 10); }
+    radii.push(needR + 14);
+    const rings = [];
+    radii.forEach((rad, k) => {
+      for (let i = 0; i < n; i++) {
+        const a = pointAt(rays[i], rad * rnd(.92, 1.08)), b = pointAt(rays[(i + 1) % n], rad * rnd(.92, 1.08));
+        if (!a || !b) continue;
+        if (k > 0 && k < radii.length - 1 && Math.random() > .78) continue;   // not every ring piece breaks
+        const pts = [a]; jagged(a, b, pts, Math.min(8, rad * .08));
+        rings.push({pts, at: rad});
+      }
+    });
+    // fragments: the pieces between two neighbouring radial cracks and two rings (the shards)
+    const cells = [], edges = [0, ...radii];
+    for (let k = 0; k < edges.length - 1; k++) for (let i = 0; i < n; i++) {
+      const r0 = edges[k], r1 = edges[k + 1], A = rays[i], B = rays[(i + 1) % n];
+      const poly = [];
+      if (r0 === 0) poly.push({x: P.x, y: P.y}); else { poly.push(pointAt(A, r0)); }
+      for (let s = 1; s <= 3; s++) poly.push(pointAt(A, r0 + (r1 - r0) * s / 3));
+      for (let s = 3; s >= 0; s--) { if (r0 === 0 && s === 0) break; poly.push(pointAt(B, r0 + (r1 - r0) * s / 3)); }
+      if (poly.some(p => !p)) continue;
+      cells.push({poly, r: (r0 + r1) / 2, tint: Math.random() < .5 ? rnd(.04, .15) : -rnd(.04, .13)});
+    }
+    return {rays, branches, rings, cells};
+  }
+  function stroke(ctx, pts, upTo, P, speed, w) {              // a crack as glass shows it: dark refraction edge + bright lit edge
+    const path = new Path2D(); let started = false;
+    for (const p of pts) {
+      const dd = Math.hypot(p.x - P.x, p.y - P.y);
+      if (dd / speed > upTo) break;
+      if (!started) { path.moveTo(p.x, p.y); started = true; } else path.lineTo(p.x, p.y);
+    }
+    if (!started) return;
+    ctx.lineJoin = "round"; ctx.lineCap = "round";
+    ctx.save(); ctx.translate(.8, .9); ctx.strokeStyle = "rgba(0,0,10,.42)"; ctx.lineWidth = 1.6 * w; ctx.stroke(path); ctx.restore();
+    ctx.strokeStyle = "rgba(255,255,255,.14)"; ctx.lineWidth = 4 * w; ctx.stroke(path);
+    ctx.strokeStyle = "rgba(255,255,255,.92)"; ctx.lineWidth = .95 * w; ctx.stroke(path);
+  }
+  function shatter(f, pc, point, done) {
+    if (f._shattering) return; f._shattering = true;
+    const pci = pc.querySelector(".pci"), pr = pci.getBoundingClientRect(), fr = f.getBoundingClientRect();
+    const P = point && point.x >= pr.left && point.x <= pr.right && point.y >= pr.top && point.y <= pr.bottom
+      ? {x: point.x, y: point.y} : {x: pr.left + pr.width * .5, y: pr.top + pr.height * .42};
+    const far = Math.max(...[[pr.left, pr.top], [pr.right, pr.top], [pr.left, pr.bottom], [pr.right, pr.bottom]].map(([x, y]) => Math.hypot(x - P.x, y - P.y)));
+    const farF = Math.max(...[[fr.left, fr.top], [fr.right, fr.top], [fr.left, fr.bottom], [fr.right, fr.bottom]].map(([x, y]) => Math.hypot(x - P.x, y - P.y)));
+    const G = build(P, far, far + 40);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), cv = document.createElement("canvas");
+    cv.className = "glasscrack"; cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; document.body.appendChild(cv);
+    const ctx = cv.getContext("2d"), rad = parseFloat(getComputedStyle(pci).borderTopLeftRadius) || 12;
+    const SPEED = 1.6, t0 = performance.now();                 // px per ms: cracks outrun the eye, but you still see them travel
+    let shards = null, raf = 0, gone = false;
+    function clipTo() { ctx.beginPath(); ctx.roundRect(pr.left, pr.top, pr.width, pr.height, rad); ctx.clip(); }   // only the poster cracks
+    function frame(now) {
+      const t = now - t0;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, innerWidth, innerHeight);
+      if (shards) return;                                       // it has burst: the pieces are all that's left
+      ctx.save(); clipTo();
+      // fragments catching the light, once the cracks round them have formed
+      for (const c of G.cells) {
+        const a = Math.min(1, Math.max(0, (t - c.r / SPEED - 30) / 120)); if (!a) continue;
+        ctx.beginPath(); c.poly.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath();
+        ctx.fillStyle = c.tint > 0 ? `rgba(255,255,255,${c.tint * a})` : `rgba(0,0,20,${-c.tint * a})`; ctx.fill();
+      }
+      for (const r of G.rays) stroke(ctx, r.pts, t, P, SPEED, 1);
+      for (const b of G.branches) stroke(ctx, b.pts, t, P, SPEED, .8);
+      for (const r of G.rings) if (t > r.at / SPEED + 25) stroke(ctx, r.pts, 1e9, P, SPEED, .85);
+      // the impact: a crushed, frosted star and a flash of light
+      const fl = Math.max(0, 1 - t / 260);
+      const g = ctx.createRadialGradient(P.x, P.y, 0, P.x, P.y, 26);
+      g.addColorStop(0, `rgba(255,255,255,${.95})`); g.addColorStop(.35, `rgba(255,255,255,${.35 + fl * .4})`); g.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = g; ctx.fillRect(P.x - 26, P.y - 26, 52, 52);
+      if (fl > 0) { const g2 = ctx.createRadialGradient(P.x, P.y, 0, P.x, P.y, 140); g2.addColorStop(0, `rgba(220,240,255,${.55 * fl})`); g2.addColorStop(1, "rgba(220,240,255,0)");
+        ctx.fillStyle = g2; ctx.fillRect(P.x - 140, P.y - 140, 280, 280); }
+      ctx.restore();
+      if (!gone) raf = requestAnimationFrame(frame);
+    }
+    raf = requestAnimationFrame(frame);
+    // the burst: real pieces of the poster fly apart
+    const BURST = Math.min(520, far / SPEED + 140);
+    setTimeout(() => {
+      const src = pci.querySelector("img"), bg = getComputedStyle(pci).background;
+      shards = [];
+      for (const c of G.cells) {
+        const xs = c.poly.map(p => p.x), ys = c.poly.map(p => p.y);
+        if (Math.max(...xs) < pr.left || Math.min(...xs) > pr.right || Math.max(...ys) < pr.top || Math.min(...ys) > pr.bottom) continue;
+        const el = document.createElement("div"); el.className = "glassshard";
+        Object.assign(el.style, {left: pr.left + "px", top: pr.top + "px", width: pr.width + "px", height: pr.height + "px", borderRadius: rad + "px",
+          clipPath: "polygon(" + c.poly.map(p => `${(p.x - pr.left).toFixed(1)}px ${(p.y - pr.top).toFixed(1)}px`).join(",") + ")"});
+        if (src) { const im = document.createElement("img"); im.src = src.currentSrc || src.src; el.appendChild(im); } else el.style.background = bg;
+        const gl = document.createElement("i"); gl.className = "glassgloss"; gl.style.opacity = String(1 + c.tint * 6); el.appendChild(gl);
+        const cx = xs.reduce((a, b) => a + b, 0) / xs.length, cy = ys.reduce((a, b) => a + b, 0) / ys.length;
+        el.style.transformOrigin = `${(cx - pr.left).toFixed(1)}px ${(cy - pr.top).toFixed(1)}px`;
+        document.body.appendChild(el); shards.push(el);
+        // each piece: a little kick away from the impact, then it tumbles and falls (a real parabola, not a straight line)
+        const vx = cx - P.x, vy = cy - P.y, vl = Math.hypot(vx, vy) || 1;
+        const kick = rnd(.7, 1.15) * (26 + 70 * Math.min(1, 30 / (vl + 10)) + vl * .18);
+        const ux = vx / vl, uy = vy / vl, up = rnd(40, 110) * Math.min(1, 50 / (vl + 20) + .4);   // pieces near the hit pop up first
+        const fall = rnd(380, 560), rz = rnd(-110, 110), rx = rnd(-170, 170), ry = rnd(-170, 170), tz = rnd(40, 170);
+        const sep = 2.5 + vl * .012, dur = rnd(1050, 1400), delay = Math.min(140, vl * .3), frames = [
+          {offset: 0, transform: "perspective(900px) translate3d(0,0,0)", filter: "brightness(1)", opacity: 1},
+          {offset: .08, transform: `perspective(900px) translate3d(${(ux * sep).toFixed(1)}px,${(uy * sep).toFixed(1)}px,4px)`, filter: "brightness(1.45)", opacity: 1}];
+        for (let q = 1; q <= 7; q++) {
+          const tt = q / 7, o = .08 + .92 * tt;
+          const x = ux * sep + ux * kick * (1 - Math.pow(1 - tt, 2)), y = uy * sep + uy * kick * .6 * (1 - Math.pow(1 - tt, 2)) - up * tt + (up + fall) * tt * tt;
+          frames.push({offset: o, transform: `perspective(900px) translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,${(tz * Math.sin(tt * 2.2)).toFixed(0)}px) rotateX(${(rx * tt).toFixed(0)}deg) rotateY(${(ry * tt).toFixed(0)}deg) rotateZ(${(rz * tt).toFixed(0)}deg)`,
+            filter: `brightness(${(1 + .7 * Math.abs(Math.sin(tt * 5 + rx))).toFixed(2)})`, opacity: tt < .7 ? 1 : 1 - (tt - .7) / .3});
+        }
+        el.animate(frames, {duration: dur, delay, easing: "linear", fill: "forwards"});
+      }
+      pc.classList.add("shattered");
+    }, BURST);
+    setTimeout(() => done(), BURST + 200);                      // the movie opens while the pieces are still flying
+    setTimeout(() => {
+      cv.animate([{opacity: 1}, {opacity: 0}], {duration: 450, fill: "forwards"});
+      setTimeout(() => { gone = true; cancelAnimationFrame(raf); cv.remove(); (shards || []).forEach(s => s.remove());
+        pc.classList.remove("shattered"); f._shattering = false; }, 1500);
+    }, BURST + 260);
+  }
+  return {shatter};
+})();
+</script>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="w98pal" color-interpolation-filters="sRGB"><feComponentTransfer>
+  <feFuncR type="discrete" tableValues="0 .2 .4 .6 .8 1"/><feFuncG type="discrete" tableValues="0 .2 .4 .6 .8 1"/><feFuncB type="discrete" tableValues="0 .2 .4 .6 .8 1"/>
+</feComponentTransfer></filter></svg>
+<script>
+/* ===== Retro 98: opening a movie from a folder crashes to the classic blue screen first. The CRT flickers, the blue screen
+   comes up with a blinking cursor, and it carries on by itself after a moment - or as soon as you press a key or click. ===== */
+window.WIN98 = (function () {
+  const hex = n => Math.floor(Math.random() * 16 ** n).toString(16).toUpperCase().padStart(n, "0");
+  function bsod(title, done) {
+    if (document.querySelector(".bsod")) return;
+    const name = String(title || "MOVIE").toUpperCase().replace(/[^A-Z0-9 ]/g, "").trim().slice(0, 34) || "MOVIE";
+    const el = document.createElement("div");
+    el.className = "bsod";
+    el.innerHTML = `<div class="bsodin"><div class="bsodhd"><span>Windows</span></div>
+<pre>A fatal exception 0E has occurred at 0028:C${hex(7)} in VXD MOVIEGDE(01) +
+${hex(8)}. The current application will be terminated.
+
+*  Press any key to start watching ${name}.
+*  Press CTRL+ALT+DEL again to restart your computer. You will
+   lose any unsaved information in all applications.
+</pre><div class="bsodgo">Press any key to continue <i>_</i></div></div>`;
+    document.body.appendChild(el);
+    let over = false;
+    const finish = ev => {
+      if (over) return; over = true;
+      if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+      removeEventListener("keydown", finish, true); el.removeEventListener("pointerdown", finish);
+      el.classList.add("off");                                  // the CRT collapses to a line and the movie appears
+      setTimeout(() => { done(); }, 140);
+      setTimeout(() => el.remove(), 420);
+    };
+    setTimeout(() => { addEventListener("keydown", finish, true); el.addEventListener("pointerdown", finish); }, 250);
+    setTimeout(() => finish(), 2600);
+  }
+  return {bsod};
+})();
+</script>
+<script>
+/* ===== 60s: clicking a record plays it. It's lifted out of the rack and set down on the turntable, the tonearm swings over and
+   drops, the platter spins up, a few notes float off it - then the movie opens. A key or a click skips straight to the movie. ===== */
+window.SIXTIES = (function () {
+  function play(f, pc, done) {
+    if (f._playing) return; f._playing = true;
+    const pci = pc.querySelector(".pci"), r = pci.getBoundingClientRect(), plat = f.querySelector(".fx"), pr = plat.getBoundingClientRect();
+    const hue = getComputedStyle(f).getPropertyValue("--h").trim() || "30";
+    const img = pci.querySelector("img"), D = pr.width * .93;
+    const g = document.createElement("div"); g.className = "recghost"; g.style.setProperty("--h", hue);
+    Object.assign(g.style, {width: D + "px", height: D + "px"});
+    const rec = document.createElement("div"); rec.className = "rec";
+    if (img) { const im = document.createElement("img"); im.src = img.currentSrc || img.src; rec.appendChild(im); }
+    else { const sp = document.createElement("span"); sp.textContent = pc.getAttribute("title") || ""; rec.appendChild(sp); }
+    g.appendChild(rec); document.body.appendChild(g);
+    pc.classList.add("onplatter"); f.classList.add("loading");
+    // the record starts where it peeks out of the top of the sleeve
+    const rr = (pc.querySelector(".prec") || pci).getBoundingClientRect(), rd = rr.width, sx = rr.left + rr.width / 2, sy = rr.top + rr.height / 2, ex = pr.left + pr.width / 2, ey = pr.top + pr.height / 2, k0 = rd / D;
+    const at = (x, y, s) => `translate(${(x - D / 2).toFixed(1)}px,${(y - D / 2).toFixed(1)}px) scale(${s.toFixed(3)})`;
+    g.animate([                                                     // slid out of the sleeve, then carried over and set down
+      {transform: at(sx, sy, k0), offset: 0},
+      {transform: at(sx, sy - rd * .5, k0), offset: .24, easing: "cubic-bezier(.3,.7,.3,1)"},
+      {transform: at(sx + (ex - sx) * .4, Math.min(sy - rd * .5, ey) - 40, (k0 + 1) / 2 * 1.04), offset: .58},
+      {transform: at(ex, ey - 14, 1.04), offset: .86},
+      {transform: at(ex, ey, 1), offset: 1}
+    ], {duration: 980, easing: "cubic-bezier(.35,.6,.3,1)", fill: "forwards"});
+    const timers = [], notes = [];
+    let pr2 = null;
+    timers.push(setTimeout(() => {                                   // it's down: put it on the platter itself, so the arm can go over it
+      pr2 = document.createElement("div"); pr2.className = "platrec"; pr2.style.setProperty("--h", hue);
+      pr2.appendChild(rec.cloneNode(true).firstChild || document.createElement("i")); plat.appendChild(pr2); g.remove();
+      f.classList.add("playing");                                    // the platter turns and the arm cues over
+    }, 990));
+    timers.push(setTimeout(() => f.classList.add("needle"), 1650));                                 // needle drops
+    for (let i = 0; i < 6; i++) timers.push(setTimeout(() => {                                       // the music starts
+      const n = document.createElement("span"); n.className = "recnote"; n.textContent = "♪♫♬♩"[i % 4]; n.style.setProperty("--h", hue);
+      const x0 = ex + (Math.random() - .5) * D * .7, y0 = ey - D * .2;
+      Object.assign(n.style, {left: x0 + "px", top: y0 + "px"}); document.body.appendChild(n); notes.push(n);
+      const dx = (Math.random() - .5) * 80, sw = (Math.random() < .5 ? -1 : 1) * 14;
+      n.animate([{transform: "translate(0,0) scale(.6) rotate(0deg)", opacity: 0},
+                 {transform: `translate(${sw}px,-40px) scale(1) rotate(${sw}deg)`, opacity: 1, offset: .3},
+                 {transform: `translate(${dx}px,-130px) scale(1.15) rotate(${-sw}deg)`, opacity: 0}], {duration: 1200, easing: "ease-out", fill: "forwards"});
+    }, 1900 + i * 110));
+    let over = false;
+    const finish = ev => {
+      if (over) return; over = true;
+      if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+      timers.forEach(clearTimeout); removeEventListener("keydown", finish, true); removeEventListener("pointerdown", finish, true);
+      done();
+      setTimeout(() => { g.remove(); pr2 && pr2.remove(); notes.forEach(n => n.remove()); pc.classList.remove("onplatter");
+        f.classList.remove("loading", "playing", "needle"); f._playing = false; }, 350);
+    };
+    setTimeout(() => { addEventListener("keydown", finish, true); addEventListener("pointerdown", finish, true); }, 200);
+    timers.push(setTimeout(() => finish(), 2950));
+  }
+  return {play};
+})();
+</script>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="soggy" x="-4%" y="-4%" width="108%" height="108%">
+  <feTurbulence type="fractalNoise" baseFrequency=".011 .018" numOctaves="2" seed="7" result="n"/>
+  <feDisplacementMap in="SourceGraphic" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G"/>
+</filter></svg>
+<script>
+/* A small 2D liquid: particle-based viscoelastic fluid (Clavet et al. 2005, double density relaxation) - near-incompressible,
+   with surface tension from the near-density term - held loosely in the shape of a folder by a soft field that only pulls on
+   water that has strayed outside the outline. Units: the folder's CSS pixels; time in 60 Hz frames. */
+(function (root) {
+  const W = 380, H = 270;
+  function hash(x, y) { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }
+  function noise(x, y) { const ix = Math.floor(x), iy = Math.floor(y); let fx = x - ix, fy = y - iy; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+    const a = hash(ix, iy), b = hash(ix + 1, iy), c = hash(ix, iy + 1), d = hash(ix + 1, iy + 1); return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy; }
+  function box(px, py, cx, cy, bx, by, r) { const qx = Math.abs(px - cx) - bx + r, qy = Math.abs(py - cy) - by + r;
+    return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r; }
+  function smin(a, b, k) { const h = Math.max(0, Math.min(1, .5 + .5 * (b - a) / k)); return b + (a - b) * h - k * h * (1 - h); }
+  function shape(x, y, t) {                                   // signed distance to the loose folder outline (<0 inside)
+    const d = smin(box(x, y, 190, 135, 190, 135, 26), box(x, y, 78, -6, 78, 20, 16), 10);
+    return d + (noise(x * .011 + 3.1, y * .011 + 7.7) - .5) * 14 + (noise(x * .028 + 11.3, y * .028 + 5.9) - .5) * 4;   // a fixed, irregular edge
+  }
+  function Fluid(spacing) {
+    const S = spacing || 11, R = S * 2.2, R2 = R * R, iR = 1 / R;
+    const xs = [], ys = [];
+    for (let j = 0, y = -24; y < H; j++, y += S * .866) for (let x = (j % 2) * S / 2 + 2; x < W; x += S)
+      if (shape(x, y, 0) < -S * .45) { xs.push(x + (hash(x, y) - .5) * S * .45); ys.push(y + (hash(y, x) - .5) * S * .45); }
+    const N = xs.length;
+    const X = Float32Array.from(xs), Y = Float32Array.from(ys), VX = new Float32Array(N), VY = new Float32Array(N), PX = new Float32Array(N), PY = new Float32Array(N);
+    const RHO = new Float32Array(N), FOAM = new Float32Array(N);
+    const OX = -150, OY = -150, CS = R, GX = Math.ceil((W + 300) / CS), GY = Math.ceil((H + 300) / CS), NC = GX * GY;
+    const cellOf = new Int32Array(N), start = new Int32Array(NC + 1), sorted = new Int32Array(N);
+    const MAXN = 48, nb = new Int32Array(N * MAXN), nbc = new Int32Array(N), nbr = new Float32Array(N * MAXN);
+    function build() {                                         // counting sort of particles into grid cells
+      start.fill(0);
+      for (let i = 0; i < N; i++) { let cx = ((X[i] - OX) / CS) | 0, cy = ((Y[i] - OY) / CS) | 0;
+        cx = cx < 0 ? 0 : cx >= GX ? GX - 1 : cx; cy = cy < 0 ? 0 : cy >= GY ? GY - 1 : cy; const c = cy * GX + cx; cellOf[i] = c; start[c + 1]++; }
+      for (let c = 0; c < NC; c++) start[c + 1] += start[c];
+      const fill = start.slice(0, NC);
+      for (let i = 0; i < N; i++) sorted[fill[cellOf[i]]++] = i;
+    }
+    function neighbours() {                                    // a neighbour list per particle, with distances
+      for (let i = 0; i < N; i++) {
+        const xi = X[i], yi = Y[i], c = cellOf[i], cx = c % GX, cy = (c / GX) | 0; let n = 0; const base = i * MAXN;
+        for (let gy = cy > 0 ? cy - 1 : 0, ey = cy < GY - 1 ? cy + 1 : cy; gy <= ey; gy++)
+          for (let gx = cx > 0 ? cx - 1 : 0, ex = cx < GX - 1 ? cx + 1 : cx; gx <= ex; gx++) {
+            const cc = gy * GX + gx;
+            for (let k = start[cc], e = start[cc + 1]; k < e; k++) { const j = sorted[k]; if (j === i) continue;
+              const dx = X[j] - xi, dy = Y[j] - yi, d2 = dx * dx + dy * dy;
+              if (d2 < R2 && d2 > 1e-6 && n < MAXN) { nb[base + n] = j; nbr[base + n] = Math.sqrt(d2); n++; } }
+          }
+        nbc[i] = n;
+      }
+    }
+    // rest density from the starting packing
+    build(); neighbours(); let sum = 0, cnt = 0;
+    for (let i = 0; i < N; i++) { let rho = 0; for (let k = 0; k < nbc[i]; k++) { const q = 1 - nbr[i * MAXN + k] * iR; rho += q * q; }
+      if (shape(X[i], Y[i], 0) < -R) { sum += rho; cnt++; } }
+    const RHO0 = cnt ? sum / cnt : 2;
+    const f = {N, S, R, RHO0, t: 0, x: X, y: Y, vx: VX, vy: VY, foam: FOAM, rho: RHO, energy: 0,
+      params: {k: .06, kNear: .22, p0: .05, sigma: .008, beta: .04, hold: .03, damp: .995},
+      mouse: {x: -1e9, y: -1e9, vx: 0, vy: 0, on: false}};
+    f.step = function (dt) {
+      const P = f.params, t = (f.t += dt / 60), m = f.mouse;
+      build(); neighbours();
+      // viscosity
+      for (let i = 0; i < N; i++) { const base = i * MAXN;
+        for (let k = 0; k < nbc[i]; k++) { const j = nb[base + k]; if (j < i) continue; const r = nbr[base + k];
+          const ux = (X[j] - X[i]) / r, uy = (Y[j] - Y[i]) / r, u = (VX[i] - VX[j]) * ux + (VY[i] - VY[j]) * uy;
+          if (u > 0) { const q = 1 - r * iR, I = dt * q * (P.sigma * u + P.beta * u * u) * .5; VX[i] -= I * ux; VY[i] -= I * uy; VX[j] += I * ux; VY[j] += I * uy; } } }
+      // forces: the tray-like slope that slowly drains spilled water back, a faint current, the pointer sweeping through it
+      let en = 0;
+      for (let i = 0; i < N; i++) {
+        const x = X[i], y = Y[i], d = shape(x, y, t);
+        if (d > -2) { const e = 1.5, gx = shape(x + e, y, t) - d, gy = shape(x, y + e, t) - d, gl = Math.hypot(gx, gy) || 1, pull = P.hold * Math.min(40, d + 2);
+          VX[i] -= gx / gl * pull * dt; VY[i] -= gy / gl * pull * dt;
+          if (d > 3) { const fr = Math.pow(.95, dt); VX[i] *= fr; VY[i] *= fr; } }        // spilled water slides back, it doesn't spring back
+        VX[i] += (noise(x * .01 + t * .2, y * .01) - .5) * .006 * dt; VY[i] += (noise(x * .01, y * .01 - t * .2) - .5) * .006 * dt;
+        if (m.on) {                                    // the pointer sweeps a short line this frame; the faster it goes, the harder it shoves
+          const sr = Math.hypot(m.vx, m.vy), c = sr > 26 ? 26 / sr : 1, mvx = m.vx * c, mvy = m.vy * c, sp = sr * c;
+          const ax = m.x - m.vx * dt, ay = m.y - m.vy * dt, bx = m.x - ax, by = m.y - ay, L2 = bx * bx + by * by;
+          let u = L2 > 1e-6 ? ((x - ax) * bx + (y - ay) * by) / L2 : 1; u = u < 0 ? 0 : u > 1 ? 1 : u;
+          const dx = x - (ax + bx * u), dy = y - (ay + by * u), d2 = dx * dx + dy * dy, RR = 26 + sp * 1.1;
+          if (d2 < RR * RR && sp > .05) { const r = Math.sqrt(d2) || 1, w = 1 - r / RR, k = Math.min(1, w * .55 * dt);
+            VX[i] += (mvx - VX[i]) * k + dx / r * sp * .16 * w * dt; VY[i] += (mvy - VY[i]) * k + dy / r * sp * .16 * w * dt; } }
+        VX[i] *= P.damp; VY[i] *= P.damp;
+        const sp2 = VX[i] * VX[i] + VY[i] * VY[i]; if (sp2 > 784) { const s = 28 / Math.sqrt(sp2); VX[i] *= s; VY[i] *= s; }
+        en += sp2;
+        PX[i] = x; PY[i] = y; X[i] = x + VX[i] * dt; Y[i] = y + VY[i] * dt;
+      }
+      f.energy = en / N;
+      build(); neighbours();
+      // double density relaxation
+      for (let i = 0; i < N; i++) {
+        const base = i * MAXN, n = nbc[i]; let rho = 0, rhoN = 0;
+        for (let k = 0; k < n; k++) { const q = 1 - nbr[base + k] * iR, q2 = q * q; rho += q2; rhoN += q2 * q; }
+        RHO[i] = rho;
+        const Pp = P.k * (rho - P.p0 * RHO0), Pn = P.kNear * rhoN; let ax = 0, ay = 0; const xi = X[i], yi = Y[i];
+        for (let k = 0; k < n; k++) { const j = nb[base + k], r = nbr[base + k], q = 1 - r * iR, D = dt * dt * (Pp * q + Pn * q * q) * .5 / r;
+          const ux = (X[j] - xi) * D, uy = (Y[j] - yi) * D; X[j] += ux; Y[j] += uy; ax -= ux; ay -= uy; }
+        X[i] += ax; Y[i] += ay;
+      }
+      for (let i = 0; i < N; i++) {
+        X[i] = X[i] < -140 ? -140 : X[i] > W + 140 ? W + 140 : X[i]; Y[i] = Y[i] < -140 ? -140 : Y[i] > H + 140 ? H + 140 : Y[i];
+        VX[i] = (X[i] - PX[i]) / dt; VY[i] = (Y[i] - PY[i]) / dt;
+        const sp = Math.sqrt(VX[i] * VX[i] + VY[i] * VY[i]), thin = RHO[i] < RHO0 * .55 ? 1 : 0;
+        const fo = Math.min(1, Math.max(0, sp - 7) * .1 + thin * Math.max(0, sp - 5) * .1);
+        FOAM[i] = FOAM[i] * .94 > fo ? FOAM[i] * .94 : fo;
+      }
+    };
+    f.impulse = function (x, y, rad, ux, uy, push) {          // a splash: shove the water near (x, y)
+      for (let i = 0; i < N; i++) { const dx = X[i] - x, dy = Y[i] - y, r = Math.hypot(dx, dy); if (r > rad) continue;
+        const w = 1 - r / rad, rr = r || 1, j = .75 + Math.random() * .5; VX[i] += (ux + dx / rr * push) * w * j; VY[i] += (uy + dy / rr * push) * w * j; }
+    };
+    return f;
+  }
+  root.Fluid = Fluid; root.fluidShape = shape;
+})(typeof window !== "undefined" ? window : globalThis);
+/* ===== Water: each playlist folder is a puddle of real liquid, simulated - about a thousand particles of water pushing on each
+   other (pressure, surface tension, viscosity), held loosely in the folder's shape. Where the water piles up it stands taller,
+   so pushes travel across it as waves and slosh back off the edges. Your pointer shoves the water around - the faster
+   you move it, the harder: slow, it pushes a trench that closes behind it; flick it and the water is thrown aside, churns white
+   and rushes back in. Posters breaking out of the top make it splash; clicking one
+   splashes harder.
+   Drawn on the graphics card: the particles are blended into one smooth surface, then lit - what's behind bent through it,
+   colour deepening with depth, a reflection of the sky and a soft window at glancing angles, sharp sun glints, a rounded
+   meniscus at the edge, and on the floor under it the puddle's shadow with light focused into bright caustic lines. ===== */
+window.WATER = (function () {
+  const H = document.documentElement, vis = new Set(), items = new Set(); let raf = 0, last = 0;
+  const io = new IntersectionObserver(es => { for (const e of es) e.isIntersecting ? vis.add(e.target) : vis.delete(e.target); kick(); });
+  const FW = 380, FH = 270, M = 80, CW = FW + 2 * M, CH = FH + 2 * M, RP = 24, NR = 8, NW = 24, NB = 8;   // canvas = folder + room for splashes
+  const VQ = `#version 300 es
+in vec2 p; out vec2 v; void main(){ v = p * .5 + .5; gl_Position = vec4(p, 0, 1); }`;
+  const VP = `#version 300 es
+in vec4 a; uniform vec2 uC; uniform float uPS; out float vF;
+void main(){ vec2 p = a.xy / uC * 2. - 1.; p.y = -p.y; gl_Position = vec4(p, 0, 1); gl_PointSize = uPS; vF = a.z; }`;
+  const FP = `#version 300 es
+precision highp float; in float vF; uniform float uK; out vec4 o;
+void main(){ vec2 q = gl_PointCoord * 2. - 1.; float r2 = dot(q, q); if (r2 > 1.) discard; float w = exp(-r2 * 2.42) * uK; o = vec4(w, w * vF, 0., 1.); }`;
+  const FB = `#version 300 es
+precision highp float; in vec2 v; uniform sampler2D uT; uniform vec2 uStep; out vec4 o;
+void main(){ vec4 s = vec4(0); float ws = 0.;
+  for (int i = -6; i <= 6; i++) { float w = exp(-float(i * i) / 9.68); s += texture(uT, v + uStep * float(i)) * w; ws += w; }
+  o = s / ws; }`;
+  const FHT = `#version 300 es
+precision highp float;
+in vec2 v; out vec4 o;
+uniform sampler2D uD; uniform float uT, uD0, uK, uPA; uniform vec4 uR[${NR}], uW[${NW}], uP;
+const vec2 CANV = vec2(${CW}., ${CH}.);
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+void main(){                                          // the water's surface height (css px), from the smoothed particles plus ripples
+  vec2 p = vec2(v.x, 1. - v.y) * CANV; vec4 d = texture(uD, v);
+  float t = d.r / (uK * uD0), s = clamp((t - .26) / .2, 0., 1.), base = 3.2 * s * s * (3. - 2. * s) + 4. * clamp(t - 1., -.5, 1.4) * smoothstep(.45, .7, t);
+  float rip = (noise(p * .03 + vec2(uT * .35, uT * .2)) + noise(p * .07 - vec2(uT * .5, -uT * .3)) * .5 - .75) * .22, rg = 0.;
+  for (int i = 0; i < ${NR}; i++) { vec4 r = uR[i]; if (r.w <= 0.) continue;   // rings spreading from a splash
+    float dd = length(p - r.xy), x = dd - 130. * r.z, env = exp(-x * x / (250. + r.z * 1800.)) * exp(-r.z * 2.8) * r.w;
+    rg += sin(x * .36) * env * smoothstep(0., 18., dd + 6.); }
+  // the pointer is something moving just under the surface: the water heaps up smoothly over it and a little ahead,
+  // and sags in behind it
+  float sw = 0., boil = 0.;
+  for (int i = 0; i < ${NW}; i++) { vec4 k = uW[i]; if (k.w <= 0.) continue;   // its wake: a smooth swell that widens and fades
+    float sg = 14. + k.z * 55., dd = distance(p, k.xy), g = exp(-dd * dd / (2. * sg * sg)) * k.w * (14. / sg) * exp(-k.z * 1.8);
+    sw += g * .12; boil += g; }
+  // churned water behind it rolling up to the surface in slow, smooth swirls
+  sw += (noise(p * .045 + vec2(uT * .7, -uT * .5)) + noise(p * .09 - vec2(uT * .4, uT * .9)) * .5 - .75) * clamp(boil, 0., 1.2) * .35;
+  float hh = base + (rip + rg + sw) * smoothstep(.3, .6, t);
+  float hump = uPA > .001 ? exp(-dot(p - uP.xy, p - uP.xy) / 1400.) * uPA : 0.;
+  o = vec4(hh / 32., clamp(d.g / max(d.r, 1e-4), 0., 1.), t / 4., clamp(boil * .9 + hump, 0., 1.));
+}`;
+  const FS = `#version 300 es
+precision highp float;
+in vec2 v; out vec4 o;
+uniform sampler2D uH, uBg, uCur; uniform vec2 uMouse; uniform float uT, uIn; uniform vec3 uTint; uniform vec4 uB[${NB}];
+const vec2 CANV = vec2(${CW}., ${CH}.);
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+vec4 S(vec2 p){ return texture(uH, vec2(p.x / CANV.x, 1. - p.y / CANV.y)); }      // p: folder css px, y down
+float Hh(vec2 p){ return S(p).r * 32.; }
+float T(vec2 p){ return S(p).b * 4.; }
+vec4 cursor(vec2 p){ vec2 cq = (p - uMouse) / 26.; if (cq.x < -.1 || cq.y < -.1 || cq.x > 1.1 || cq.y > 1.1) return vec4(0); return texture(uCur, cq); }
+vec4 cursorSoft(vec2 p, float r){ return (cursor(p) * 2. + cursor(p + vec2(r, 0)) + cursor(p - vec2(r, 0)) + cursor(p + vec2(0, r)) + cursor(p - vec2(0, r))) / 6.; }
+float cline(vec2 p, float t){ vec2 q = p + vec2(noise(p * .7 + t * .23), noise(p * .7 - t * .19 + 5.3)) * 1.5;
+  return pow(1. - abs(noise(q + t * .11) * 2. - 1.), 7.); }
+float caustics(vec2 p, float t){ p *= .05; return cline(p, t) * .65 + cline(p * 1.35 + 7.1, -t * .8) * .45; }   // sunlight focused on the floor
+vec3 env(vec3 R){                                                      // what the surface reflects: sky, and a bright window (HDR)
+  vec3 c = mix(vec3(.3, .48, .62), vec3(1.1, 1.18, 1.25), smoothstep(-.1, .6, -R.y));
+  vec2 w = (R.xy - vec2(-.15, -.56)) / max(R.z, .2);
+  float win = smoothstep(.16, .06, abs(w.x)) * smoothstep(.1, .03, abs(w.y));            // a soft bright patch of sky
+  return c + vec3(1., .98, .94) * win * 3.2; }
+float floorLight(vec2 p){                                              // light on the floor under the water: shadow + caustics
+  vec2 q = p - vec2(4., 7.);                                           // the light comes from the top left
+  float ts = T(q), sh = smoothstep(.24, .4, ts), e = 2.5;
+  float lap = Hh(q + vec2(e, 0)) + Hh(q - vec2(e, 0)) + Hh(q + vec2(0, e)) + Hh(q - vec2(0, e)) - 4. * Hh(q);
+  float cau = clamp(-lap * .9, -.22, 1.4) * sh;
+  float edge = sh * (1. - smoothstep(.4, .6, ts));                     // the meniscus bends light away: a thin darker line
+  return 1. - sh * .03 - edge * .08 + cau * .5; }
+void main(){
+  vec2 p = vec2(v.x, 1. - v.y) * CANV;
+  float t = T(p), a = smoothstep(.24, .31, t);
+  vec4 cAir = cursor(p) * uIn;
+  if (a <= .002) {                                                    // dry floor: the shadow and the light focused through the water
+    float fl = floorLight(p), dk = clamp(1. - fl, 0., 1.), br = clamp(fl - 1., 0., 1.);
+    o = vec4(vec3(.86, .97, 1.) * br * (1. - cAir.a) + cAir.rgb * cAir.a, dk * .9 * (1. - cAir.a) + cAir.a); return; }
+  float e = 1.2, h = Hh(p);
+  vec3 n = normalize(vec3(-(Hh(p + vec2(e, 0)) - Hh(p - vec2(e, 0))) / (2. * e), -(Hh(p + vec2(0, e)) - Hh(p - vec2(0, e))) / (2. * e), 1.));
+  vec2 rp = p + n.xy * (h * 2.2 + 1.);                                // refraction: what's behind, bent through the water
+  float act = S(p).a;                                                  // how stirred the water is here
+  float fl = floorLight(rp) + caustics(rp + n.xy * 30., uT) * (.13 + .6 * act) * smoothstep(.35, .8, t);
+  vec3 bg = texture(uBg, rp / CANV).rgb * fl;
+  float csh = cursorSoft(rp - vec2(5., 8.), 2.5).a * uIn;              // the pointer is down in the water: its soft shadow below it
+  bg *= 1. - csh * .45;
+  vec4 cw = cursorSoft(rp, .8) * uIn;                                  // and the pointer itself, softened, tinted and lit by the
+  bg = mix(bg, cw.rgb * vec3(.78, .92, .98) * (.55 + .5 * fl), cw.a * .93);   // moving light through the water
+  float dep = h / 3.2;
+  vec3 tr = mix(vec3(.9, .97, .99), uTint, .75);                       // tinted the folder's colour, deeper where it's deep
+  vec3 col = bg * pow(tr, vec3(dep * .3 + .2));
+  col = mix(col, uTint * (.68 + .6 * dot(bg, vec3(.3, .5, .2))), clamp(.55 + .1 * dep, 0., .7));   // light scattered in the coloured water
+  vec3 V = normalize(vec3(CANV.x * .5, CANV.y * 1.6, 950.) - vec3(p, h)), R = reflect(-V, n);   // seen from in front, above
+  float Fr = .02 + .98 * pow(1. - max(dot(n, V), 0.), 5.);
+  col = mix(col, env(R), clamp(Fr * 1.4 + .03, 0., .92));
+  vec3 L = normalize(vec3(-.45, -.62, .64));
+  float s = max(dot(reflect(-L, n), V), 0.);
+  col += vec3(1., .99, .96) * (pow(s, 900.) * 3.5 + pow(s, 120.) * .2);
+  float fo = S(p).g; fo = smoothstep(.05, .6, fo) * (.65 + .35 * smoothstep(.2, .8, noise(p * .09 + uT * .9) * .6 + noise(p * .2 - uT * .7) * .4));
+  col = mix(col, vec3(.93, .97, 1.), fo * .72);                          // white water where it's churned hard
+  for (int i = 0; i < ${NB}; i++) { vec4 b = uB[i]; if (b.w <= 0.) continue;   // little air bubbles rising off it
+    float r = b.w * (.55 + .45 * smoothstep(0., .35, b.z)) * (1. - smoothstep(.86, 1., b.z));
+    vec2 q = (p - b.xy) / max(r, .01); float q2 = dot(q, q); if (q2 > 1.3) continue;
+    float m = smoothstep(1.08, .9, q2), nz = sqrt(max(0., 1. - min(q2, 1.)));
+    vec3 bc = col * (.72 + .45 * nz);                                  // dark-rimmed, clear in the middle
+    bc += vec3(1.) * smoothstep(.3, .05, distance(q, vec2(-.38, -.42))) * .95;   // a bright glint
+    bc += vec3(.9, .97, 1.) * smoothstep(.75, 1., q2) * smoothstep(1.05, .95, q2) * .25 * step(0., q.y);
+    col = mix(col, bc, m * smoothstep(1., .9, b.z)); }
+  col = min(col, vec3(1.15));
+  o = vec4(col * a + cAir.rgb * cAir.a * (1. - a), max(a, cAir.a));
+}`;
+  function prog(gl, vs, fs) {
+    const mk = (t, s) => { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.warn("water shader:", gl.getShaderInfoLog(sh)); return null; } return sh; };
+    const a = mk(gl.VERTEX_SHADER, vs), b = mk(gl.FRAGMENT_SHADER, fs); if (!a || !b) return null;
+    const p = gl.createProgram(); gl.attachShader(p, a); gl.attachShader(p, b); gl.bindAttribLocation(p, 0, "p"); gl.bindAttribLocation(p, 0, "a"); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { console.warn("water link:", gl.getProgramInfoLog(p)); return null; } return p;
+  }
+  function tex(gl) { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; }
+  const CUR = (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"); g.scale(64 / 26, 64 / 26);
+    g.beginPath(); g.moveTo(2, 1.5); g.lineTo(2, 19); g.lineTo(6.5, 14.8); g.lineTo(9.6, 22); g.lineTo(12.6, 20.7); g.lineTo(9.6, 13.7); g.lineTo(15.6, 13.4); g.closePath();
+    g.fillStyle = "#fff"; g.fill(); g.lineWidth = 1.3; g.strokeStyle = "#111"; g.lineJoin = "round"; g.stroke(); return c; })();
+  const SEA = new Image(); SEA.src = "/looks/water-sea.webp";
+  function scene(st) {                                              // what's behind the water: the page background where the folder sits
+    const c = st.sc || (st.sc = document.createElement("canvas")); c.width = Math.round(CW * 1.25); c.height = Math.round(CH * 1.25);
+    const g = c.getContext("2d"), r = st.cv.getBoundingClientRect(); st.lastR = [r.left, r.top, r.width];
+    g.fillStyle = "#0a5d92"; g.fillRect(0, 0, c.width, c.height);
+    if (SEA.complete && SEA.naturalWidth) { const W = innerWidth, Hh = innerHeight, k = Math.max(W / SEA.naturalWidth, Hh / SEA.naturalHeight);
+      const ox = (W - SEA.naturalWidth * k) / 2, oy = (Hh - SEA.naturalHeight * k) / 2;
+      g.drawImage(SEA, (r.left - ox) / k, (r.top - oy) / k, r.width / k, r.height / k, 0, 0, c.width, c.height); }
+    return c;
+  }
+  function hslToRgb(h, s, l) { const k = n => (n + h * 12) % 12, a = s * Math.min(l, 1 - l), f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); return [f(0), f(8), f(4)]; }
+  let shared = null;
+  function setup(f) {
+    const wrap = f.querySelector(".fx"); if (!wrap || wrap.querySelector(".wtc")) return;
+    const cv = document.createElement("canvas"); cv.className = "wtc"; wrap.appendChild(cv);
+    const gl = cv.getContext("webgl2", {premultipliedAlpha: true, alpha: true, antialias: false});
+    const floatOK = !!(gl && gl.getExtension("EXT_color_buffer_float"));
+    const pP = gl && prog(gl, VP, FP), pB = gl && prog(gl, VQ, FB), pH = gl && prog(gl, VQ, FHT), pS = gl && prog(gl, VQ, FS);
+    if (!gl || !pP || !pB || !pH || !pS) { f.classList.add("nogl"); return; }
+    const fl = Fluid(11), N = fl.N, buf = new Float32Array(N * 4);
+    const vbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, buf.byteLength, gl.DYNAMIC_DRAW);
+    const vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
+    const qbo = gl.createBuffer(), qao = gl.createVertexArray(); gl.bindVertexArray(qao); gl.bindBuffer(gl.ARRAY_BUFFER, qbo);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null);
+    const tA = tex(gl), tB = tex(gl), fA = gl.createFramebuffer(), fB = gl.createFramebuffer(), tBg = tex(gl), tCur = tex(gl);
+    gl.bindTexture(gl.TEXTURE_2D, tCur); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, CUR);
+    const hue = parseFloat(getComputedStyle(f).getPropertyValue("--h")) || 195, tint = hslToRgb(hue / 360, .85, .62);
+    const U = (p, n) => gl.getUniformLocation(p, n);
+    // depth of water at rest, in splat units: particles per area x the splat's total weight
+    const D0 = Math.PI * RP * RP * (1 - Math.exp(-2.42)) / 2.42 / (fl.S * fl.S * .866);
+    const st = {f, cv, gl, fl, N, buf, vbo, vao, qao, pP, pB, pH, pS, tA, tB, fA, fB, tBg, tCur, floatOK, K: floatOK ? 1 : .03, D0, fbW: 0, fbH: 0, tint,
+      mx: -1, my: -1, pmx: -1, pmy: -1, inside: false, inT: 0, hov: false, rings: new Float32Array(NR * 4), ri: 0, wake: new Float32Array(NW * 4), wi: 0, wAcc: 0, bub: new Float32Array(NB * 4), bLife: new Float32Array(NB), bi: 0, bAcc: 0, svx: 0, svy: 0,
+      u: {pC: U(pP, "uC"), pPS: U(pP, "uPS"), pK: U(pP, "uK"), bT: U(pB, "uT"), bStep: U(pB, "uStep"),
+        hD: U(pH, "uD"), hT: U(pH, "uT"), hD0: U(pH, "uD0"), hK: U(pH, "uK"), hR: U(pH, "uR"), hW: U(pH, "uW"), hP: U(pH, "uP"), hPA: U(pH, "uPA"),
+        H: U(pS, "uH"), Bg: U(pS, "uBg"), Cur: U(pS, "uCur"), Mouse: U(pS, "uMouse"), T: U(pS, "uT"), In: U(pS, "uIn"), Tint: U(pS, "uTint"), B: U(pS, "uB")}};
+    st.redraw = () => { gl.bindTexture(gl.TEXTURE_2D, tBg); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, scene(st)); };
+    st.redraw(); SEA.addEventListener("load", st.redraw, {once: true});
+    f._wst = st; items.add(f); io.observe(f);
+    f.addEventListener("mousemove", e => {
+      const r = cv.getBoundingClientRect(); st.mx = (e.clientX - r.left) / r.width * CW; st.my = (e.clientY - r.top) / r.height * CH;
+      st.inside = fluidShape(st.mx - M, st.my - M, 0) < 22;
+      if (H.classList.contains("lk-water")) f.style.cursor = st.inside ? "none" : "";
+    });
+    f.addEventListener("mouseleave", () => { st.inside = false; st.mx = -1; st.pmx = -1; f.style.cursor = ""; });
+  }
+  function ring(st, x, y, s) { const R = st.rings, i = st.ri++ % NR; R[i * 4] = x; R[i * 4 + 1] = y; R[i * 4 + 2] = 0; R[i * 4 + 3] = s; }
+  function splash(f, clientX, clientY, big) {
+    const st = f && f._wst; if (!st) return;
+    const r = st.cv.getBoundingClientRect(), x = (clientX - r.left) / r.width * CW, y = (clientY - r.top) / r.height * CH;
+    st.fl.impulse(x - M, y - M, big ? 80 : 55, 0, big ? -3 : -1.5, big ? 5 : 3);
+    ring(st, x, y, big ? 1.6 : 1); ring(st, x + 6, y - 4, big ? 1 : .6);
+  }
+  const on = () => H.classList.contains("lk-water") && !document.hidden && vis.size;
+  function kick() { if (on()) { if (!raf) { last = 0; raf = requestAnimationFrame(tick); } } else if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+  function tick(now) {
+    raf = requestAnimationFrame(tick);
+    const t = now / 1000, dt = last ? Math.min(2, (t - last) * 60) : 1; last = t;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    for (const f of vis) {
+      const st = f._wst; if (!st || !f.isConnected) continue;
+      const {gl, cv, fl} = st, m = fl.mouse, Rg = st.rings;
+      // the pointer, in the water's own coordinates: something moving under the surface - it drags the water along,
+      // heaps it up over itself, leaves a smooth widening wake and now and then a few bubbles
+      st.inT += ((st.inside ? 1 : 0) - st.inT) * Math.min(1, dt * .2);
+      const Wk = st.wake, Bb = st.bub;
+      if (st.inside && st.mx >= 0) {
+        const vx = st.pmx >= 0 ? (st.mx - st.pmx) / dt : 0, vy = st.pmx >= 0 ? (st.my - st.pmy) / dt : 0, sp = Math.hypot(vx, vy);
+        m.on = true; m.x = st.mx - M; m.y = st.my - M; m.vx = vx; m.vy = vy;
+        const k = Math.min(1, dt * .25); st.svx += (vx - st.svx) * k; st.svy += (vy - st.svy) * k;
+        st.wAcc += dt;
+        if (st.wAcc >= 3 && sp > .3) { st.wAcc = 0; const i = st.wi++ % NW; Wk[i * 4] = st.mx; Wk[i * 4 + 1] = st.my; Wk[i * 4 + 2] = 0; Wk[i * 4 + 3] = Math.min(1, .12 + sp * .09); }
+        st.bAcc += dt * Math.min(1, Math.max(0, sp - 2.5) / 6);
+        if (st.bAcc > 7 && Math.random() < .6) { st.bAcc = 0; const i = st.bi++ % NB;
+          Bb[i * 4] = st.mx - st.svx * 3 + (Math.random() - .5) * 10; Bb[i * 4 + 1] = st.my - st.svy * 3 + (Math.random() - .5) * 10; Bb[i * 4 + 2] = 0;
+          Bb[i * 4 + 3] = 1.6 + Math.random() * 2.6; st.bLife[i] = .6 + Math.random() * .8; }
+      } else { m.on = false; st.svx *= .9; st.svy *= .9; }
+      st.pmx = st.mx; st.pmy = st.my;
+      for (let i = 0; i < NR; i++) if (Rg[i * 4 + 3] > 0) { Rg[i * 4 + 2] += dt / 60; if (Rg[i * 4 + 2] > 1.8) Rg[i * 4 + 3] = 0; }
+      for (let i = 0; i < NW; i++) if (Wk[i * 4 + 3] > 0) { Wk[i * 4 + 2] += dt / 60; if (Wk[i * 4 + 2] > 1.7) Wk[i * 4 + 3] = 0; }
+      for (let i = 0; i < NB; i++) if (Bb[i * 4 + 3] > 0) { Bb[i * 4 + 2] += dt / 60 / st.bLife[i]; Bb[i * 4] += Math.sin(t * 3 + i) * .08 * dt;
+        if (Bb[i * 4 + 2] >= 1) Bb[i * 4 + 3] = 0; }
+      const hov = f.matches(":hover") || f.classList.contains("kbcur");
+      if (hov && !st.hov) for (let k = 0; k < 4; k++) {                 // the posters lifting out of the top: a soft swell, a few bubbles
+        const i = st.wi++ % NW; Wk[i * 4] = M + FW * (.2 + .2 * k); Wk[i * 4 + 1] = M + 16; Wk[i * 4 + 2] = 0; Wk[i * 4 + 3] = .55;
+        const j = st.bi++ % NB; Bb[j * 4] = M + FW * (.15 + .23 * k + Math.random() * .08); Bb[j * 4 + 1] = M + 14 + Math.random() * 14; Bb[j * 4 + 2] = 0;
+        Bb[j * 4 + 3] = 1.4 + Math.random() * 1.8; st.bLife[j] = .5 + Math.random() * .6; }
+      st.hov = hov;
+      // run the water (a calm, untouched pool runs at half rate)
+      st.idle = (!m.on && fl.energy < .02) ? (st.idle || 0) + dt : 0;
+      st.skip = !st.skip;
+      if (!(st.idle > 120 && st.skip)) {
+        const sdt = Math.min(1.5, dt), sub = m.on && Math.hypot(m.vx, m.vy) > 6 ? 2 : 1, ex = m.x, ey = m.y;
+        for (let k = 1; k <= sub; k++) { if (m.on) { m.x = ex - m.vx * sdt * (sub - k) / sub; m.y = ey - m.vy * sdt * (sub - k) / sub; } fl.step(sdt / sub); }
+        m.x = ex; m.y = ey; }
+      // draw: particles -> depth, smoothed, then the lit surface
+      const w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr); if (!w || !h) continue;
+      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+      const rr = cv.getBoundingClientRect(), Lr = st.lastR;
+      if (!Lr || Math.abs(rr.left - Lr[0]) > .5 || Math.abs(rr.top - Lr[1]) > .5 || Math.abs(rr.width - Lr[2]) > .5) st.redraw();
+      const fw = CW, fh = CH;
+      if (st.fbW !== fw) {
+        st.fbW = fw; st.fbH = fh;
+        for (const [tx, fb] of [[st.tA, st.fA], [st.tB, st.fB]]) { gl.bindTexture(gl.TEXTURE_2D, tx);
+          if (st.floatOK) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, fw, fh, 0, gl.RGBA, gl.HALF_FLOAT, null);
+          else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, fw, fh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tx, 0); }
+      }
+      const B = st.buf; for (let i = 0; i < st.N; i++) { B[i * 4] = fl.x[i] + M; B[i * 4 + 1] = fl.y[i] + M; B[i * 4 + 2] = fl.foam[i]; }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, st.fA); gl.viewport(0, 0, fw, fh); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+      gl.useProgram(st.pP); gl.bindVertexArray(st.vao); gl.bindBuffer(gl.ARRAY_BUFFER, st.vbo); gl.bufferSubData(gl.ARRAY_BUFFER, 0, B);
+      gl.uniform2f(st.u.pC, CW, CH); gl.uniform1f(st.u.pPS, RP * 2 * fw / CW); gl.uniform1f(st.u.pK, st.K);
+      gl.drawArrays(gl.POINTS, 0, st.N);
+      gl.disable(gl.BLEND); gl.useProgram(st.pB); gl.bindVertexArray(st.qao); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(st.u.bT, 0);
+      const sg = 7 / 2.2;                                              // smooth the splats into one surface (sigma ~7 css px)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, st.fB); gl.bindTexture(gl.TEXTURE_2D, st.tA); gl.uniform2f(st.u.bStep, sg / CW, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, st.fA); gl.bindTexture(gl.TEXTURE_2D, st.tB); gl.uniform2f(st.u.bStep, 0, sg / CH); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, st.fB); gl.useProgram(st.pH); gl.bindTexture(gl.TEXTURE_2D, st.tA);   // -> surface height + ripples
+      gl.uniform1i(st.u.hD, 0); gl.uniform1f(st.u.hT, t); gl.uniform1f(st.u.hD0, st.D0); gl.uniform1f(st.u.hK, st.K); gl.uniform4fv(st.u.hR, Rg); gl.uniform4fv(st.u.hW, st.wake);
+      gl.uniform4f(st.u.hP, st.mx, st.my, st.svx, st.svy); gl.uniform1f(st.u.hPA, st.inside ? st.inT : 0);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.useProgram(st.pS);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, st.tB); gl.uniform1i(st.u.H, 0);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, st.tBg); gl.uniform1i(st.u.Bg, 1);
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, st.tCur); gl.uniform1i(st.u.Cur, 2); gl.activeTexture(gl.TEXTURE0);
+      gl.uniform2f(st.u.Mouse, st.inside ? st.mx - 2 : -999, st.inside ? st.my - 1.5 : -999); gl.uniform1f(st.u.T, t);
+      gl.uniform1f(st.u.In, st.inT); gl.uniform3f(st.u.Tint, st.tint[0], st.tint[1], st.tint[2]); gl.uniform4fv(st.u.B, st.bub);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+  }
+  function attach(root) {
+    for (const f of root.querySelectorAll(".folder[data-pl]")) setup(f);
+    for (const f of [...items]) if (!f.isConnected) { items.delete(f); vis.delete(f); io.unobserve(f); }
+    kick();
+  }
+  new MutationObserver(() => { kick(); if (!H.classList.contains("lk-water")) for (const f of items) f.style.cursor = ""; }).observe(H, {attributes: true, attributeFilter: ["class"]});
+  document.addEventListener("visibilitychange", kick);
+  return {attach, splash};
+})();
+</script>
 
 <script>
 "use strict";
@@ -1976,13 +3706,13 @@ function renderPlaylists(host) {
         const fan = shown.map((i, k) => {
           const v = S.lib.views.get(i.key), src = posterURL(v?.data, false);
           const mid = (n - 1) / 2, d = k - mid, spread = n > 1 ? Math.min(62, 300 / (n - 1)) : 0;
-          return `<div class="pc" data-key="${esc(i.key)}" style="--x:${(d * spread).toFixed(1)};--r:${(d * (n > 4 ? 7 : 10)).toFixed(1)};--y:${(d * d * 4).toFixed(1)};--x0:${(d * 10).toFixed(1)};--r0:${(d * 3).toFixed(1)};--z:${10 + k};--dk:${Math.abs(d).toFixed(1)}" title="${esc(v?.data?.Title || i.title)}">
-            <div class="pci">${src ? `<img src="${src}" alt="" decoding="async">` : `<span>${esc(i.title)}</span>`}</div></div>`;
+          return `<div class="pc" data-key="${esc(i.key)}" style="--x:${(d * spread).toFixed(1)};--r:${(d * (n > 4 ? 7 : 10)).toFixed(1)};--y:${(d * d * 4).toFixed(1)};--x0:${(d * 10).toFixed(1)};--r0:${(d * 3).toFixed(1)};--z:${10 + k};--k:${k};--n:${n};--dk:${Math.abs(d).toFixed(1)}" title="${esc(v?.data?.Title || i.title)}">
+            ${src ? `<i class="prec" style="--poster:url(&quot;${esc(src)}&quot;)"></i>` : `<i class="prec"></i>`}<div class="pci" data-t="${esc(v?.data?.Title || i.title)}"${src ? ` style="--poster:url(&quot;${esc(src)}&quot;)"` : ""}>${src ? `<img src="${src}" alt="" decoding="async">` : `<span>${esc(i.title)}</span>`}</div></div>`;
         }).join("");
         return `<div class="folder" data-pl="${p.id}" tabindex="0" style="--h:${hue}">
-          <div class="fback"></div>
+          <div class="fback"><i class="fx"></i></div>
           <div class="fan">${fan}</div>
-          <div class="ffront"><div class="lbl"><b>${esc(p.name)}</b><small>${p.items.length} title${p.items.length === 1 ? "" : "s"}${plRuntime(p) ? " · " + plRuntime(p) : ""}</small></div><span class="cnt">${p.items.length}</span></div>
+          <div class="ffront"><i class="fx2"></i><div class="lbl"><b>${esc(p.name)}</b><small>${p.items.length} title${p.items.length === 1 ? "" : "s"}${plRuntime(p) ? " · " + plRuntime(p) : ""}</small></div><span class="cnt">${p.items.length}</span></div>
         </div>`;
       }).join("")}
       <div class="folder fnew" id="plnewbtn" tabindex="0"><div class="fback"></div><div class="ffront"><span class="plus">${ICON_PLUS}</span><b>New playlist</b><small style="color:var(--mute)">or right-click any title to add it</small></div></div>
@@ -1990,7 +3720,7 @@ function renderPlaylists(host) {
     ${!list.length && q ? `<div class="empty" style="padding:4vh"><p>No playlist matches "${esc(S.q)}".</p></div>` : ""}`;
     // background updates (scores arriving) call this often: don't rebuild the shelf mid-animation if nothing changed
     if (host._plh === html && host._plNode && host.contains(host._plNode)) { fitShelf(); return; }
-    host.innerHTML = html; host._plh = html; host._plNode = host.firstElementChild;
+    host.innerHTML = html; host._plh = html; host._plNode = host.firstElementChild; window.BH && BH.attach(host); window.ZAP && ZAP.attach(host); window.ORB && ORB.attach(host); window.WATER && WATER.attach(host);
     fitShelf();
     // poster pop-out. The poster under the mouse is chosen by left-right distance to each poster's resting spot,
     // not by the popped-out shape (which grows and lifts and used to flip between posters on its own).
@@ -2008,6 +3738,7 @@ function renderPlaylists(host) {
       const centre = pc => { const r = pc.getBoundingClientRect(); return [r.left + r.width / 2, r.top]; };
       fd.addEventListener("mousemove", e => {
         if (!pcs.length) return;
+        if (window.ORB && document.documentElement.classList.contains("lk-space")) { setUp(ORB.pick(fd, e, cur)); return; }   // posters orbiting: pick the one under the pointer
         if (e.clientY > front.getBoundingClientRect().top + 4) { setUp(null); return; }
         let best = null, bd = 1e9;
         for (const pc of pcs) { const d = Math.abs(e.clientX - centre(pc)[0]); if (d < bd) { bd = d; best = pc; } }
@@ -2022,7 +3753,24 @@ function renderPlaylists(host) {
     host.querySelectorAll(".folder[data-pl]").forEach(el => {
       el.onclick = e => {
         const pc = $(".pc.up", el);
-        if (pc && S.lib.views.get(pc.dataset.key)) { openDetail(pc.dataset.key); return; }
+        if (pc && S.lib.views.get(pc.dataset.key)) {
+          if (window.ORB && document.documentElement.classList.contains("lk-space") && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            ORB.swallow(el, pc, () => openDetail(pc.dataset.key)); return;                // Space: the poster falls into the black hole first
+          }
+          if (window.WATER && document.documentElement.classList.contains("lk-water")) {
+            WATER.splash(el, e.clientX, e.clientY, true); setTimeout(() => openDetail(pc.dataset.key), 260); return;   // Water: a splash first
+          }
+          if (window.SIXTIES && document.documentElement.classList.contains("lk-sixties") && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            SIXTIES.play(el, pc, () => openDetail(pc.dataset.key)); return;          // 60s: the record goes on the turntable and plays
+          }
+          if (window.WIN98 && document.documentElement.classList.contains("lk-win98")) {
+            const v = S.lib.views.get(pc.dataset.key); WIN98.bsod(v?.data?.Title || v?.title, () => openDetail(pc.dataset.key)); return;   // Retro 98: blue screen first
+          }
+          if (window.GLASS && document.documentElement.classList.contains("lk-glass") && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            GLASS.shatter(el, pc, {x: e.clientX, y: e.clientY}, () => openDetail(pc.dataset.key)); return;   // Liquid Glass: it cracks and shatters first
+          }
+          openDetail(pc.dataset.key); return;
+        }
         S.plSel = el.dataset.pl; S.plOpen = true; applyView(); $("#scroller").scrollTop = 0;
         if (document.body.classList.contains("kbnav")) requestAnimationFrame(() => { const c = $("#plgrid .card"); if (c) focusCard(c); });   // after the view is drawn   // arrow keys / phone: carry on inside
       };
@@ -2166,10 +3914,15 @@ function renderDetail(it, fresh) {
   if (d.totalSeasons) kick.push(`<span>${esc(d.totalSeasons)} season${d.totalSeasons == 1 ? "" : "s"}</span>`);
   if (copies.length > 1 && !show) kick.push(`<span class="pill" style="border-color:var(--accline);color:var(--acc)">${copies.length} copies</span>`);
 
-  const bs = (logo, v, label, na) => `<div class="bs ${na ? "na" : ""}"><div class="lg">${logo}</div><div style="min-width:0"><div class="v">${v}</div><div class="l">${label}</div></div></div>`;
-  const imdb = d.imdb != null ? bs(`<span class="imdbl">IMDb</span>`, `${d.imdb.toFixed(1)}<small>/10</small>`, d.imdbVotes ? `${esc(d.imdbVotes)} votes` : "IMDb rating") : bs(`<span class="imdbl" style="opacity:.4">IMDb</span>`, "—", "IMDb rating", 1);
-  const rt = d.rt != null ? bs(d.rt >= 60 ? TOMATO : SPLAT, `${d.rt}<small>%</small>`, d.rt >= 60 ? "Tomatometer · Fresh" : "Tomatometer · Rotten") : bs(`<span style="opacity:.35">${TOMATO}</span>`, "—", "Rotten Tomatoes", 1);
-  const mc = d.mc != null ? bs(`<div class="mcbig ${mcClass(d.mc)}">${d.mc}</div>`, `${d.mc}<small>/100</small>`, "Metascore") : bs(`<div class="mcbig n">–</div>`, "—", "Metacritic", 1);
+  // each score opens its site: the title's own page when we know it, otherwise a search for it there
+  const qT = encodeURIComponent((d.Title || it.title || "") + (d.Year ? " " + d.Year : "")), qN = encodeURIComponent(d.Title || it.title || "");
+  const SURL = {imdb: d.imdbID ? `https://www.imdb.com/title/${d.imdbID}/` : `https://www.imdb.com/find/?q=${qT}`,
+    rt: d.rtUrl || `https://www.rottentomatoes.com/search?search=${qN}`,
+    mc: d.mcUrl || `https://www.metacritic.com/search/${qN}/`};
+  const bs = (logo, v, label, na, site) => `<div class="bs ${na ? "na" : ""} bslink" role="link" tabindex="0" title="Open on ${site === "imdb" ? "IMDb" : site === "rt" ? "Rotten Tomatoes" : "Metacritic"}" data-url="${esc(SURL[site])}" onclick="api('open_url',{url:this.dataset.url})" onkeydown="if(event.key==='Enter')this.click()"><div class="lg">${logo}</div><div style="min-width:0"><div class="v">${v}</div><div class="l">${label}</div></div></div>`;
+  const imdb = d.imdb != null ? bs(`<span class="imdbl">IMDb</span>`, `${d.imdb.toFixed(1)}<small>/10</small>`, d.imdbVotes ? `${esc(d.imdbVotes)} votes` : "IMDb rating", 0, "imdb") : bs(`<span class="imdbl" style="opacity:.4">IMDb</span>`, "—", "IMDb rating", 1, "imdb");
+  const rt = d.rt != null ? bs(d.rt >= 60 ? TOMATO : SPLAT, `${d.rt}<small>%</small>`, d.rt >= 60 ? "Tomatometer · Fresh" : "Tomatometer · Rotten", 0, "rt") : bs(`<span style="opacity:.35">${TOMATO}</span>`, "—", "Rotten Tomatoes", 1, "rt");
+  const mc = d.mc != null ? bs(`<div class="mcbig ${mcClass(d.mc)}">${d.mc}</div>`, `${d.mc}<small>/100</small>`, "Metascore", 0, "mc") : bs(`<div class="mcbig n">–</div>`, "—", "Metacritic", 1, "mc");
   const cast = (d.Actors || "").split(",").map(s => s.trim()).filter(Boolean);
   const fact = (k, v) => v && v !== "N/A" ? `<div><small>${k}</small><span>${esc(v)}</span></div>` : "";
 
@@ -2624,7 +4377,14 @@ async function confirmDelete(v, copies) {
       if (!still) closeDetail(); else if (S.detailId) { S.copyId = still.copies[0].id; renderDetail(still, false); }
       applyView();
     }
-    if (r.error) { if (!gone.size) { b.disabled = false; b.innerHTML = `${ICON_TRASH}Delete`; } toast(r.error); }
+    if (r.error) {
+      if (!gone.size && b.isConnected) {               // keep the reason on screen, in the dialog
+        b.disabled = false; b.innerHTML = `${ICON_TRASH}Delete`;
+        let m = $("#delerr");
+        if (!m) { m = document.createElement("div"); m.id = "delerr"; m.className = "delwarn"; m.style.margin = "12px 0 0"; $(".delmodal .mb").append(m); }
+        m.textContent = r.error; m.scrollIntoView({block: "nearest"});
+      } else toast(r.error);
+    }
     else toast(`Deleted ${name}${copies.length < v.copies.length ? " (" + (copies.length === 1 ? "1 copy" : copies.length + " copies") + ")" : ""}` + ((r.recycled || []).length ? " · in the Recycle Bin" : ""));
   };
 }
@@ -2896,12 +4656,18 @@ function openSettings() {
     <h4>Display size</h4>
     <div class="row"><select class="sel" id="uiscale"></select><span class="note" id="uiscaleNote" style="margin:0;align-self:center"></span></div>
     <p class="note">Auto keeps the same layout on any screen, from a laptop to a 4K TV. Shortcuts: <b>Ctrl +</b> bigger, <b>Ctrl −</b> smaller, <b>Ctrl 0</b> back to Auto.</p>
+    <h4>Look</h4>
+    <div class="row"><select class="sel" id="lookSel"></select></div>
+    <p class="note">The same looks as the phone app. When you start using the phone remote, or change the look on your phone, the PC switches to the phone's look.</p>
     <h4>Playing videos</h4>
     <div class="row"><label class="fsopt"><input type="checkbox" id="engvlc"> English-language titles: play in VLC with English audio and no subtitles</label></div>
     <p class="note" id="engvlcnote">Uses each title's language from IMDb. Videos play in VLC whenever it's installed, so the phone remote can control them.</p>
     <h4>Phone remote</h4>
     <div class="row"><label class="fsopt"><input type="checkbox" id="remopt"> Let phones on my Wi-Fi control Movie Guide</label></div>
     <div id="reminfo"></div>
+    <h4>Alexa</h4>
+    <div class="row"><label class="fsopt"><input type="checkbox" id="alxopt"> Let Alexa play my movies and shows</label></div>
+    <div id="alxinfo"></div>
     <h4>Share with other PCs</h4>
     <div id="syncbox"></div>
     <p class="note">Shares <b>ratings, playlists, pinned titles and episodes, renamed titles and what you watched last</b> between your PCs, through a folder they can all reach, like a folder on your NAS (e.g. <b>\\\\glados\\...</b>). Pick the <b>same folder</b> on each PC. Changes show up on the other PCs within a few seconds, or the next time they start if they were off.</p>
@@ -2933,8 +4699,17 @@ function openSettings() {
   bindFullscreen();
   bindPlayPrefs();
   bindRemote();
+  bindAlexa();
   bindSync();
   const so = $("#smoothopt"); if (so) { so.checked = !!S.smoothScroll; so.onchange = () => { S.smoothScroll = so.checked; document.body.classList.toggle("crisp", !so.checked); api("ui_prefs", {smoothScroll: so.checked}); toast(so.checked ? "Smooth scrolling on" : "Crisp scrolling on"); }; }
+  const lk = $("#lookSel");
+  if (lk) {
+    const NAMES = {new: "Afterglow", classic: "Classic", glass: "Liquid Glass", space: "Space", win98: "Retro 98", sixties: "60s", water: "Water",
+                   cartoon: "Rubber Hose", axolotl: "Axolotl", electric: "Electricity", ice: "Ice"};
+    const cur = (document.documentElement.className.match(/\blk-(\w+)/) || [])[1] || "classic";
+    lk.innerHTML = Object.entries(NAMES).map(([k, n]) => `<option value="${k}" ${k === cur ? "selected" : ""}>${n}</option>`).join("");
+    lk.onchange = () => { document.documentElement.className = "lk-" + lk.value; api("look_set", {look: lk.value}); };
+  }
   const mo = $("#motionopt"); if (mo) { mo.checked = document.body.classList.contains("motion"); mo.onchange = () => setMotion(mo.checked); }
   $("#fp").oninput = () => { const v = $("#fp").value; if (/\b(downloads?|incoming|torrents?|completed?|unsorted)\b/i.test(v)) $("#fk").value = "mixed"; else if (/\b(tv|shows?|series)\b/i.test(v)) $("#fk").value = "tv"; };
   const add = async browse => {
@@ -3704,6 +5479,7 @@ body.motion #pairov.on .digits b:nth-child(2){animation-delay:.05s}body.motion #
     if (e.type === "pairdone") { hidePair(); if (e.ok) toast(`📱 ${e.device || "Phone"} is now a trusted phone`); return; }
     if (e.type === "lastw") { S.lastW = e.lastWatched || {}; if (S.detailId && S.ep) renderEpisodes(); return; }
     if (e.type === "queue") { setQueue(e.queue || []); return; }
+    if (e.type === "look") { document.documentElement.className = e.look ? "lk-" + e.look : ""; const ls = document.getElementById("lookSel"); if (ls && e.look) ls.value = e.look; return; }   // the phone switched looks
     if (e.type === "synced") { reloadShared(false); return; }
     if (e.type === "libshared") { libShared(e); return; }
     if (e.type === "toast") { toast(e.text || ""); return; }
@@ -3771,6 +5547,54 @@ body.motion #pairov.on .digits b:nth-child(2){animation-delay:.05s}body.motion #
     box.onchange = async () => draw(await api("remote_set", {on: box.checked}));
     try { draw(await api("remote_info")); } catch (_) {}
   };
+
+  /* Settings: Alexa. Movie Guide does its half (helper + web address); the steps cover Amazon's half */
+  const copyText = async t => {
+    try { await navigator.clipboard.writeText(t); return true; } catch (_) {}
+    const ta = document.createElement("textarea"); ta.value = t; ta.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand("copy"); } catch (_) {} ta.remove(); return ok;
+  };
+  let alxT = 0;
+  window.bindAlexa = async () => {
+    const box = $("#alxopt"), host = $("#alxinfo"); if (!box || !host) return;
+    clearInterval(alxT);
+    const line = (good, txt) => `<li class="${good ? "ok" : "no"}"><i>${good ? "✓" : "!"}</i><span>${txt}</span></li>`;
+    const draw = i => {
+      if (!document.contains(host)) return;
+      box.checked = !!i.on; box.disabled = false;
+      const err = i.error ? `<div class="msg err">${esc(i.error)}</div>` : "";
+      if (!i.on) { host.innerHTML = err + `<p class="note">Say <b>“Alexa, ask Movie Guide to play Alien”</b> and it starts on this PC. Needs an Echo, a free Amazon developer account and Tailscale.</p>`; return; }
+      const done = i.live && i.helper && i.skillId, open = $("#alxhow") ? $("#alxhow").open : !done, when = i.last && new Date(i.last.t * 1000).toLocaleString([], {dateStyle: "medium", timeStyle: "short"});
+      host.innerHTML = err + `<div class="awaybox ${done ? "ok" : ""}"><b>${done ? "Ready" : "Not ready yet"}</b><ul>
+        ${line(i.host, i.host ? "Tailscale is connected" : i.tailscale ? "Tailscale is installed but not signed in" : `Tailscale isn't installed on this PC <button class="btn pri" data-go="https://tailscale.com/download/windows">Get it</button>`)}
+        ${i.host ? line(i.live, i.live ? "Alexa can reach this PC" : i.approve ? `Tailscale needs your OK to give this PC a web address <button class="btn pri" data-go="${esc(i.approve)}">Approve</button>` : `This PC has no web address for Alexa yet <button class="btn pri" id="alxconn">Connect</button>`) : ""}
+        ${line(i.helper, i.helper ? "Background helper is running" : "Background helper isn't running. Turn this off and on again")}
+        ${line(i.skillId, i.skillId ? "Your skill is linked" : "Skill ID not added yet (step 4)")}</ul>
+        ${i.last ? `<p class="note">Last request, ${esc(when)}: ${i.last.ok ? "" : "<b>problem</b>: "}${esc(i.last.text)}</p>` : `<p class="note">Alexa hasn't asked for anything yet.</p>`}
+        <div class="row"><button class="btn sec" id="alxtest">Test the address</button><span class="note" id="alxres" style="margin:0;align-self:center"></span></div></div>
+        <details id="alxhow" ${open ? "open" : ""}><summary class="note" style="cursor:pointer"><b>Set up the Alexa side</b> (once)</summary><ol class="alxsteps">
+          <li>Open Amazon's skill page and sign in with the <b>same Amazon account as your Echo</b>. Press <b>Create Skill</b>, name it <b>Movie Guide</b>, and choose <b>English (US)</b>, <b>Other</b>, <b>Custom</b>, <b>Provision your own</b>, then <b>Start from Scratch</b>.<div class="row"><button class="btn sec" data-go="https://developer.amazon.com/alexa/console/ask">Open Amazon's page</button></div></li>
+          <li>Copy the phrases and your titles. In Amazon's page go to <b>Build → Interaction Model → JSON Editor</b>, replace everything there, then <b>Save</b> and <b>Build skill</b>.<div class="row"><button class="btn sec" id="alxcopy">Copy phrases and titles</button></div></li>
+          <li>Go to <b>Endpoint</b>, choose <b>HTTPS</b>, and paste this under <b>Default Region</b>. In the list below it choose <b>“My development endpoint has a certificate from a trusted certificate authority”</b>, then <b>Save</b>.<div class="row"><input class="field" readonly id="alxurl" value="${esc(i.live ? i.url : "")}" placeholder="Shows here once Alexa can reach this PC"><button class="btn sec" id="alxurlc" ${i.live ? "" : "disabled"}>Copy</button></div></li>
+          <li>On that same page, copy <b>Your Skill ID</b> and paste it here.<div class="row"><input class="field" id="alxid" value="${esc(i.skillId)}" placeholder="amzn1.ask.skill…" spellcheck="false"><button class="btn sec" id="alxids">Save</button></div></li>
+          <li>Open the <b>Test</b> tab and change <b>Off</b> to <b>Development</b>. Then say <b>“Alexa, open Movie Guide”</b>.</li></ol></details>
+        <p class="note">Say <b>“Alexa, ask Movie Guide to…”</b> <b>play Alien</b> · <b>play the next episode of The Office</b> · <b>play The Office season 3 episode 5</b> · <b>pause</b> · <b>resume</b> · <b>next episode</b> · <b>skip ahead 5 minutes</b> · <b>stop</b>. If Movie Guide is closed it opens in the background; the PC has to be on and awake. After adding lots of new titles, repeat step 2 so Alexa hears the names right.</p>`;
+      host.querySelectorAll("[data-go]").forEach(b => b.onclick = () => api("open_url", {url: b.dataset.go, external: true}));
+      const cn = $("#alxconn"); if (cn) cn.onclick = async () => { cn.disabled = true; cn.textContent = "Connecting…"; draw(await api("alexa_set", {connect: true})); };
+      $("#alxtest").onclick = async () => { const r = $("#alxres"); r.textContent = "Testing…"; const t = await api("alexa_test"); r.textContent = (t.ok ? "✓ " : "") + (t.text || t.error || ""); };
+      $("#alxcopy").onclick = async () => { const m = await api("alexa_model"); toast(m.json && await copyText(m.json) ? `Copied, with ${m.titles} titles` : "Couldn't copy"); };
+      $("#alxurlc").onclick = async () => toast(await copyText(i.url) ? "Copied" : "Couldn't copy");
+      $("#alxids").onclick = async () => { const r = await api("alexa_set", {skillId: $("#alxid").value}); draw(r); if (!r.error) toast("Skill linked"); };
+      clearInterval(alxT);
+      if (!i.live) alxT = setInterval(async () => {                     // waiting for Tailscale: update by itself
+        if (!document.contains(host)) return clearInterval(alxT);
+        if (host.contains(document.activeElement) && document.activeElement.tagName === "INPUT") return;
+        const n = await api("alexa_info"); if (n.live || n.approve !== i.approve || n.host !== i.host) draw(n);
+      }, 4000);
+    };
+    box.onchange = async () => { box.disabled = true; host.innerHTML = `<p class="note">${box.checked ? "Setting up… choose Yes if Windows asks." : "Switching off…"}</p>`; draw(await api("alexa_set", {on: box.checked})); };
+    try { draw(await api("alexa_info")); } catch (_) {}
+  };
 })();
 </script>
 <!-- auto-update banner -->
@@ -3820,6 +5644,74 @@ body.motion #pairov.on .digits b:nth-child(2){animation-delay:.05s}body.motion #
   };
   setTimeout(poll, 5000); setInterval(poll, 10 * 60 * 1000);
 })();
+</script>
+<div id="webfr" aria-hidden="true">
+  <div class="wf-box">
+    <div class="wf-bar">
+      <div class="wf-nav">
+        <button title="Back" onclick="api('web_nav',{do:'back'})"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button title="Forward" onclick="api('web_nav',{do:'forward'})"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+        <button title="Reload" onclick="api('web_nav',{do:'reload'})"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></button>
+      </div>
+      <div class="wf-addr"><span class="wf-site"></span><div class="wf-text"><b class="wf-title">Loading…</b><small class="wf-url"></small></div><i class="wf-spin"></i></div>
+      <div class="wf-shield" title="Ads and trackers blocked on this page"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span class="wf-n">0</span></div>
+      <button class="wf-ext" title="Open in your web browser" onclick="api('web_nav',{do:'external'})"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button>
+      <button class="wf-x" title="Close (Esc)" onclick="api('close_web',{})"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+  </div>
+</div>
+<style>
+#webfr{position:fixed;inset:0;z-index:99990;display:none;background:radial-gradient(ellipse at 50% 45%,rgba(10,12,22,.55),rgba(2,3,8,.82));
+  backdrop-filter:blur(10px) saturate(.8);-webkit-backdrop-filter:blur(10px) saturate(.8)}
+#webfr.on{display:block;animation:wf-in .22s ease}
+#webfr .wf-box{position:absolute;left:var(--wl);top:var(--wh0);width:var(--ww);height:calc(var(--wb) - var(--wh0));box-sizing:border-box;
+  margin:-1px;border-radius:14px;overflow:hidden;background:#0d0f17;
+  box-shadow:0 0 0 1px rgba(255,255,255,.10),0 0 0 4px color-mix(in srgb,var(--acc,#8b7cff) 35%,transparent),
+    0 0 46px color-mix(in srgb,var(--acc,#8b7cff) 30%,transparent),0 40px 110px rgba(0,0,0,.7);animation:wf-pop .28s cubic-bezier(.2,1.3,.4,1)}
+#webfr .wf-bar{height:var(--whh);display:flex;align-items:center;gap:10px;padding:0 12px;box-sizing:border-box;
+  background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border-bottom:1px solid rgba(255,255,255,.08);font-family:inherit}
+#webfr svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#webfr button{width:34px;height:34px;border-radius:10px;border:0;background:transparent;color:rgba(255,255,255,.78);cursor:pointer;display:grid;place-items:center;transition:background .15s,color .15s,transform .15s}
+#webfr button:hover{background:rgba(255,255,255,.1);color:#fff}
+#webfr button:active{transform:scale(.92)}
+#webfr .wf-nav{display:flex;gap:2px}
+#webfr .wf-addr{flex:1;min-width:0;height:36px;display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:11px;background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.07)}
+#webfr .wf-site{flex:none;font-size:10.5px;font-weight:900;letter-spacing:.03em;padding:3px 7px;border-radius:6px;background:var(--acc,#8b7cff);color:#fff}
+#webfr .wf-site.imdb{background:#f5c518;color:#000}#webfr .wf-site.rt{background:#fa320a}#webfr .wf-site.mc{background:#000;border:1px solid #ffcc34;color:#ffcc34}
+#webfr .wf-text{min-width:0;display:flex;align-items:baseline;gap:10px;overflow:hidden;white-space:nowrap}
+#webfr .wf-title{font-size:13.5px;color:#fff;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;font-weight:700}
+#webfr .wf-url{font-size:11.5px;color:rgba(255,255,255,.42);overflow:hidden;text-overflow:ellipsis;flex:1 1 auto}
+#webfr .wf-spin{flex:none;width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.18);border-top-color:var(--acc,#8b7cff);animation:wf-sp .7s linear infinite;display:none}
+#webfr.loading .wf-spin{display:block}
+#webfr .wf-shield{display:flex;align-items:center;gap:5px;height:30px;padding:0 10px 0 8px;border-radius:9px;color:#4ade80;background:rgba(74,222,128,.1);font-size:12px;font-weight:800}
+#webfr .wf-shield svg{width:16px;height:16px}
+#webfr .wf-x:hover{background:#e5484d;color:#fff}
+@keyframes wf-in{from{opacity:0}to{opacity:1}}
+@keyframes wf-pop{from{opacity:0;transform:scale(.96) translateY(8px)}to{opacity:1;transform:none}}
+@keyframes wf-sp{to{transform:rotate(360deg)}}
+</style>
+<script>
+/* The in-app browser (IMDb, Rotten Tomatoes, Metacritic): the page itself floats centred over the app; this draws the
+   card around it - a header bar with back / forward / reload, the page's site, title and address, how many ads were
+   blocked, open-in-browser and close - and dims the app behind. Clicking the dimmed area or pressing Esc closes it. */
+window.webFrame = function (on, fw, head, top, bot) {
+  const el = document.getElementById("webfr"); if (!el) return;
+  if (on) { const s = el.style; s.setProperty("--ww", fw * 100 + "vw"); s.setProperty("--wl", (1 - fw) * 50 + "vw");
+    s.setProperty("--wh0", head * 100 + "vh"); s.setProperty("--whh", (top - head) * 100 + "vh"); s.setProperty("--wb", bot * 100 + "vh"); }
+  el.classList.toggle("on", !!on);
+};
+window.webInfo = function (url, title, blocked, loading) {
+  const el = document.getElementById("webfr"); if (!el) return;
+  let host = ""; try { host = new URL(url).hostname.replace(/^www\./, ""); } catch (e) {}
+  const site = el.querySelector(".wf-site"), k = /imdb/.test(host) ? "imdb" : /rottentomatoes/.test(host) ? "rt" : /metacritic/.test(host) ? "mc" : "";
+  site.className = "wf-site " + k; site.textContent = k === "imdb" ? "IMDb" : k === "rt" ? "Rotten Tomatoes" : k === "mc" ? "Metacritic" : (host || "Web");
+  el.querySelector(".wf-title").textContent = loading ? "Loading…" : (title || host);
+  el.querySelector(".wf-url").textContent = url.replace(/^https?:\/\/(www\.)?/, "");
+  el.querySelector(".wf-n").textContent = blocked || 0;
+  el.classList.toggle("loading", !!loading);
+};
+document.getElementById("webfr").addEventListener("click", e => { if (e.target.id === "webfr") api("close_web", {}); });
+addEventListener("keydown", e => { if (e.key === "Escape" && document.getElementById("webfr").classList.contains("on")) { e.stopPropagation(); api("close_web", {}); } }, true);
 </script>
 </body>
 </html>

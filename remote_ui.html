@@ -1989,46 +1989,46 @@ body.shows nav button.on{background:radial-gradient(closest-side,color-mix(in sr
 .ctl .big{background:url("/remote/looks/water-orb.webp?v=eb084a65") center/100% 100% no-repeat}
 .pad .ok{background:url("/remote/looks/water-orb.webp?v=eb084a65") center/100% 100% no-repeat}
 </style>
-<style id="lk-cartoon">/* ===== Rubber Hose: a black-and-white 1930s cartoon - hand-painted watercolour scenery on paper, sepia brush ink, film grain, flicker,
+<style id="lk-cartoon">/* ===== Rubber Hose: a full-colour 1930s cartoon (the Cuphead look) - hand-painted watercolour scenery on paper, sepia brush ink, film grain, flicker,
    dust and a vignette, vintage title lettering; everything on screen sways gently to one beat like the old shows: the pie-eyed
    sun (looks where you press, blinks, laughs on OK), the trees, clouds, flowers and the hills themselves. Pages open with an iris ===== */
-:root{--movie:#2a2a2a;--movie2:#5a5a5a;--show:#3a3a3a;--show2:#6a6a6a;--onacc:#f7f7f7;--bg:#b5b5b5;--text:#191919;--mute:#4a4a4a;--dim:#747474;
-  --surf:#f2f2f2;--surf2:#e4e4e4;--line:#191919;--line2:#191919;--solid:#f2f2f2;--solid2:#e4e4e4;--glass:rgba(242,242,242,.97);
+:root{--movie:#d8352a;--movie2:#f07a34;--show:#2a8ea6;--show2:#5cc2c6;--onacc:#fff6e4;--bg:#86c8cc;--text:#22160f;--mute:#5a4636;--dim:#86705a;
+  --surf:#fbf1dc;--surf2:#f3e3c2;--line:#22160f;--line2:#22160f;--solid:#fbf1dc;--solid2:#f3e3c2;--glass:rgba(251,241,220,.97);
   --display:"Shrikhand",Georgia,serif;--t-hw:400;--t-r:999px;--t-pr:18px;--t-bw:3px;--t-blur:none;
-  --paper:linear-gradient(rgba(249,249,249,.86),rgba(235,235,235,.86)),url("/remote/looks/cartoon-paper.webp?v=41cff7a0") 0 0/420px auto;
-  --air:radial-gradient(44% 26% at 30% 24%,rgba(255,255,255,.9) 95%,rgba(255,255,255,0) 100%),linear-gradient(180deg,#fafafa 0,#ececec 70%,#d8d8d8 100%);
-  --t-panel:var(--paper);--t-pb:#191919;--t-psh:inset 0 -4px 0 rgba(109,109,109,.14),0 4px 0 #191919;--t-btn:var(--air);--t-bcol:#191919;
-  --t-pri:radial-gradient(42% 24% at 30% 24%,rgba(255,255,255,.7) 95%,rgba(255,255,255,0) 100%),radial-gradient(130% 100% at 30% 10%,color-mix(in srgb,var(--acc) 55%,#f7f7f7) 0,var(--acc) 52%,color-mix(in srgb,var(--acc) 70%,#000) 100%);--t-pricol:#f7f7f7;
-  --t-prish:inset 0 -4px 0 rgba(0,0,0,.2),0 3px 0 #191919;--t-nav:var(--paper);--t-navb:#191919;--t-navsh:0 5px 0 #191919,0 16px 24px -12px rgba(25,25,25,.6);
-  --t-sheet:#f2f2f2;--t-page:rgba(238,238,238,.98);--t-pad:none;--t-padb:transparent;--t-padsh:none;--t-ok:transparent;--t-okc:transparent;--t-oksh:none;
-  --t-arc:#191919;--t-keyc:#191919;--t-star:rgba(25,25,25,.18);--t-hfx:3px 3px 0 #646464}
-html{background:#b5b5b5}
+  --paper:linear-gradient(rgba(255,249,234,.86),rgba(248,234,204,.86)),url("/remote/looks/cartoon-paper.webp?v=41cff7a0") 0 0/420px auto;
+  --air:radial-gradient(44% 26% at 30% 24%,rgba(255,255,255,.9) 95%,rgba(255,255,255,0) 100%),linear-gradient(180deg,#fffaf0 0,#f8ebcf 70%,#ecd6ac 100%);
+  --t-panel:var(--paper);--t-pb:#22160f;--t-psh:inset 0 -4px 0 rgba(150,100,50,.14),0 4px 0 #22160f;--t-btn:var(--air);--t-bcol:#22160f;
+  --t-pri:radial-gradient(42% 24% at 30% 24%,rgba(255,255,255,.7) 95%,rgba(255,255,255,0) 100%),radial-gradient(130% 100% at 30% 10%,color-mix(in srgb,var(--acc) 55%,#fff6e4) 0,var(--acc) 52%,color-mix(in srgb,var(--acc) 70%,#000) 100%);--t-pricol:#fff6e4;
+  --t-prish:inset 0 -4px 0 rgba(0,0,0,.2),0 3px 0 #22160f;--t-nav:var(--paper);--t-navb:#22160f;--t-navsh:0 5px 0 #22160f,0 16px 24px -12px rgba(40,20,10,.6);
+  --t-sheet:#fbf1dc;--t-page:rgba(248,238,214,.98);--t-pad:none;--t-padb:transparent;--t-padsh:none;--t-ok:transparent;--t-okc:transparent;--t-oksh:none;
+  --t-arc:#22160f;--t-keyc:#22160f;--t-star:rgba(34,22,15,.18);--t-hfx:3px 3px 0 #d8352a}
+html{background:#86c8cc}
 /* ---- the painted scenery: one box that covers the screen like the backdrop, so every piece stays where it was painted ---- */
 html.lk-cartoon .lkdeco{display:block;position:fixed;left:50%;bottom:0;width:max(100vw,56.25vh);aspect-ratio:1080/1920;transform:translateX(-50%);z-index:-1;pointer-events:none;
-  background:url("/remote/looks/hose-bg.webp?v=d668cd36") 0 0/100% 100% no-repeat}
+  background:url("/remote/looks/hose-bg.webp?v=11fbc4d3") 0 0/100% 100% no-repeat}
 .lkdeco i,.lkdeco b{position:absolute;display:block;background:center/100% 100% no-repeat;will-change:transform}
 .lkdeco .dc{transform-origin:50% 100%;animation:ct-cloud 2.2s infinite}
 .lkdeco .dh{transform-origin:50% 100%;animation:ct-hill 2.2s infinite}
 .lkdeco .tr{animation:ct-tree 2.2s infinite}
 .lkdeco .fl{transform-origin:50% 100%;animation:ct-flower 2.2s infinite}
-.lkdeco .c1{left:2.315%;top:12.917%;width:34.259%;height:8.542%;background-image:url("/remote/looks/hose-cloud1.webp?v=3b35df1d");animation-delay:-0.4s}
-.lkdeco .c2{left:67.407%;top:28.255%;width:28.148%;height:7.031%;background-image:url("/remote/looks/hose-cloud2.webp?v=52b2c3ff");animation-delay:-0.8s}
-.lkdeco .c3{left:1.481%;top:51.53%;width:21.111%;height:5.273%;background-image:url("/remote/looks/hose-cloud2.webp?v=52b2c3ff");animation-delay:-0.0s}
-.lkdeco .c4{left:82.176%;top:59.062%;width:17.13%;height:4.271%;background-image:url("/remote/looks/hose-cloud1.webp?v=3b35df1d");animation-delay:-0.4s}
-.lkdeco .c5{left:44.052%;top:5.633%;width:17.452%;height:4.359%;background-image:url("/remote/looks/hose-cloud2.webp?v=52b2c3ff");animation-delay:-0.8s}
-.lkdeco .t1{left:2.778%;top:-68.148%;width:21.481%;height:77.291%;background-image:url("/remote/looks/hose-tree1.webp?v=447e98f2");transform-origin:58.19% 94.845%;animation-delay:-0.0s}
-.lkdeco .t2{left:79.159%;top:-58.579%;width:18.659%;height:67.841%;background-image:url("/remote/looks/hose-tree2.webp?v=e7471dfd");transform-origin:39.738% 94.832%;animation-delay:-0.8s}
-.lkdeco .f1{left:2.13%;top:31.566%;width:8.704%;height:62.29%;background-image:url("/remote/looks/hose-daisy.webp?v=47ab3c01");animation-delay:-0.8s}
-.lkdeco .f2{left:13.19%;top:23.615%;width:5.102%;height:59.175%;background-image:url("/remote/looks/hose-tulip.webp?v=350a1f79");animation-delay:-0.0s}
-.lkdeco .f3{left:19.231%;top:61.12%;width:7.833%;height:56.061%;background-image:url("/remote/looks/hose-daisy.webp?v=47ab3c01");animation-delay:-0.8s}
-.lkdeco .f4{left:28.542%;top:18.75%;width:4.028%;height:46.717%;background-image:url("/remote/looks/hose-tulip.webp?v=350a1f79");animation-delay:-0.0s}
-.lkdeco .f5{left:87.097%;top:42.883%;width:9.139%;height:65.404%;background-image:url("/remote/looks/hose-daisy.webp?v=47ab3c01");animation-delay:-0.8s}
-.lkdeco .f6{left:93.088%;top:11.082%;width:4.565%;height:52.946%;background-image:url("/remote/looks/hose-tulip.webp?v=350a1f79");animation-delay:-0.0s}
-.lkdeco .f7{left:83.037%;top:25.017%;width:4.296%;height:49.832%;background-image:url("/remote/looks/hose-tulip.webp?v=350a1f79");animation-delay:-0.8s}
-.lkdeco .f8{left:73.153%;top:75.055%;width:7.398%;height:52.946%;background-image:url("/remote/looks/hose-daisy.webp?v=47ab3c01");animation-delay:-0.0s}
-.lkdeco .f9{left:8.556%;top:87.306%;width:6.963%;height:49.832%;background-image:url("/remote/looks/hose-daisy.webp?v=47ab3c01");animation-delay:-0.8s}
-.lkdeco .h2{left:0;top:73.88%;width:100%;height:26.146%;background-image:url("/remote/looks/hose-h2.webp?v=ebaf35c1");animation-delay:-.4s}
-.lkdeco .h3{left:0;top:84.557%;width:100%;height:15.469%;background-image:url("/remote/looks/hose-h3.webp?v=df028d60")}
+.lkdeco .c1{left:2.315%;top:12.917%;width:34.259%;height:8.542%;background-image:url("/remote/looks/hose-cloud1.webp?v=1e5168e9");animation-delay:-0.4s}
+.lkdeco .c2{left:67.407%;top:28.255%;width:28.148%;height:7.031%;background-image:url("/remote/looks/hose-cloud2.webp?v=2a2b8d74");animation-delay:-0.8s}
+.lkdeco .c3{left:1.481%;top:51.53%;width:21.111%;height:5.273%;background-image:url("/remote/looks/hose-cloud2.webp?v=2a2b8d74");animation-delay:-0.0s}
+.lkdeco .c4{left:82.176%;top:59.062%;width:17.13%;height:4.271%;background-image:url("/remote/looks/hose-cloud1.webp?v=1e5168e9");animation-delay:-0.4s}
+.lkdeco .c5{left:44.052%;top:5.633%;width:17.452%;height:4.359%;background-image:url("/remote/looks/hose-cloud2.webp?v=2a2b8d74");animation-delay:-0.8s}
+.lkdeco .t1{left:2.778%;top:-68.148%;width:21.481%;height:77.291%;background-image:url("/remote/looks/hose-tree1.webp?v=e1fc2627");transform-origin:58.19% 94.845%;animation-delay:-0.0s}
+.lkdeco .t2{left:79.159%;top:-58.579%;width:18.659%;height:67.841%;background-image:url("/remote/looks/hose-tree2.webp?v=850c0008");transform-origin:39.738% 94.832%;animation-delay:-0.8s}
+.lkdeco .f1{left:2.13%;top:31.566%;width:8.704%;height:62.29%;background-image:url("/remote/looks/hose-daisy.webp?v=928647b5");animation-delay:-0.8s}
+.lkdeco .f2{left:13.19%;top:23.615%;width:5.102%;height:59.175%;background-image:url("/remote/looks/hose-tulip.webp?v=53d0fab0");animation-delay:-0.0s}
+.lkdeco .f3{left:19.231%;top:61.12%;width:7.833%;height:56.061%;background-image:url("/remote/looks/hose-daisy.webp?v=928647b5");animation-delay:-0.8s}
+.lkdeco .f4{left:28.542%;top:18.75%;width:4.028%;height:46.717%;background-image:url("/remote/looks/hose-tulip.webp?v=53d0fab0");animation-delay:-0.0s}
+.lkdeco .f5{left:87.097%;top:42.883%;width:9.139%;height:65.404%;background-image:url("/remote/looks/hose-daisy.webp?v=928647b5");animation-delay:-0.8s}
+.lkdeco .f6{left:93.088%;top:11.082%;width:4.565%;height:52.946%;background-image:url("/remote/looks/hose-tulip.webp?v=53d0fab0");animation-delay:-0.0s}
+.lkdeco .f7{left:83.037%;top:25.017%;width:4.296%;height:49.832%;background-image:url("/remote/looks/hose-tulip.webp?v=53d0fab0");animation-delay:-0.8s}
+.lkdeco .f8{left:73.153%;top:75.055%;width:7.398%;height:52.946%;background-image:url("/remote/looks/hose-daisy.webp?v=928647b5");animation-delay:-0.0s}
+.lkdeco .f9{left:8.556%;top:87.306%;width:6.963%;height:49.832%;background-image:url("/remote/looks/hose-daisy.webp?v=928647b5");animation-delay:-0.8s}
+.lkdeco .h2{left:0;top:73.88%;width:100%;height:26.146%;background-image:url("/remote/looks/hose-h2.webp?v=f2516902");animation-delay:-.4s}
+.lkdeco .h3{left:0;top:84.557%;width:100%;height:15.469%;background-image:url("/remote/looks/hose-h3.webp?v=cbb1af17")}
 /* everything dances to the same beat (2.2s = two small, easy bounces) */
 @keyframes ct-cloud{0%,50%,100%{translate:0 -1px;scale:1 1;animation-timing-function:cubic-bezier(.4,0,.6,1)}25%,75%{translate:0 1px;scale:1.01 .99;animation-timing-function:cubic-bezier(.4,0,.6,1)}}
 @keyframes ct-hill{0%,50%,100%{scale:1 .996}25%,75%{scale:1 1.002}}
@@ -2043,28 +2043,28 @@ body::after{background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.or
   inset:-200px 0 0 -200px;opacity:.3;animation:ct-grain .5s steps(4) infinite,ct-flicker 3s steps(1) infinite}
 @keyframes ct-grain{25%{transform:translate(-70px,40px)}50%{transform:translate(50px,-90px)}75%{transform:translate(-30px,-40px)}100%{transform:translate(0,0)}}
 @keyframes ct-flicker{0%{opacity:.3}20%{opacity:.24}22%{opacity:.34}60%{opacity:.27}62%{opacity:.32}}
-main::after{background:radial-gradient(120% 85% at 50% 45%,transparent 55%,rgba(38,38,38,.38) 100%);animation:none}
-html::after{z-index:40;opacity:.5;background:radial-gradient(2px 2px at 23% 31%,rgba(25,25,25,.7),transparent),radial-gradient(1.5px 2.5px at 71% 64%,rgba(25,25,25,.6),transparent),
-  radial-gradient(2.5px 1.5px at 44% 82%,rgba(25,25,25,.55),transparent),radial-gradient(1px 34px at 86% 22%,rgba(25,25,25,.3),transparent),radial-gradient(1px 60px at 12% 60%,rgba(250,250,250,.35),transparent);
+main::after{background:radial-gradient(120% 85% at 50% 45%,transparent 55%,rgba(60,32,14,.38) 100%);animation:none}
+html::after{z-index:40;opacity:.5;background:radial-gradient(2px 2px at 23% 31%,rgba(34,22,15,.7),transparent),radial-gradient(1.5px 2.5px at 71% 64%,rgba(40,20,10,.6),transparent),
+  radial-gradient(2.5px 1.5px at 44% 82%,rgba(34,22,15,.55),transparent),radial-gradient(1px 34px at 86% 22%,rgba(34,22,15,.3),transparent),radial-gradient(1px 60px at 12% 60%,rgba(255,250,235,.35),transparent);
   animation:ct-dust 2.2s steps(3) infinite}
 @keyframes ct-dust{33%{transform:translate(-14vw,9vh) rotate(8deg)}66%{transform:translate(11vw,-13vh) rotate(-5deg)}}
-.card .pw img,.dhead .pw img,.np .art img,.dbg img,.npbg{filter:grayscale(1) contrast(1.08)}
+.card .pw img,.dhead .pw img,.np .art img,.dbg img,.npbg{filter:sepia(.12) saturate(1.08) contrast(1.05)}
 .page.enter{animation:ct-in .22s ease-out both}
 @keyframes ct-in{from{opacity:0}}
 /* ---- vintage title lettering: cream letters, ink outline, red drop ---- */
-.pcchip h1{font:400 32px/1.15 var(--display);color:#f7f7f7;letter-spacing:.01em;-webkit-text-stroke:6px #191919;paint-order:stroke fill;text-shadow:3px 4px 0 #191919}
-.pcchip h1 small{-webkit-text-stroke:0;text-shadow:none;color:#191919;background:var(--paper);border:2px solid #191919;border-radius:999px;padding:3px 9px;width:max-content;font-weight:800}
-.bhead h2,.dhead h2,.np h2{font-family:var(--display);font-weight:400;color:#f7f7f7;-webkit-text-stroke:5px #191919;paint-order:stroke fill;text-shadow:2px 3px 0 #191919;letter-spacing:.01em}
-.seg{background:var(--paper);border:3px solid #191919;border-radius:999px;padding:3px;box-shadow:0 4px 0 #191919}
-.seg button{font:400 15px var(--display);letter-spacing:.02em;color:var(--dim);padding:8px 0}.seg button.on{color:#f7f7f7;text-shadow:1px 1px 0 rgba(0,0,0,.35)}
-.seg .pill{top:3px;bottom:3px;height:auto;border-radius:999px;background:var(--t-pri);box-shadow:inset 0 0 0 2px #191919}
+.pcchip h1{font:400 32px/1.15 var(--display);color:#fff6e4;letter-spacing:.01em;-webkit-text-stroke:6px #22160f;paint-order:stroke fill;text-shadow:3px 4px 0 #22160f}
+.pcchip h1 small{-webkit-text-stroke:0;text-shadow:none;color:#22160f;background:var(--paper);border:2px solid #22160f;border-radius:999px;padding:3px 9px;width:max-content;font-weight:800}
+.bhead h2,.dhead h2,.np h2{font-family:var(--display);font-weight:400;color:#fff6e4;-webkit-text-stroke:5px #22160f;paint-order:stroke fill;text-shadow:2px 3px 0 #22160f;letter-spacing:.01em}
+.seg{background:var(--paper);border:3px solid #22160f;border-radius:999px;padding:3px;box-shadow:0 4px 0 #22160f}
+.seg button{font:400 15px var(--display);letter-spacing:.02em;color:var(--dim);padding:8px 0}.seg button.on{color:#fff6e4;text-shadow:1px 1px 0 rgba(0,0,0,.35)}
+.seg .pill{top:3px;bottom:3px;height:auto;border-radius:999px;background:var(--t-pri);box-shadow:inset 0 0 0 2px #22160f}
 .search{border-width:3px}
 /* ---- the cartoon sun ---- */
 .pad{border:0;background:none;box-shadow:none;overflow:visible;margin-top:44px;margin-bottom:34px;--gx:0px;--gy:0px;transform-origin:50% 88%;animation:ct-bounce 2.2s infinite;will-change:transform}
 .pad:has(.left.hit){--gx:-5px}.pad:has(.right.hit){--gx:5px}.pad:has(.up.hit){--gy:-6px}.pad:has(.down.hit){--gy:6px}
 .pad::before{display:none!important}
-.padfx{display:block!important;position:absolute;inset:-9%;z-index:0;pointer-events:none;border-radius:0;background:url("/remote/looks/hose-face.webp?v=84f213ec") center/100% 100% no-repeat;-webkit-mask:none;mask:none;filter:none}
-.padfx::before{content:"";position:absolute;inset:0;background:url("/remote/looks/hose-rays.webp?v=8489be13") center/100% 100% no-repeat;z-index:-1;
+.padfx{display:block!important;position:absolute;inset:-9%;z-index:0;pointer-events:none;border-radius:0;background:url("/remote/looks/hose-face.webp?v=feea5f56") center/100% 100% no-repeat;-webkit-mask:none;mask:none;filter:none}
+.padfx::before{content:"";position:absolute;inset:0;background:url("/remote/looks/hose-rays.webp?v=dbddb992") center/100% 100% no-repeat;z-index:-1;
   animation:ct-rays 2.2s infinite,ct-rayspin 4.4s steps(4) infinite;will-change:transform}
 /* squash on landing, stretch on take-off, float at the top, head-bob left then right */
 @keyframes ct-bounce{
@@ -2076,47 +2076,47 @@ html::after{z-index:40;opacity:.5;background:radial-gradient(2px 2px at 23% 31%,
   75% {translate:0 -2.5px;scale:1 1.003;rotate:.6deg;animation-timing-function:cubic-bezier(.5,0,.7,.6)}}
 @keyframes ct-rays{0%,50%,100%{scale:1.006}12%,62%{scale:.994}25%,75%{scale:1}}
 @keyframes ct-rayspin{0%{rotate:0deg}25%{rotate:1deg}50%{rotate:0deg}75%{rotate:-1deg}}
-.pad::after{z-index:1;-webkit-mask:radial-gradient(closest-side,transparent 56%,#000 58%);mask:radial-gradient(closest-side,transparent 56%,#000 58%);background:conic-gradient(from calc(var(--a,0deg) - 45deg),transparent 0deg,rgba(248,248,248,.45) 30deg,rgba(248,248,248,.45) 60deg,transparent 90deg)}
-.pad .ar{z-index:2;color:#191919;filter:drop-shadow(0 0 3px #f7f7f7) drop-shadow(0 0 1px #f7f7f7)}
+.pad::after{z-index:1;-webkit-mask:radial-gradient(closest-side,transparent 56%,#000 58%);mask:radial-gradient(closest-side,transparent 56%,#000 58%);background:conic-gradient(from calc(var(--a,0deg) - 45deg),transparent 0deg,rgba(255,248,230,.45) 30deg,rgba(255,248,230,.45) 60deg,transparent 90deg)}
+.pad .ar{z-index:2;color:#22160f;filter:drop-shadow(0 0 3px #fff6e4) drop-shadow(0 0 1px #fff6e4)}
 .pad .ar svg{stroke-width:3.4}
-.pad .ar.hit{color:#646464}
+.pad .ar.hit{color:#d8352a}
 .pad .ok{z-index:3;left:25%;top:25%;width:50%;height:50%;border:0;font-size:0;color:transparent;overflow:visible;
-  background:url("/remote/looks/hose-pupil.webp?v=cf8cbf82") calc(36.18% + var(--gx)) calc(28.74% + var(--gy))/13.2% 22.4% no-repeat,url("/remote/looks/hose-pupil.webp?v=cf8cbf82") calc(63.82% + var(--gx)) calc(28.74% + var(--gy))/13.2% 22.4% no-repeat,
-    url("/remote/looks/hose-eyew.webp?v=dd5c25a2") 32.24% 19.6%/24% 37.5% no-repeat,url("/remote/looks/hose-eyew.webp?v=dd5c25a2") 67.76% 19.6%/24% 37.5% no-repeat;transition:transform .45s cubic-bezier(.3,1.12,.4,1)}
+  background:url("/remote/looks/hose-pupil.webp?v=b1a6305b") calc(36.18% + var(--gx)) calc(28.74% + var(--gy))/13.2% 22.4% no-repeat,url("/remote/looks/hose-pupil.webp?v=b1a6305b") calc(63.82% + var(--gx)) calc(28.74% + var(--gy))/13.2% 22.4% no-repeat,
+    url("/remote/looks/hose-eyew.webp?v=1a8a77d0") 32.24% 19.6%/24% 37.5% no-repeat,url("/remote/looks/hose-eyew.webp?v=1a8a77d0") 67.76% 19.6%/24% 37.5% no-repeat;transition:transform .45s cubic-bezier(.3,1.12,.4,1)}
 .pad .ok::before{display:block;content:"";position:absolute;left:24.5%;width:51%;top:12.25%;height:37.5%;border-radius:0;transform:scaleY(0);transform-origin:50% 0;
-  background:radial-gradient(closest-side,#f0f0f0 91%,#191919 92.5% 97.5%,transparent 99%) left/47.06% 100% no-repeat,radial-gradient(closest-side,#eeeeee 91%,#191919 92.5% 97.5%,transparent 99%) right/47.06% 100% no-repeat;
+  background:radial-gradient(closest-side,#fefe85 91%,#22160f 92.5% 97.5%,transparent 99%) left/47.06% 100% no-repeat,radial-gradient(closest-side,#fefe72 91%,#22160f 92.5% 97.5%,transparent 99%) right/47.06% 100% no-repeat;
   animation:ct-blink 4.2s steps(1) infinite;opacity:1}
 @keyframes ct-blink{0%,92%{transform:scaleY(0)}93%,96%{transform:scaleY(1)}97%,100%{transform:scaleY(0)}}
-.pad .ok::after{content:"";position:absolute;left:18%;right:18%;top:61%;height:32%;background:url("/remote/looks/hose-grin.webp?v=5c8e8c5f") center/100% 100% no-repeat;pointer-events:none}
+.pad .ok::after{content:"";position:absolute;left:18%;right:18%;top:61%;height:32%;background:url("/remote/looks/hose-grin.webp?v=af47dec7") center/100% 100% no-repeat;pointer-events:none}
 .pad .ok.hit{transform:scale(1.04,.95)}
-.pad .ok.hit::after{background-image:url("/remote/looks/hose-laugh.webp?v=6afce666")}
-.padhint{color:#191919;font-weight:700;background:var(--paper);border:2px solid #191919;border-radius:999px;width:max-content;max-width:100%;margin:6px auto 16px;padding:3px 10px}
+.pad .ok.hit::after{background-image:url("/remote/looks/hose-laugh.webp?v=e347a808")}
+.padhint{color:#22160f;font-weight:700;background:var(--paper);border:2px solid #22160f;border-radius:999px;width:max-content;max-width:100%;margin:6px auto 16px;padding:3px 10px}
 /* keys: chunky ink buttons that squash when pressed */
-.key{color:#191919;font-weight:800;text-shadow:0 0 4px #f2f2f2,0 0 2px #f2f2f2}
-.key svg{border:3px solid #191919;box-shadow:inset 0 -5px 0 rgba(109,109,109,.18),0 4px 0 #191919;transition:transform .45s cubic-bezier(.3,1.12,.4,1)}
+.key{color:#22160f;font-weight:800;text-shadow:0 0 4px #fbf1dc,0 0 2px #fbf1dc}
+.key svg{border:3px solid #22160f;box-shadow:inset 0 -5px 0 rgba(150,100,50,.18),0 4px 0 #22160f;transition:transform .45s cubic-bezier(.3,1.12,.4,1)}
 .key.prs svg,.key:active svg{transform:scale(1.05,.92);transition:transform .06s}
-#kclose svg{color:#646464}
+#kclose svg{color:#d8352a}
 nav{border-width:3px}
-nav button.on{box-shadow:inset 0 0 0 2px #191919,inset 0 -4px 0 rgba(0,0,0,.18)}
-.card .pw{border:3px solid #191919;border-radius:14px;box-shadow:0 4px 0 #191919}
-.card.sel .pw{border-color:var(--acc);box-shadow:0 0 0 3px #191919,0 6px 0 #191919}
-.card .pw .sc{background:var(--air);color:#191919;border:2px solid #191919}
-.gh{color:#191919}.gh::after{background:#191919;height:3px;border-radius:2px}
+nav button.on{box-shadow:inset 0 0 0 2px #22160f,inset 0 -4px 0 rgba(0,0,0,.18)}
+.card .pw{border:3px solid #22160f;border-radius:14px;box-shadow:0 4px 0 #22160f}
+.card.sel .pw{border-color:var(--acc);box-shadow:0 0 0 3px #22160f,0 6px 0 #22160f}
+.card .pw .sc{background:var(--air);color:#22160f;border:2px solid #22160f}
+.gh{color:#22160f}.gh::after{background:#22160f;height:3px;border-radius:2px}
 .dbg{display:none}
-.dhead .pw{border:4px solid #191919}
-.np .art{border:4px solid #191919;border-radius:20px;box-shadow:0 6px 0 #191919}
-.np .st8{color:#191919}
-.ctl button{color:#191919}
-.ctl .big{border:3px solid #191919;background:var(--t-pri);color:#f7f7f7;box-shadow:inset 0 -5px 0 rgba(0,0,0,.18),0 5px 0 #191919}
+.dhead .pw{border:4px solid #22160f}
+.np .art{border:4px solid #22160f;border-radius:20px;box-shadow:0 6px 0 #22160f}
+.np .st8{color:#22160f}
+.ctl button{color:#22160f}
+.ctl .big{border:3px solid #22160f;background:var(--t-pri);color:#fff6e4;box-shadow:inset 0 -5px 0 rgba(0,0,0,.18),0 5px 0 #22160f}
 .toast::before{background:var(--acc);box-shadow:none}
-input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--acc) var(--p,0%),rgba(25,25,25,.2) var(--p,0%))}
-input[type=range]::-webkit-slider-thumb{background:#f2f2f2;box-shadow:0 0 0 3px #191919}
+input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--acc) var(--p,0%),rgba(34,22,15,.2) var(--p,0%))}
+input[type=range]::-webkit-slider-thumb{background:#fbf1dc;box-shadow:0 0 0 3px #22160f}
 .prs{filter:none!important}
 .btn,.ep,.pcrow,.copy,.seas button,nav button,.hbtn{transition:transform .45s cubic-bezier(.3,1.12,.4,1)}
 .btn.prs,.seas button.prs,nav button.prs,.hbtn.prs{transform:scale(1.04,.94)!important;transition:transform .06s!important}
 .rip{display:none}
-html.lk-cartoon #bgcard .bgopt.pri{background:radial-gradient(26% 7% at 24% 9%,rgba(255,255,255,.8) 94%,rgba(255,255,255,0) 100%),radial-gradient(130% 100% at 30% 10%,color-mix(in srgb,var(--acc) 55%,#f7f7f7) 0,var(--acc) 52%,color-mix(in srgb,var(--acc) 70%,#000) 100%)}
-html.lk-cartoon #bgcard .bgopt{box-shadow:inset 0 -4px 0 rgba(0,0,0,.12),0 4px 0 #191919}
+html.lk-cartoon #bgcard .bgopt.pri{background:radial-gradient(26% 7% at 24% 9%,rgba(255,255,255,.8) 94%,rgba(255,255,255,0) 100%),radial-gradient(130% 100% at 30% 10%,color-mix(in srgb,var(--acc) 55%,#fff6e4) 0,var(--acc) 52%,color-mix(in srgb,var(--acc) 70%,#000) 100%)}
+html.lk-cartoon #bgcard .bgopt{box-shadow:inset 0 -4px 0 rgba(0,0,0,.12),0 4px 0 #22160f}
 @media (prefers-reduced-motion:reduce){.pad,.padfx::before,.lkdeco *,body::after,html::after{animation:none!important}}
 </style>
 <style id="lk-axolotl">/* ===== Axolotl: a cute pixel-art pond. Everything is pixel art: notched pixel panels with bevels, a pixel font,
@@ -2202,6 +2202,18 @@ input[type=range]::-webkit-slider-thumb{border-radius:0!important}
 @keyframes ax-in{from{opacity:0;transform:translateY(12px)}}
 .rip i{border-radius:0;background:rgba(255,255,255,.5)}
 .pad .ok{overflow:visible}
+/* smooth motion: a 24-frame swim cycle, and everything else glides instead of stepping */
+html::after,main::after{background-image:url("/remote/looks/axo-swim2.webp?v=49d28846")}
+html::after{background-size:3456px 88px;animation:ax-path 30s linear infinite,ax-swim .85s steps(24) infinite}
+main::after{background-size:2592px 66px;animation:ax-path2 41s linear -12s infinite,ax-swim2 .95s steps(24) infinite}
+@keyframes ax-swim{to{background-position:-3456px 0}}
+@keyframes ax-swim2{to{background-position:-2592px 0}}
+body::after{animation:ax-up 10s linear infinite}
+.pad{animation:ax-float 4s ease-in-out infinite}
+.pad::before{animation:ax-ripple 3s ease-out infinite}
+.pad .ok{animation:ax-bob 1.2s ease-in-out infinite}
+.seg .pill{transition:left .32s cubic-bezier(.3,1.25,.5,1),width .32s cubic-bezier(.3,1.25,.5,1)}
+.page.enter{animation:ax-in .26s ease-out both}
 </style>
 <style id="lk-electric">/* ===== Electricity - "Graphite": a dark graphite instrument; a storm far off behind smoked glass that softly lights up
    now and then; the pad is a real plasma globe set in a smoked-glass bezel; one electric accent, used sparingly ===== */
@@ -2431,6 +2443,117 @@ html #sets #lkcred summary::-webkit-details-marker{display:none}
 html #sets #lkcred summary::after{content:" +";letter-spacing:0}html #sets #lkcred[open] summary::after{content:" –"}
 html #sets #lkcred p{margin:0 2px 8px}html #sets #lkcred p b{color:#d8d5e4;font-weight:800}
 html #sets #lkcred a{color:#b9b4d0;text-decoration:underline;text-underline-offset:2px}
+/* the phone player's middle play / pause: the looks that draw the remote's OK button as artwork (Rubber Hose, Axolotl,
+   Space, Water, Electricity, Ice) left it see-through here, so over a film it gets its own clear round button */
+html:is(.lk-space,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) #vplay .vbig{background:rgba(0,0,0,.5)!important;color:#fff!important;
+  border:2.5px solid rgba(255,255,255,.92)!important;box-shadow:0 0 0 7px color-mix(in srgb,var(--acc) 28%,transparent),0 16px 40px -10px rgba(0,0,0,.8)!important;
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);opacity:1;filter:none!important;image-rendering:auto}
+html:is(.lk-space,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) #vplay .vbig::before,html:is(.lk-space,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) #vplay .vbig::after{display:none!important}
+#vplay .vbig svg{fill:currentColor;width:44%;height:44%}
+#vplay.buf .vbig{opacity:0}
+#vplay.buf.paused .vbig{opacity:1}
+#vplay.paused .vspin{opacity:0}
+/* the phone player's subtitles */
+.vsubs{position:absolute;left:4%;right:4%;bottom:calc(7% + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:2px;
+  pointer-events:none;text-align:center;transition:bottom .28s}
+#vplay:not(.idle) .vsubs{bottom:calc(150px + env(safe-area-inset-bottom))}
+@media (max-height:500px){#vplay:not(.idle) .vsubs{bottom:calc(118px + env(safe-area-inset-bottom))}}
+.vsubs span{display:inline;padding:2px 9px;border-radius:6px;background:rgba(0,0,0,.62);color:#fff;font:700 var(--subsz,19px)/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  text-shadow:0 1px 3px #000;-webkit-box-decoration-break:clone;box-decoration-break:clone;white-space:pre-line}
+.vsubs.top{bottom:auto!important;top:calc(70px + env(safe-area-inset-top))}
+.vsubs.sm{--subsz:15px}.vsubs.lg{--subsz:25px}.vsubs.xl{--subsz:32px}
+@media (min-width:700px){.vsubs{--subsz:24px}.vsubs.sm{--subsz:19px}.vsubs.lg{--subsz:31px}.vsubs.xl{--subsz:40px}}
+#vmenu .vsheet{max-height:85vh;overflow-y:auto;overscroll-behavior:contain}
+.vsubnote{margin:-6px 2px 14px;font-size:12.5px;opacity:.7;line-height:1.4}
+.vsubnote:empty{display:none}
+</style>
+<style id="vplay-looks">/* ===== the phone's own video player dressed in the current look (the themed looks; Afterglow, Classic and Glass have their own) ===== */
+html:is(.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) #vplay{
+  --vbar:color-mix(in srgb,var(--bg) 94%,transparent);--vbtn:var(--t-btn);--vbr:var(--t-r);--vbw:var(--t-bw);--vpb:var(--t-pb);--vsh:var(--t-psh);color:var(--text)}
+html:is(.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) #vplay .vtop{background:linear-gradient(180deg,var(--vbar),transparent)}
+html:is(.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) #vplay .vbot{background:linear-gradient(0deg,var(--vbar) 55%,transparent)}
+html:is(.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) #vplay :is(.vbtn,.vskip,.vchip,.valt,.vtracks button,.vspeeds button,#vmenux){
+  background:var(--vbtn);color:var(--t-bcol,var(--text));border:var(--vbw) solid var(--vpb);box-shadow:var(--vsh);-webkit-backdrop-filter:var(--t-blur);backdrop-filter:var(--t-blur)}
+html:is(.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) #vplay :is(.vchip,.valt,#vmenux,.vspeeds button){border-radius:var(--vbr)}
+html:is(.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) #vplay :is(.vchip.on,.vspeeds button.on,.vtracks button.on,.vgo,.vresume button){
+  background:var(--t-pri);color:var(--t-pricol);border-color:transparent}
+html:is(.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) #vplay .vtt b{font-family:var(--display);font-weight:var(--t-hw);color:var(--text);text-shadow:none}
+html:is(.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) #vplay .vtt small{color:var(--mute)}
+html:is(.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) #vplay :is(.vresume,.vhud,.vflash span){
+  background:var(--t-panel);color:var(--text);border:var(--vbw) solid var(--vpb);box-shadow:var(--vsh)}
+html:is(.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) #vplay .vflash span{font-family:var(--display)}
+html:is(.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) #vplay .vbar i{background:color-mix(in srgb,var(--text) 26%,transparent)}
+html:is(.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) #vseek::-webkit-slider-runnable-track{
+  background:linear-gradient(90deg,var(--acc),var(--acc2) var(--p,0%),color-mix(in srgb,var(--text) 16%,transparent) var(--p,0%))}
+html:is(.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) #vseek::-webkit-slider-thumb{background:var(--solid);border:2px solid var(--acc)}
+html:is(.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) #vplay :is(.vmenu,.verr){background:color-mix(in srgb,var(--bg) 70%,rgba(0,0,0,.6))}
+html:is(.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) #vplay .vsheet h4{color:var(--dim);font-family:var(--display)}
+html:is(.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) #vplay .vmi{color:var(--text)}
+html:is(.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice) #vplay .vspin{border-color:color-mix(in srgb,var(--text) 15%,transparent);border-top-color:var(--acc)}
+
+/* Space: hairline glass over the stars */
+html.lk-space #vplay{--vbar:rgba(4,5,10,.9)}
+html.lk-space #vplay .vbot{background:linear-gradient(0deg,rgba(4,5,10,.92) 40%,transparent),url("/remote/looks/space-stars1.webp?v=33147bf3") center bottom/cover}
+html.lk-space #vplay .vbot{-webkit-mask:linear-gradient(0deg,#000 60%,transparent);mask:linear-gradient(0deg,#000 60%,transparent)}
+html.lk-space #vplay .vtt b{letter-spacing:.04em}
+
+/* Retro 98: a navy title bar on top, a grey toolbar below, bevelled buttons, a sunken seek bar */
+html.lk-win98 #vplay{--vbr:0;--vsh:var(--bev);--vbw:0px;--vbtn:#c0c0c0;font-family:Tahoma,"Segoe UI",sans-serif}
+html.lk-win98 #vplay .vtop{background:linear-gradient(90deg,#000080,#1084d0);padding-bottom:calc(8px);box-shadow:0 2px 0 #c0c0c0}
+html.lk-win98 #vplay .vtop :is(.vtt b,.vtt small){color:#fff;font-family:Tahoma,sans-serif}
+html.lk-win98 #vplay .vtop .vbtn{width:34px;height:30px;border-radius:0;color:#000}
+html.lk-win98 #vplay .vbot{background:#c0c0c0;box-shadow:inset 0 2px #dfdfdf,inset 0 1px #fff;padding-top:10px;color:#000}
+html.lk-win98 #vplay .vskip{border-radius:0;color:#000}
+html.lk-win98 #vplay .vbig{border-radius:0!important;background:#c0c0c0!important;color:#000!important;box-shadow:var(--bev)!important;border:0!important}
+html.lk-win98 #vplay .vbar{height:28px}
+html.lk-win98 #vseek::-webkit-slider-runnable-track{height:8px;border-radius:0;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff;
+  background:linear-gradient(90deg,#000080 var(--p,0%),#fff var(--p,0%))}
+html.lk-win98 #vseek::-webkit-slider-thumb{width:12px;height:24px;margin-top:-8px;border-radius:0;background:#c0c0c0;border:0;box-shadow:var(--bev)}
+html.lk-win98 #vplay :is(.vchip.on,.vspeeds button.on,.vtracks button.on){box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #0a0a0a}
+html.lk-win98 #vplay :is(.vsheet,.vcard){border-radius:0;box-shadow:var(--bev);padding-top:30px;position:relative}
+html.lk-win98 #vplay :is(.vsheet,.vcard)::before{content:"";position:absolute;left:3px;right:3px;top:3px;height:20px;background:linear-gradient(90deg,#000080,#1084d0)}
+
+/* 60s: a cream paper deck along the bottom with a rounded lip, uppercase titles */
+html.lk-sixties #vplay .vbot{background:#fbf6ec;border-radius:26px 26px 0 0;box-shadow:0 -1px 0 #e3d4b9,0 -20px 40px -20px rgba(80,50,20,.5);padding-top:14px}
+html.lk-sixties #vplay .vtop{background:linear-gradient(180deg,rgba(242,232,213,.95),transparent)}
+html.lk-sixties #vplay .vtt b{text-transform:uppercase;letter-spacing:.08em}
+html.lk-sixties #vplay .vskip{background:#fbf6ec;border:2px solid #2c2117;color:#2c2117}
+
+/* Water: bubbly glass controls, caustic light on the deck */
+html.lk-water #vplay{--vbar:rgba(3,38,64,.92)}
+html.lk-water #vplay .vbot::before{content:"";position:absolute;inset:0;z-index:-1;background:url("/remote/looks/water-caus2.webp?v=e53805e3") center/cover;opacity:.18;pointer-events:none}
+html.lk-water #vplay :is(.vskip,.vbtn){background:radial-gradient(circle at 34% 26%,rgba(255,255,255,.55) 0 8%,transparent 30%),rgba(40,130,185,.45);border:1.5px solid rgba(190,245,255,.5)}
+html.lk-water #vseek::-webkit-slider-thumb{background:radial-gradient(circle at 34% 30%,#fff 0 18%,#a8f6ff 40%,#3cc9f2);border:0}
+
+/* Rubber Hose: paper, thick ink outlines, a cartoon title card font */
+html.lk-cartoon #vplay{--vbar:rgba(251,241,220,.96);--vbtn:var(--air);--vbw:3px;--vpb:#22160f;--vsh:0 3px 0 #22160f}
+html.lk-cartoon #vplay .vbot{background:var(--paper);border-top:3px solid #22160f}
+html.lk-cartoon #vplay .vtop{background:var(--paper);border-bottom:3px solid #22160f;padding-bottom:10px}
+html.lk-cartoon #vplay .vtt b{font-weight:400;font-size:20px}
+html.lk-cartoon #vseek::-webkit-slider-runnable-track{height:8px;border:2.5px solid #22160f;background:linear-gradient(90deg,#22160f var(--p,0%),#fbf1dc var(--p,0%))}
+html.lk-cartoon #vseek::-webkit-slider-thumb{width:22px;height:22px;margin-top:-9px;background:#fff6e4;border:3px solid #22160f}
+html.lk-cartoon #vplay :is(.vsheet,.vcard){border:3px solid #22160f;box-shadow:0 5px 0 #22160f}
+
+/* Axolotl: pixel panels, pixel font, square everything */
+html.lk-axolotl #vplay{--vbr:0;--vbw:3px;--vpb:#5a1f45;--vsh:var(--bev);--vbar:rgba(255,246,251,.97);font-family:"Pixelify Sans",monospace}
+html.lk-axolotl #vplay .vbot{background:#fff6fb;border-top:3px solid #5a1f45;box-shadow:inset 0 4px 0 #fff;padding-top:12px}
+html.lk-axolotl #vplay .vtop{background:#ffe3ef;border-bottom:3px solid #5a1f45;padding-bottom:10px}
+html.lk-axolotl #vplay :is(.vbtn,.vskip,.vbig){border-radius:0!important}
+html.lk-axolotl #vplay .vbig{background:#ff5c9e!important;color:#fff!important;border:3px solid #5a1f45!important;box-shadow:inset -5px -5px 0 #d43c7c,inset 5px 5px 0 #ff9ec4!important}
+html.lk-axolotl #vseek::-webkit-slider-runnable-track{height:9px;border-radius:0;border:3px solid #5a1f45;background:linear-gradient(90deg,#ff5c9e var(--p,0%),#ffe3ef var(--p,0%))}
+html.lk-axolotl #vseek::-webkit-slider-thumb{width:16px;height:22px;margin-top:-9px;border-radius:0;background:#fff6fb;border:3px solid #5a1f45}
+html.lk-axolotl #vplay :is(.vsheet,.vcard,.vtracks button,.vspeeds button){border-radius:0}
+
+/* Electricity: graphite deck with a live cyan edge */
+html.lk-electric #vplay{--vbar:rgba(6,8,12,.94)}
+html.lk-electric #vplay .vbot{box-shadow:inset 0 1px 0 color-mix(in srgb,var(--acc) 45%,transparent)}
+html.lk-electric #vseek::-webkit-slider-runnable-track{box-shadow:0 0 10px -1px var(--acc)}
+html.lk-electric #vplay .vchip.on{box-shadow:0 0 16px -3px var(--acc)}
+
+/* Ice: frosted white deck */
+html.lk-ice #vplay{--vbar:rgba(248,251,254,.95)}
+html.lk-ice #vplay .vbot{background:linear-gradient(0deg,rgba(248,251,254,.97) 60%,transparent),url("/remote/looks/ice-frost.webp?v=b4d45c8a") center bottom/cover;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+html.lk-ice #vplay :is(.vskip,.vbtn){background:rgba(255,255,255,.8);color:#0e2238;border:1px solid rgba(80,120,170,.2)}
 </style>
 <script>
 /* which look: picked in Settings, remembered by the app (shared by every PC) */
@@ -2541,6 +2664,7 @@ html #sets #lkcred a{color:#b9b4d0;text-decoration:underline;text-underline-offs
   <div class="vtap" id="vtap"><div class="vflash l" id="vfl"><span>−10 s</span></div><div class="vflash r" id="vfr"><span>+10 s</span></div></div>
   <div class="vspin" id="vspin"></div>
   <div class="vhud hidden" id="vhud"></div>
+  <div class="vsubs" id="vsubt"></div>
   <div class="vui" id="vui">
     <div class="vtop">
       <button class="vbtn" id="vx" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18 9 12l6-6"/></svg></button>
@@ -2560,6 +2684,7 @@ html #sets #lkcred a{color:#b9b4d0;text-decoration:underline;text-underline-offs
         <button class="vchip" id="vrot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M2 12a10 10 0 0 0 5 8.6M22 12A10 10 0 0 0 17 3.4"/></svg><span>Auto-rotate</span></button>
         <button class="vchip" id="vq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 18h3v-4H4zM10.5 18h3V10h-3zM17 18h3V5h-3z"/></svg><span>Original</span></button>
         <button class="vchip hidden" id="vaud"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg><span>Audio</span></button>
+        <button class="vchip" id="vcc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M10 10.2a2.4 2.4 0 1 0 0 3.6M17 10.2a2.4 2.4 0 1 0 0 3.6"/></svg><span>Subtitles</span></button>
         <button class="vchip" id="vspeed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 14l4-4"/><path d="M3.5 18a10 10 0 1 1 17 0"/></svg><span>1×</span></button>
         <button class="vchip hidden" id="vnext"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg><span>Next episode</span></button>
         <button class="vchip" id="vtv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg><span>Continue on TV</span></button>
@@ -2571,7 +2696,9 @@ html #sets #lkcred a{color:#b9b4d0;text-decoration:underline;text-underline-offs
     <b id="verrt">This video can't play in the app</b><p id="verrp">Its picture or sound format (common with 4K, HDR, DTS or Dolby files) isn't supported here.</p>
     <button class="vgo" id="vext">Open in VLC / another player</button><button class="valt" id="vtv2">Play it on the TV instead</button><button class="valt" id="vclose2">Close</button></div></div>
   <div class="vmenu hidden" id="vmenu"><div class="vsheet">
-    <div id="vaudbox" class="hidden"><h4>Audio</h4><div class="vtracks" id="vauds"></div></div>
+    <div id="vaudbox"><h4>Audio</h4><div class="vtracks" id="vauds"></div><p class="vsubnote" id="vaudnote"></p></div>
+    <div id="vsubbox"><h4>Subtitles</h4><div class="vtracks" id="vsubl"></div><p class="vsubnote" id="vsubnote"></p>
+      <div class="vspeeds" id="vsubsz"></div></div>
     <h4>Quality</h4><div class="vspeeds" id="vqs"></div><p class="vqnote" id="vqnote"></p>
     <h4>Playback speed</h4><div class="vspeeds" id="vspeeds"></div>
     <button class="vmi" id="vopenext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg>Open in VLC / another player</button>
@@ -2592,7 +2719,7 @@ html #sets #lkcred a{color:#b9b4d0;text-decoration:underline;text-underline-offs
     <button class="lookc" data-look="win98"><span class="lkp gen" style="--pb:#008080;--pd:#c0c0c0;--pk:#c0c0c0;--pn:#c0c0c0;--pa:linear-gradient(90deg,#000080,#1084d0);--pr:0"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>Retro 98<i></i></b><small>The old desktop: windows and a taskbar</small></button>
     <button class="lookc" data-look="sixties"><span class="lkp gen" style="--pb:radial-gradient(circle at 105% 0%,#e9b44c 0 40%,transparent 41%),radial-gradient(circle at 110% 90%,#d4592a 0 30%,transparent 31%),#f2e8d5;--pd:url(/remote/looks/sixties-record.webp?v=ebc04797) center/100% 100%;--pk:transparent;--pn:#fbf6ec;--pa:#d4592a;--pr:50%"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>60s<i></i></b><small>Mid-century: warm paper, bold calm shapes</small></button>
     <button class="lookc" data-look="water"><span class="lkp gen" style="--pb:url(/remote/looks/water-sea.webp?v=bcfe94f3) center/cover;--pd:url(/remote/looks/water-orb.webp?v=eb084a65) center/100% 100%;--pk:radial-gradient(closest-side,rgba(60,170,230,.4),rgba(230,252,255,.8) 96%,transparent);--pn:transparent;--pa:#5ee6ff;--pr:50%"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>Water<i></i></b><small>Underwater: rays, bubbles, fish</small></button>
-    <button class="lookc" data-look="cartoon"><span class="lkp gen" style="--pb:url(/remote/looks/hose-card.webp?v=fa0cb9f7) center/cover;--pd:none;--pk:transparent;--pn:#efefef;--pa:#2a2a2a;--pr:50%"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>Rubber Hose<i></i></b><small>Black-and-white 1930s cartoon</small></button>
+    <button class="lookc" data-look="cartoon"><span class="lkp gen" style="--pb:url(/remote/looks/hose-card.webp?v=d0361673) center/cover;--pd:none;--pk:transparent;--pn:#fbf1dc;--pa:#d8352a;--pr:50%"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>Rubber Hose<i></i></b><small>Black-and-white 1930s cartoon</small></button>
     <button class="lookc" data-look="axolotl"><span class="lkp gen" style="--pb:url(/remote/looks/axo-bg.webp?v=b1bc5c3f) center bottom/cover;--pd:url(/remote/looks/axo-pad.webp?v=fb333e76) center/100% 100%;--pk:url(/remote/looks/axo-face.webp?v=08fba2a8) 0 0/200% 100% no-repeat;--pn:#fff6fb;--pa:#ff5c9e;--pr:0"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>Axolotl<i></i></b><small>Pixel-art pond with axolotl pals</small></button>
     <button class="lookc" data-look="electric"><span class="lkp gen" style="--pb:linear-gradient(rgba(6,8,12,.5),#06080c),url(/remote/looks/elec-bg.webp?v=7dcfb529) center/cover;--pd:url(/remote/looks/elec-plasma0.webp?v=ef48dd66) center/contain no-repeat,#06040c;--pk:rgba(10,12,18,.8);--pn:#151a21;--pa:#47d4ff;--pr:50%"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>Electricity<i></i></b><small>Graphite: smoked glass and a plasma globe</small></button>
     <button class="lookc" data-look="ice"><span class="lkp gen" style="--pb:url(/remote/looks/ice-frost.webp?v=b4d45c8a) center/cover;--pd:url(/remote/looks/ice-disc.webp?v=4c7c5cc6) center/100% 100%;--pk:#fff;--pn:rgba(255,255,255,.92);--pa:#2f6fc0;--pr:50%"><span class="t"></span><span class="d"></span><span class="n"><i></i><i></i><i></i><i></i></span></span><b>Ice<i></i></b><small>Glacier: frosted white and clear ice</small></button>
@@ -3166,7 +3293,7 @@ async function drawEps() {
 const fmtT = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
 const epOf = p => { const m = /s(\d{1,2})\s*e(\d{1,3})/i.exec(String(p).split(/[\\/]/).pop() || ""); return m ? `S${+m[1]} E${String(+m[2]).padStart(2, "0")}` : ""; };
 const V = {path: "", show: null, url: "", mime: "", title: "", fit: +(store("mgvfit") || 0), rot: 0, speed: 1, fs: false, list: [], idx: -1, nextT: 0,
-  tracks: [], adef: null, atrack: null,
+  tracks: [], adef: null, atrack: null, subs: [], sub: null, burn: null,
   q: "orig", mode: "auto", small: "", dur: 0, base: 0, ff: false, pend: 0, fixAudio: false, size: 0, loadedAt: 0, stalls: [], stallAt: 0};
 /* quality: the original file, or a smaller copy the PC makes on the fly (for mobile data / away from home) */
 const QS = [["auto", "Auto"], ["orig", "Original"], ["1080", "1080p"], ["720", "720p"], ["480", "480p"]];
@@ -3191,21 +3318,22 @@ async function autoPick() {
 const QNOTE = {orig: "Best picture, uses the most data", "1080": "About 2.3 GB an hour", "720": "About 1.2 GB an hour - good on 5G", "480": "About 0.5 GB an hour - weak signal"};
 const isLanHost = h => /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.|127\.|localhost)/.test(h);
 const awayKey = () => isLanHost(location.hostname) ? "mgq2:home" : "mgq2:away";
-const isSmall = () => !!V.small && (V.q !== "orig" || V.fixAudio || (V.atrack != null && V.atrack !== V.adef));   // "Original" still goes through the PC when its sound needs converting
+const isSmall = () => !!V.small && (V.q !== "orig" || V.fixAudio || V.burn != null || (V.atrack != null && V.atrack !== V.adef));
+const effQ = () => V.burn != null && V.q === "orig" ? "1080" : V.q;     // picture subtitles painted in = a new picture, not a copy   // "Original" still goes through the PC when its sound needs converting
 const tNow = () => (isSmall() ? V.base : 0) + ($("#vvid").currentTime || 0);
 const tDur = () => isSmall() ? V.dur : $("#vvid").duration;
 // HEVC (H.265): same data, clearly better picture - when this phone can play it and the PC can make it
 const PHONE_HEVC = (() => { try { const v = document.createElement("video"); return !!(v.canPlayType('video/mp4; codecs="hvc1.1.6.L120.90"') || (window.MediaSource && MediaSource.isTypeSupported('video/mp4; codecs="hvc1.1.6.L120.90"'))); } catch (_) { return false; } })();
-const useHevc = () => PHONE_HEVC && V.hevc && !store("mgnohevc") && V.q !== "orig";
+const useHevc = () => PHONE_HEVC && V.hevc && !store("mgnohevc") && effQ() !== "orig";
 const QCAP = {"1080": 6000, "720": 3000, "480": 1200};         // kbit/s each quality is allowed to use
 function qRate() {                                             // in Auto: use ~65% of the measured line, up to the quality's cap
-  const cap = QCAP[V.q] || 3000;
+  const cap = V.burn != null && V.q === "orig" ? 8000 : QCAP[V.q] || 3000;
   return V.mode === "auto" && V.mbps ? Math.max(500, Math.min(cap, Math.round(V.mbps * 650))) : cap;
 }
-const smallUrl = t => location.origin + V.small + `&q=${V.q}&ss=${(Math.floor(t * 1000) / 1000 + 0.001).toFixed(3)}` + (V.atrack != null ? `&a=${V.atrack}` : "") + (V.q === "orig" ? "" : `&b=${qRate()}${useHevc() ? "&c=hevc" : ""}`);
+const smallUrl = t => location.origin + V.small + `&q=${effQ()}&ss=${(Math.floor(t * 1000) / 1000 + 0.001).toFixed(3)}` + (V.atrack != null ? `&a=${V.atrack}` : "") + (V.burn != null ? `&sb=${V.burn}` : "") + (effQ() === "orig" ? "" : `&b=${qRate()}${useHevc() ? "&c=hevc" : ""}`);
 async function loadAt(t) {                                   // (re)start the video at t seconds in the current quality
   const v = $("#vvid"); $("#vplay").classList.add("buf"); V.loadedAt = performance.now(); V.stallAt = 0;
-  if (isSmall() && V.q === "orig" && t > 0) {                 // picture copied as-is: it starts on the keyframe before t
+  if (isSmall() && effQ() === "orig" && t > 0) {                 // picture copied as-is: it starts on the keyframe before t
     const want = t, r = await post("seekpoint", {path: V.path, t}).catch(() => null);
     t = r && r.t != null ? +r.t : t;
     if (Math.abs(t - want) > 0.5) V.base = t;
@@ -3280,13 +3408,100 @@ function setTrack(i) {
   const at = tNow(); V.atrack = i; if (t.lang) store("mgalang", t.lang);
   loadAt(at); drawAuds(); audLabel(); hud(trackName(t), 1600);
 }
-function audLabel() { const t = V.tracks.find(x => x.i === (V.atrack ?? V.adef)); $("#vaud").classList.toggle("hidden", V.tracks.length < 2); $("#vaud span").textContent = t ? (LANGS[t.lang] || "Audio") : "Audio"; }
+function audLabel() { const t = V.tracks.find(x => x.i === (V.atrack ?? V.adef)); $("#vaud").classList.remove("hidden"); $("#vaud span").textContent = t && V.tracks.length > 1 ? (LANGS[t.lang] || "Audio") : "Audio"; }
 function drawAuds() {
-  $("#vaudbox").classList.toggle("hidden", V.tracks.length < 2);
   const cur = V.atrack ?? V.adef;
+  $("#vaudnote").textContent = !V.ff ? "Picking a sound track needs ffmpeg on the PC (tap a smaller Quality below to set it up)." : V.tracks.length < 2 ? "This video has only one sound track." : "";
   $("#vauds").innerHTML = V.tracks.map(t => `<button class="${t.i === cur ? "on" : ""}" data-i="${t.i}">${esc(trackName(t))}</button>`).join("");
   $$("#vauds button").forEach(b => b.onclick = e => { e.stopPropagation(); buzz(8); setTrack(+b.dataset.i); });
 }
+/* ---- subtitles: text ones are fetched from the PC a few minutes at a time and drawn over the picture here;
+        picture ones (Blu-ray / DVD) are painted into the video by the PC ---- */
+const SUBW = 300;                                                // seconds of subtitles fetched at a time
+const SUBSZ = [["sm", "Small"], ["", "Medium"], ["lg", "Large"], ["xl", "Huge"]];
+const SB = {cues: [], got: new Set(), busy: new Set(), gen: 0, last: ""};
+function subName(x) {
+  const lang = LANGS[x.lang] ?? (x.lang ? x.lang.toUpperCase() : "");
+  // the track's own title, minus what's already said (its language, "Forced", "SDH")
+  const rest = (x.title || "").split(/[\s\-_.,()\[\]]+/).filter(w => w && !new RegExp("^(" + [lang, x.lang, "forced", "sdh", "cc", "subs?", "subtitles?"].filter(Boolean).join("|") + ")$", "i").test(w)).join(" ");
+  const extra = [x.forced ? "Forced" : "", x.sdh ? "SDH" : "", rest,
+    x.kind === "pic" ? "Picture" : "", x.file ? "File" : ""].filter(Boolean);
+  return [lang || "Unknown language", ...extra].join(" · ");
+}
+// what you picked last time (a language, or off), if this video has it
+function pickSub(subs) {
+  const want = store("mgsub"); if (!want || want === "off") return null;
+  const ok = subs.filter(x => x.lang === want && !x.forced);
+  return (ok.find(x => x.kind === "text" && !x.sdh) || ok.find(x => x.kind === "text") || ok[0] || null);
+}
+const SUBTS = x => { const p = x.trim().replace(",", ".").split(":").map(Number); return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p.length === 2 ? p[0] * 60 + p[1] : p[0] || 0; };
+function parseVtt(txt) {
+  const out = [];
+  for (const block of String(txt || "").replace(/\r/g, "").split(/\n{2,}/)) {
+    const lines = block.split("\n"), i = lines.findIndex(l => l.includes("-->")); if (i < 0) continue;
+    const m = /([\d:.,]+)\s*-->\s*([\d:.,]+)(.*)/.exec(lines[i]); if (!m) continue;
+    let t = lines.slice(i + 1).join("\n").replace(/\{\\[^}]*\}/g, "").replace(/\\N/gi, "\n").trim(); if (!t) continue;
+    t = esc(t.replace(/<(?!\/?[ibu]>)[^>]*>/gi, "")).replace(/&lt;(\/?[ibu])&gt;/gi, "<$1>");
+    const ln = /line:\s*(-?\d+)(%?)/.exec(m[3] || "");
+    out.push({a: SUBTS(m[1]), b: SUBTS(m[2]), t, top: !!ln && (ln[2] ? +ln[1] < 40 : +ln[1] >= 0 && +ln[1] < 5)});
+  }
+  return out;
+}
+async function loadSubs(at) {
+  const x = V.subs.find(s => s.id === V.sub); if (!x || x.kind !== "text") return;
+  const gen = SB.gen, keys = x.file ? ["all"] : [Math.floor(at / SUBW), ...(at % SUBW > SUBW - 90 ? [Math.floor(at / SUBW) + 1] : [])];
+  for (const k of keys) {
+    if (SB.got.has(k) || SB.busy.has(k)) continue;
+    SB.busy.add(k);
+    const q = new URLSearchParams({t: S.token, p: V.path, s: x.id}); if (k !== "all") { q.set("ss", k * SUBW); q.set("d", SUBW); }
+    fetch("/remote/subs?" + q, {cache: "no-store"}).then(r => r.ok ? r.text() : Promise.reject(r.status)).then(txt => {
+      if (gen !== SB.gen) return;
+      const seen = new Set(SB.cues.map(c => c.a + "|" + c.t));
+      SB.cues.push(...parseVtt(txt).filter(c => !seen.has(c.a + "|" + c.t))); SB.cues.sort((p, q) => p.a - q.a);
+      SB.got.add(k); drawSubLine(true);
+    }).catch(() => { if (gen === SB.gen && k === "all") hud("Couldn't load those subtitles", 2000); })
+      .finally(() => { if (gen === SB.gen) SB.busy.delete(k); else SB.busy.delete(k); });
+  }
+}
+function drawSubLine(force) {
+  const box = $("#vsubt"); if (!box) return;
+  const x = V.subs.find(s => s.id === V.sub);
+  if (!x || x.kind !== "text" || $("#vplay").classList.contains("hidden")) { if (SB.last) { box.innerHTML = ""; SB.last = ""; } return; }
+  const t = tNow(), on = SB.cues.filter(c => t >= c.a && t < c.b);
+  const html = on.map(c => `<span>${c.t}</span>`).join("");
+  if (html !== SB.last || force) { box.innerHTML = html; SB.last = html; box.classList.toggle("top", on.length > 0 && on.every(c => c.top)); }
+}
+setInterval(() => { if (V.sub && !$("#vplay").classList.contains("hidden")) { drawSubLine(); loadSubs(tNow()); } }, 200);
+function resetSubCues() { SB.gen++; SB.cues = []; SB.got = new Set(); SB.busy = new Set(); SB.last = ""; const b = $("#vsubt"); if (b) b.innerHTML = ""; }
+function ccLabel() {
+  const x = V.subs.find(s => s.id === V.sub);
+  $("#vcc span").textContent = x ? (LANGS[x.lang] || "Subtitles") + (x.forced ? " (forced)" : "") : "Subtitles";
+  $("#vcc").classList.toggle("on", !!x);
+}
+function setSub(id, quiet) {
+  const at = tNow(), x = V.subs.find(s => s.id === id) || null, burnWas = V.burn;
+  if (x && x.kind === "pic" && !(V.ff && V.small)) { hud("Picture subtitles need ffmpeg on the PC (Quality → Set it up)", 2600); return; }
+  V.sub = x ? x.id : null; V.burn = x && x.kind === "pic" ? x.i : null;
+  if (!quiet) store("mgsub", x ? (x.lang || "und") : "off");
+  resetSubCues(); ccLabel(); drawSubs();
+  if (V.burn !== burnWas && $("#vvid").getAttribute("src")) loadAt(at);
+  if (x && x.kind === "text") loadSubs(at);
+  if (!quiet) hud(x ? subName(x) + (x.kind === "pic" ? " · painted into the picture" : "") : "Subtitles off", 1800);
+}
+function drawSubs() {
+  const cur = V.sub;
+  $("#vsubl").innerHTML = `<button class="${cur ? "" : "on"}" data-s="">Off</button>` +
+    V.subs.map(x => `<button class="${x.id === cur ? "on" : ""}" data-s="${esc(x.id)}">${esc(subName(x))}</button>`).join("");
+  $$("#vsubl button").forEach(b => b.onclick = e => { e.stopPropagation(); buzz(8); setSub(b.dataset.s || null); });
+  const pic = V.subs.some(x => x.kind === "pic");
+  $("#vsubnote").textContent = !V.subs.length ? (V.ff ? "No subtitles found for this video - none inside the file, and no .srt next to it."
+      : "No subtitle files found next to this video. Subtitles inside the video file need ffmpeg on the PC (Quality → Set it up).")
+    : pic ? "\"Picture\" subtitles (from Blu-rays and DVDs) get painted into the video by the PC, so the picture is re-made (1080p when you've picked Original)." : "";
+  const sz = store("mgsubsz");
+  $("#vsubsz").innerHTML = V.subs.some(x => x.kind === "text") ? SUBSZ.map(([k, l]) => `<button class="${k === sz ? "on" : ""}" data-z="${k}">${l}</button>`).join("") : "";
+  $$("#vsubsz button").forEach(b => b.onclick = e => { e.stopPropagation(); buzz(8); store("mgsubsz", b.dataset.z); subSize(); drawSubs(); });
+}
+function subSize() { const b = $("#vsubt"), z = store("mgsubsz"); b.classList.remove("sm", "lg", "xl"); if (z) b.classList.add(z); }
 function drawQs() {
   $("#vqs").innerHTML = QS.map(([k, l]) => `<button class="${k === V.mode ? "on" : ""}" data-q="${k}">${l}${k === "auto" && V.mode === "auto" ? ` · ${V.q === "orig" ? "Original" : V.q + "p"}` : ""}</button>`).join("");
   $("#vqnote").textContent = (V.q !== "orig" && useHevc() ? "HEVC · " : "") + (V.q !== "orig" && V.hdr ? "HDR colours adjusted · " : "") + (V.mode === "auto" ? `Picks what your connection can carry${V.mbps ? ` (${V.mbps.toFixed(V.mbps < 10 ? 1 : 0)} Mbit/s)` : ""} and steps down if it stalls · now: ` : "") + QNOTE[V.q] + (V.q === "orig" && V.fixAudio ? " · its sound is converted so the phone can play it" : "") + (isLanHost(location.hostname) ? "" : " · you're away from home");
@@ -3304,11 +3519,15 @@ async function watchHere(c, show) {
     if (sea) { list = sea.episodes.map(e => e.path); idx = list.indexOf(path); }
   }
   openPhonePlayer({url: location.origin + r.url, mime: r.mime, small: r.small || "", dur: r.dur || 0, ff: !!r.ffmpeg, fixAudio: !!r.fixAudio, size: r.size || 0, hevc: !!r.hevc, hdr: !!r.hdr,
-    tracks: r.tracks || [], adef: r.audio ?? null, atrack: pickTrack(r.tracks || [], r.audio), path, show: show || null, title: S.item?.title || path.split(/[\\/]/).pop(), list, idx});
+    tracks: r.tracks || [], adef: r.audio ?? null, atrack: pickTrack(r.tracks || [], r.audio), subs: r.subs || [], path, show: show || null, title: S.item?.title || path.split(/[\\/]/).pop(), list, idx});
 }
 function openPhonePlayer(o) {
   Object.assign(V, o);
   const p = $("#vplay"), v = $("#vvid");
+  resetSubCues(); subSize();
+  const sp = pickSub(V.subs || []); V.sub = sp ? sp.id : null; V.burn = sp && sp.kind === "pic" && V.ff && V.small ? sp.i : null;
+  if (sp && sp.kind === "pic" && V.burn == null) V.sub = null;
+  ccLabel();
   $("#vtitle").textContent = V.title;
   $("#vsub").textContent = [epOf(V.path), "Playing on this phone"].filter(Boolean).join("  ·  ");
   $("#verr").classList.add("hidden"); $("#vmenu").classList.add("hidden"); $("#vresume").classList.add("hidden");
@@ -3322,7 +3541,7 @@ function openPhonePlayer(o) {
   const at = +(store(posKey()) || 0), resume = at > 30 && (!V.dur || at < V.dur - 60) ? at : 0;
   v.removeAttribute("src");
   audLabel();
-  (want === "auto" ? autoPick() : Promise.resolve(want)).then(q => { V.q = q; qLabel(); loadAt(resume); });
+  (want === "auto" ? autoPick() : Promise.resolve(want)).then(q => { V.q = q; qLabel(); loadAt(resume); if (V.sub) loadSubs(resume); });
   if (resume) { $("#vrestxt").textContent = "Resumed at " + fmtT(resume); $("#vresume").classList.remove("hidden"); setTimeout(() => $("#vresume").classList.add("hidden"), 7000); }
   try { MG && MG.volumeKeys(false); } catch (_) {}
   setFull(true); poke();
@@ -3330,7 +3549,7 @@ function openPhonePlayer(o) {
 function closePhonePlayer() {
   if ($("#vplay").classList.contains("hidden")) return false;
   const v = $("#vvid"); savePos(); clearTimeout(V.nextT);
-  v.pause(); v.removeAttribute("src"); v.load();
+  v.pause(); v.removeAttribute("src"); v.load(); resetSubCues();
   $("#vplay").classList.add("hidden"); document.body.classList.remove("vplaying"); setFull(false); setRot(0, true);
   try { MG && MG.volumeKeys(S.page === "play"); } catch (_) {}
   return true;
@@ -3382,7 +3601,7 @@ function seekBy(d) { if (!tDur()) return; seekTo(tNow() + d); }
     if (!dragging && d) { seek.value = Math.round(1000 * tNow() / d); seek.style.setProperty("--p", (seek.value / 10) + "%"); $("#vcur").textContent = fmtT(tNow()); }
     try { if (v.buffered.length && d) $("#vbuf").style.width = (100 * ((isSmall() ? V.base : 0) + v.buffered.end(v.buffered.length - 1)) / d) + "%"; } catch (_) {}
   };
-  const icon = () => { $("#vppi").innerHTML = v.paused ? '<path d="M7 4v16l13-8z"/>' : '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>'; };
+  const icon = () => { $("#vppi").innerHTML = v.paused ? '<path d="M7 4v16l13-8z"/>' : '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>'; p.classList.toggle("paused", v.paused); };
   v.addEventListener("timeupdate", paint); v.addEventListener("progress", paint);
   v.addEventListener("play", () => { icon(); poke(); }); v.addEventListener("pause", () => { icon(); poke(); savePos(); });
   v.addEventListener("waiting", () => { p.classList.add("buf"); if (!v.seeking) V.stallAt = performance.now(); });
@@ -3433,13 +3652,16 @@ function seekBy(d) { if (!tDur()) return; seekTo(tNow() + d); }
   tap("#vmenux", () => $("#vmenu").classList.add("hidden"));
   tap("#vrestart", () => { seekTo(0); store(posKey(), ""); $("#vresume").classList.add("hidden"); });
   tap("#vq", () => openMenu());
-  tap("#vaud", () => openMenu());
+  tap("#vaud", () => openMenu("#vaudbox"));
+  tap("#vcc", () => openMenu("#vsubbox"));
   $("#vmenu").addEventListener("click", e => { if (e.target.id === "vmenu") $("#vmenu").classList.add("hidden"); });
-  function openMenu() {
+  function openMenu(sec) {
     $("#vspeeds").innerHTML = [0.75, 1, 1.25, 1.5, 1.75, 2].map(x => `<button class="${x === V.speed ? "on" : ""}" data-x="${x}">${x}×</button>`).join("");
     $$("#vspeeds button").forEach(b => b.onclick = e => { e.stopPropagation(); V.speed = +b.dataset.x; v.playbackRate = V.speed; $("#vspeed span").textContent = V.speed + "×"; $$("#vspeeds button").forEach(x => x.classList.toggle("on", x === b)); buzz(8); });
-    drawQs(); drawAuds();
+    drawQs(); drawAuds(); drawSubs();
     $("#vmenu").classList.remove("hidden"); p.classList.remove("idle");
+    const sh = $("#vmenu .vsheet"); if (sh) sh.scrollTop = 0;
+    if (sec) requestAnimationFrame(() => { const el = $(sec), sh2 = $("#vmenu .vsheet"); if (el && sh2) sh2.scrollTop += el.getBoundingClientRect().top - sh2.getBoundingClientRect().top - 8; });
   }
   function openExternal() {
     v.pause();
@@ -3757,7 +3979,7 @@ function setLook(l) {
   l = LOOKS[l] ? l : "new"; lookNow = l;
   for (const k of LOOK_SHEETS) { const el = document.getElementById("lk-" + k); if (el) el.disabled = !LOOKS[l].includes(k); }
   document.documentElement.className = "lk-" + l;
-  store("mglook", l); drawLooks(); lookVideo(l); window.axSprites && axSprites();
+  store("mglook", l); store("mglookT", String(Date.now())); drawLooks(); ping(); lookVideo(l); window.axSprites && axSprites();
   window.lgRefresh && lgRefresh(30);
   requestAnimationFrame(() => { $$(".seg").forEach(segPill); fold(); });
 }
@@ -3781,8 +4003,7 @@ lookVideo(lookNow);
   function blink() { tb = setTimeout(() => { H.classList.add("axblink"); tb = setTimeout(() => { H.classList.remove("axblink"); blink(); }, 220); }, 4100); }
   function start() {
     if (t1) return;
-    t1 = setInterval(() => { H.classList.remove("axf" + f1); f1 = (f1 + 1) % 4; if (f1) H.classList.add("axf" + f1); }, 150);
-    t2 = setInterval(() => { H.classList.remove("axg" + f2); f2 = (f2 + 1) % 4; if (f2) H.classList.add("axg" + f2); }, 175);
+    t1 = -1;                                  // the swim cycles run in CSS now (24 frames, smooth); only the blink needs a timer
     blink();
   }
   window.axSprites = () => { if (H.classList.contains("lk-axolotl") && !document.hidden && !still()) { stop(); f1 = f2 = 0; start(); } else stop(); };
@@ -3885,7 +4106,7 @@ window.mgUpdate = (state, pct) => {
 let fails = 0, gone = false;
 async function ping() {
   if (pairing()) return false;                     // nothing to check until this phone is paired
-  try { const r = await post("ping", {}, 3000); fails = 0; setTv(r.tv, r.background); setBg(!!r.background); checkShell(r); syncHome(r); return true; }
+  try { const r = await post("ping", {look: curLook(), lookT: +store("mglookT") || 0}, 3000); fails = 0; setTv(r.tv, r.background); setBg(!!r.background); checkShell(r); syncHome(r); return true; }
   catch (e) {
     if (e.message === "not paired") return false;
     if (++fails >= 2) pcGone(); else setTimeout(ping, 1200);           // two misses in a row = it's really gone

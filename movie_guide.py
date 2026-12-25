@@ -73,8 +73,10 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import mg_alexa
+
 APP_NAME = "Movie Guide"
-VERSION = "3.6.0"                       # set automatically by the GitHub build from the release tag
+VERSION = "3.6.2"                       # set automatically by the GitHub build from the release tag
 GITHUB_REPO = "AAmbrose123/MovieGuide"  # where updates are published
 FROZEN = getattr(sys, "frozen", False)  # True when running as the built MovieGuide.exe
 HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
@@ -2133,8 +2135,161 @@ class Library:
 
 # --------------------------------------------------------------------------- app api
 
+# the in-app browser: 60% of the screen wide, centred; the app draws a header bar (title, back/forward/reload, close)
+# above it and a border around it, in the strip between WEB_HEAD and WEB_TOP
+WEB_W, WEB_HEAD, WEB_TOP, WEB_BOT = .6, .065, .125, .935
+
+# ad blocker: requests to these ad / tracking hosts (and any subdomain) are refused before they load
+AD_HOSTS = set("""
+doubleclick.net googlesyndication.com googleadservices.com googletagservices.com adservice.google.com pagead2.googlesyndication.com
+imasdk.googleapis.com amazon-adsystem.com aax.amazon-adsystem.com adnxs.com adsrvr.org taboola.com outbrain.com criteo.com criteo.net
+pubmatic.com rubiconproject.com openx.net casalemedia.com indexww.com moatads.com scorecardresearch.com quantserve.com quantcount.com
+teads.tv media.net yieldmo.com sharethrough.com 3lift.com triplelift.com smartadserver.com adform.net bidswitch.net spotxchange.com
+springserve.com tremorhub.com connatix.com primis.tech aniview.com ex.co zemanta.com permutive.com permutive.app confiant-integrations.net
+getadmiral.com adsafeprotected.com doubleverify.com 33across.com sovrn.com lijit.com gumgum.com kargo.com undertone.com yahoo.net
+advertising.com adtechus.com contextweb.com districtm.io emxdgt.com onetag-sys.com sonobi.com rhythmone.com synacor.com
+adlightning.com ad-delivery.net adsymptotic.com bounceexchange.com cdn.bounceexchange.com krxd.net bluekai.com demdex.net
+everesttech.net mathtag.com rlcdn.com agkn.com tapad.com crwdcntrl.net exelator.com eyeota.net lotame.com id5-sync.com
+amplify.outbrain.com widgets.outbrain.com trc.taboola.com cdn.taboola.com vidazoo.com minutemedia-prebid.com prebid.org
+adthrive.com mediavine.com ezoic.net ezojs.com googletagmanager.com google-analytics.com hotjar.com segment.io
+nativo.com nativo.net powerinbox.com revcontent.com mgid.com adroll.com chartbeat.com chartbeat.net
+""".split())
+
+WEB_CLEAN_JS = r"""(function(){ if (window.__mgClean) return; window.__mgClean = 1;
+  var css = '[id^="google_ads"],[id^="div-gpt-ad"],[class*="ad-slot"],[class*="adSlot"],[class*="ad-container"],[class*="AdContainer"],' +
+    '[class*="ad-wrapper"],[class*="adWrapper"],[class*="ad-banner"],[class*="advert"],[data-ad],[data-ad-slot],[data-testid*="ad-slot"],' +
+    '[id*="taboola"],[class*="taboola"],[id*="outbrain"],[class*="outbrain"],ins.adsbygoogle,iframe[src*="doubleclick"],iframe[src*="ads"],' +
+    '[class*="sticky-ad"],[class*="StickyAd"],[class*="ad-unit"],[class*="AdUnit"],[aria-label="advertisement"],[aria-label="Advertisement"],' +
+    'ad-unit,[class*="nativo"],[id*="nativo"],[class*="video-ad"],[class*="inline-ad"],[class*="InlineAd"],[class*="dfp"],[id*="dfp"]' +
+    '{display:none!important;height:0!important;min-height:0!important}';
+  var st = document.createElement('style'); st.textContent = css; (document.head || document.documentElement).appendChild(st);
+  window.open = function(){ return null; };                          // no pop-ups
+})();"""
+
+
+def _web_ui(js):
+    try:
+        App.window.evaluate_js(js)
+    except Exception:
+        pass
+
+
+def _web_frame(show):
+    """Dim the app behind the in-app browser and draw its header bar, border and buttons (or take them away)."""
+    _web_ui(f"window.webFrame && webFrame({'true' if show else 'false'}, {WEB_W}, {WEB_HEAD}, {WEB_TOP}, {WEB_BOT})")
+
+
+def _web_adblock(w):
+    """Refuse requests to ad / tracking hosts inside the in-app browser (WebView2 on Windows). Best effort: if the
+    browser control can't be reached, the page clean-up script still hides the ads."""
+    def setup():
+        form = getattr(w, "native", None)
+        br = getattr(form, "browser", None)
+        ctl = getattr(br, "webview", None) or getattr(form, "webview", None)
+        core = getattr(ctl, "CoreWebView2", None)
+        if core is None:
+            return False
+        from Microsoft.Web.WebView2.Core import CoreWebView2WebResourceContext
+        core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All)
+        def on_req(sender, args):
+            try:
+                host = (urllib.parse.urlsplit(str(args.Request.Uri)).hostname or "").lower()
+                parts = host.split(".")
+                if any(".".join(parts[i:]) in AD_HOSTS for i in range(len(parts) - 1)):
+                    args.Response = core.Environment.CreateWebResourceResponse(None, 403, "Blocked", "")
+                    App.web_blocked += 1
+            except Exception:
+                pass
+        core.WebResourceRequested += on_req
+        core.NewWindowRequested += lambda s, e: setattr(e, "Handled", True)     # pages can't open pop-up windows
+        return True
+    def run():
+        for _ in range(40):                       # the browser control is created a moment after the window
+            try:
+                form = w.native
+                from System import Func
+                ok = form.Invoke(Func[bool](setup)) if form is not None else False
+                if ok:
+                    return
+            except Exception as e:
+                last = e
+            time.sleep(.25)
+        print("ad blocker: browser control not reachable; page clean-up only")
+    threading.Thread(target=run, daemon=True).start()
+
+
+def _web_loaded(w):
+    try:
+        w.evaluate_js(WEB_CLEAN_JS)
+    except Exception:
+        pass
+    try:
+        url = w.get_current_url() or ""
+        title = w.evaluate_js("document.title") or ""
+    except Exception:
+        url, title = "", ""
+    _web_ui(f"window.webInfo && webInfo({json.dumps(url)}, {json.dumps(title)}, {App.web_blocked})")
+
+
+def _open_side_browser(url):
+    """Open a web page (IMDb, Rotten Tomatoes, Metacritic...) in a browser panel inside the app: centred over it,
+    60% of the screen wide, under a header bar the app draws, with ads blocked. Another score reuses the panel."""
+    import webview
+    App.web_blocked = 0
+    _web_ui(f"window.webInfo && webInfo({json.dumps(url)}, '', 0, true)")
+    w = App.browser
+    if w is not None:
+        try:
+            w.load_url(url)
+            try:
+                w.restore(); w.show()
+            except Exception:
+                pass
+            _web_frame(True)
+            return
+        except Exception:
+            App.browser = None
+    sx, sy, sw, sh = 0, 0, 1920, 1080
+    try:
+        m = App.window
+        if m.width and m.height:
+            sx, sy, sw, sh = int(m.x), int(m.y), int(m.width), int(m.height)
+    except Exception:
+        try:
+            sc = webview.screens[0]; sx, sy, sw, sh = sc.x, sc.y, sc.width, sc.height
+        except Exception:
+            pass
+    pw, top, bot = int(sw * WEB_W), int(sh * WEB_TOP), int(sh * WEB_BOT)
+    w = webview.create_window(f"{APP_NAME} - web", url, x=sx + (sw - pw) // 2, y=sy + top, width=pw, height=bot - top,
+                              frameless=True, easy_drag=False, on_top=True, background_color="#0a0b10")
+    def _gone():
+        if App.browser is w:
+            App.browser = None
+            _web_frame(False)
+    try:
+        w.events.closed += _gone
+        w.events.loaded += lambda *a: _web_loaded(w)
+    except Exception:
+        pass
+    App.browser = w
+    _web_adblock(w)
+    _web_frame(True)
+
+
+def _close_side_browser():
+    w, App.browser = App.browser, None
+    _web_frame(False)
+    if w is not None:
+        try:
+            w.destroy()
+        except Exception:
+            pass
+
+
 class App:
     window = None
+    browser = None
+    web_blocked = 0
 
     def __init__(self):
         self.store = Store()
@@ -2643,8 +2798,35 @@ class App:
             return {"ok": True}
         return self._open(p if os.path.isdir(p) else os.path.dirname(p))
 
+    def close_web(self, a):
+        _close_side_browser()
+        return {"ok": True}
+
+    def web_nav(self, a):
+        """The in-app browser's header buttons: back, forward, reload, or open the page in the normal browser."""
+        w, do = App.browser, a.get("do")
+        if w is None:
+            return {"ok": False}
+        try:
+            if do == "external":
+                webbrowser.open(w.get_current_url() or a.get("url") or "")
+                _close_side_browser()
+            elif do in ("back", "forward", "reload"):
+                w.evaluate_js({"back": "history.back()", "forward": "history.forward()", "reload": "location.reload()"}[do])
+        except Exception:
+            pass
+        return {"ok": True}
+
     def open_url(self, a):
-        webbrowser.open(a["url"])
+        url = a["url"]
+        if a.get("external") or App.window is None:
+            webbrowser.open(url)
+            return {"ok": True}
+        try:
+            _open_side_browser(url)
+        except Exception as e:                       # no in-app window possible: fall back to the normal browser
+            print("in-app browser failed:", e)
+            webbrowser.open(url)
         return {"ok": True}
 
     def _open(self, p):
@@ -3353,25 +3535,75 @@ def _delete_info(self, a):
     return {"items": items}
 
 
+def _force_delete(p):
+    """Delete a file or folder for good. Windows refuses to delete anything marked read-only
+    ("Access is denied"), so that mark is cleared and the delete tried once more."""
+    def again(func, path, exc):
+        if isinstance(exc, FileNotFoundError):
+            return                                        # already gone
+        if not isinstance(exc, PermissionError) or func not in (os.unlink, os.remove, os.rmdir):
+            raise exc
+        try:
+            os.chmod(path, 0o777 if func is os.rmdir else 0o666)
+        except OSError:
+            raise exc
+        func(path)
+
+    if os.path.isdir(p):
+        if sys.version_info >= (3, 12):
+            shutil.rmtree(p, onexc=again)
+        else:
+            shutil.rmtree(p, onerror=lambda func, path, info: again(func, path, info[1]))
+    else:
+        try:
+            os.remove(p)
+        except OSError as e:
+            again(os.remove, p, e)
+
+
+def _why_not_deleted(p, e):
+    """A delete error in plain words, saying what to fix."""
+    code = getattr(e, "winerror", None)
+    if code in (32, 33):
+        return "a file in it is open in another program (maybe playing somewhere). Close it and try again."
+    if not isinstance(e, PermissionError):
+        return str(e)
+    where = p.replace("/", "\\").lstrip("\\").split("\\")[0] if p.startswith(("\\\\", "//")) else ""
+    parent = os.path.dirname(p.rstrip("\\/"))
+    probe = os.path.join(parent, f".movieguide-test-{secrets.token_hex(4)}")
+    try:                                                  # can this PC change anything there at all?
+        with open(probe, "x"):
+            pass
+    except OSError:
+        if where:
+            return (f"{where} only lets this PC read that shared folder, not change it. On {where}, give your account "
+                    f"Change access in the folder's Sharing permissions and Modify in its Security tab.")
+        return "your Windows account isn't allowed to change that folder."
+    try:
+        os.remove(probe)
+    except OSError:
+        return (f"{where or 'Windows'} lets this PC add files there but not delete them. Give your account Modify "
+                f"in the folder's Security tab" + (f" on {where}." if where else "."))
+    return (f"{where or 'Windows'} won't let your account delete {os.path.basename(e.filename or p)}. Give your account "
+            f"Modify on that folder in its Security tab" + (f" on {where}." if where else "."))
+
+
 def _delete_paths(self, a):
     paths, err = _check_delete(self, [p for p in (a.get("paths") or []) if isinstance(p, str)])
     if err:
         return {"error": err}
-    import shutil
     done, binned, fails = [], [], []
     for p in paths:
         try:
             if not _is_network(p) and _to_recycle_bin(p):
                 binned.append(p)
-            elif os.path.isdir(p):
-                shutil.rmtree(p)
             else:
-                os.remove(p)
+                _force_delete(p)
             if os.path.exists(p):
                 raise OSError("it's still there (maybe open in another program)")
             done.append(p)
         except Exception as e:
-            fails.append(f"{os.path.basename(p)}: {e}")
+            fails.append(f"{os.path.basename(p)}: {_why_not_deleted(p, e)}")
     gone = {_norm(p) for p in done}
     with self.lib.lock:
         for k, items in list(self.store.cache["scans"].items()):
@@ -3806,7 +4038,7 @@ def _probe(path):
                 out["audio"], out["acodec"], out["naudio"] = int(pick[0]), pick[2].lower(), len(auds)
                 out["afirst"] = auds[0][0] == pick[0]
             # every sound track, with its language, format, channels and title (e.g. "Commentary")
-            tracks, cur = [], None
+            tracks, subs, cur = [], [], None
             for ln in txt.splitlines():
                 m = re.match(r"\s*Stream #0:(\d+)(?:\[\w+\])?(?:\((\w+)\))?: (\w+): (\w+)(.*)", ln)
                 if m:
@@ -3817,11 +4049,19 @@ def _probe(path):
                                "ch": (re.search(r"Hz, ([^,]+)", rest) or [None, ""])[1].split("(")[0].strip(),
                                "default": "(default)" in rest, "title": ""}
                         tracks.append(cur)
+                    elif m.group(3) == "Subtitle":
+                        rest = m.group(5)
+                        cur = {"i": int(m.group(1)), "lang": (m.group(2) or "").lower(), "codec": m.group(4).lower(),
+                               "default": "(default)" in rest, "forced": "(forced)" in rest, "title": "", "sub": True}
+                        subs.append(cur)
                     continue
                 t = re.match(r"\s+title\s*:\s*(.+)", ln)
                 if t and cur is not None and not cur["title"]:
                     cur["title"] = t.group(1).strip()[:60]
+            for s in subs:
+                s.pop("sub", None)
             out["tracks"] = tracks
+            out["subs"] = subs
             mv = re.search(r"Stream #0:\d+(?:\[\w+\])?(?:\(\w+\))?: Video: (\w+)(.*)", txt)
             out["vcodec"] = mv.group(1).lower() if mv else ""
             out["hdr"] = bool(mv and re.search(r"smpte2084|arib-std-b67", mv.group(2)))
@@ -3829,6 +4069,124 @@ def _probe(path):
             pass
     _PROBES[key] = out
     return out
+
+
+# ---- subtitles for the phone's player
+TEXT_SUBS = {"subrip", "srt", "ass", "ssa", "mov_text", "webvtt", "text", "microdvd", "subviewer", "jacosub", "sami", "realtext"}
+PIC_SUBS = {"hdmv_pgs_subtitle", "pgssub", "dvd_subtitle", "dvdsub", "dvb_subtitle", "dvbsub", "xsub"}
+SIDE_EXT = (".srt", ".vtt", ".ass", ".ssa")
+_SUBLANG = {"english": "eng", "en": "eng", "eng": "eng", "spanish": "spa", "es": "spa", "spa": "spa", "french": "fre", "fr": "fre",
+            "fre": "fre", "fra": "fre", "german": "ger", "de": "ger", "ger": "ger", "deu": "ger", "italian": "ita", "it": "ita",
+            "ita": "ita", "japanese": "jpn", "ja": "jpn", "jpn": "jpn", "portuguese": "por", "pt": "por", "por": "por",
+            "dutch": "dut", "nl": "dut", "russian": "rus", "ru": "rus", "chinese": "chi", "zh": "chi", "korean": "kor", "ko": "kor"}
+
+
+def _sidecar_subs(path):
+    """Subtitle files that go with a video: Movie.srt, Movie.en.srt, Movie.English.forced.srt, and the
+    Subs\\ folder many releases come with (Subs\\Movie\\2_English.srt or Subs\\English.srt)."""
+    p = Path(path)
+    stem = p.stem.lower()
+    found = []
+    try:
+        for f in p.parent.iterdir():
+            if f.suffix.lower() in SIDE_EXT and f.is_file() and f.stem.lower().startswith(stem):
+                found.append((f, f.stem[len(stem):]))
+        for d in [p.parent / n for n in ("Subs", "subs", "Subtitles", "subtitles")]:
+            if not d.is_dir():
+                continue
+            for base in (d / p.stem, d):
+                if base.is_dir():
+                    for f in base.iterdir():
+                        if f.suffix.lower() in SIDE_EXT and f.is_file():
+                            found.append((f, f.stem))
+                    if base != d:
+                        break                                   # Subs\Movie\ found: Subs\ itself is for other episodes
+            break
+    except OSError:
+        pass
+    out, seen = [], set()
+    for f, tag in found:
+        if str(f).lower() in seen:
+            continue
+        seen.add(str(f).lower())
+        words = [w for w in re.split(r"[\s._\-()\[\]]+", tag.lower()) if w]
+        lang = next((_SUBLANG[w] for w in words if w in _SUBLANG), "")
+        out.append({"file": str(f), "lang": lang, "forced": "forced" in words, "sdh": "sdh" in words or "cc" in words,
+                    "title": "" if lang else " ".join(w for w in re.split(r"[._]+", tag) if w).strip()[:60],
+                    "codec": f.suffix.lower()[1:]})
+    return sorted(out, key=lambda s: (s["lang"] != "eng", s["forced"], s["file"].lower()))[:20]
+
+
+def _sub_list(path, pr):
+    """Every subtitle the phone can show: files next to the video ("x0"...) and the ones inside it ("s3"...)."""
+    ff = _ffmpeg()
+    subs = []
+    for n, s in enumerate(_sidecar_subs(path)):
+        if s["codec"] in ("ass", "ssa") and not ff:
+            continue
+        subs.append({"id": f"x{n}", "lang": s["lang"], "title": s["title"], "forced": s["forced"], "sdh": s["sdh"],
+                     "kind": "text", "codec": s["codec"], "file": True})
+    for s in pr.get("subs") or []:
+        kind = "text" if s["codec"] in TEXT_SUBS else "pic" if s["codec"] in PIC_SUBS else ""
+        if kind and ff:
+            subs.append({"id": f"s{s['i']}", "i": s["i"], "lang": s["lang"], "title": s["title"], "forced": s["forced"],
+                         "sdh": bool(re.search(r"sdh|hearing|\bcc\b", s["title"], re.I)), "kind": kind, "codec": s["codec"],
+                         "default": s["default"]})
+    return subs
+
+
+def _srt_to_vtt(txt):
+    txt = txt.lstrip("﻿").replace("\r\n", "\n").replace("\r", "\n")
+    txt = re.sub(r"(\d{1,2}:\d{2}:\d{2}),(\d{1,3})", r"\1.\2", txt)
+    return "WEBVTT\n\n" + txt
+
+
+def _read_text(f):
+    raw = Path(f).read_bytes()[:8 << 20]
+    for enc in ("utf-8-sig", "utf-16") if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else ("utf-8-sig", "cp1252"):
+        try:
+            return raw.decode(enc)
+        except UnicodeDecodeError:
+            continue
+    return raw.decode("utf-8", "replace")
+
+
+def _sub_vtt(path, sid, ss=0.0, dur=0.0):
+    """One subtitle as WebVTT. Files next to the video come whole; ones inside the video come a stretch at a time
+    (ss .. ss+dur, real times kept), so the PC never has to read a whole 20 GB file before the first line shows."""
+    ff = _ffmpeg()
+    if sid.startswith("x"):
+        side = _sidecar_subs(path)
+        try:
+            s = side[int(sid[1:])]
+        except (ValueError, IndexError):
+            return None
+        if s["codec"] == "srt":
+            return _srt_to_vtt(_read_text(s["file"]))
+        if s["codec"] == "vtt":
+            return _read_text(s["file"])
+        if not ff:
+            return None
+        cmd = [ff, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", s["file"], "-f", "webvtt", "pipe:1"]
+    else:
+        if not ff:
+            return None
+        try:
+            idx = int(sid[1:])
+        except ValueError:
+            return None
+        cmd = [ff, "-hide_banner", "-loglevel", "error", "-nostdin"]
+        if ss > 0:
+            cmd += ["-ss", f"{ss:.3f}"]
+        cmd += ["-copyts", "-i", path]
+        if dur > 0:
+            cmd += ["-to", f"{ss + dur:.3f}"]
+        cmd += ["-map", f"0:{idx}", "-c:s", "webvtt", "-f", "webvtt", "pipe:1"]
+    try:
+        r = subprocess.run(cmd, capture_output=True, timeout=120, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        return r.stdout.decode("utf-8", "replace") if r.stdout else ("WEBVTT\n\n" if r.returncode == 0 else None)
+    except Exception:
+        return None
 
 
 def _keyframe_before(ff, path, t):
@@ -4381,6 +4739,52 @@ def _vlc(self, a):
 App.vlc = _vlc
 
 
+# ---- the look: the PC dresses up the same way as the phone (the phone says which look it's on with every ping)
+PC_LOOKS = ("new", "classic", "glass", "space", "win98", "sixties", "water", "cartoon", "axolotl", "electric", "ice")
+
+
+_LOOK_PHONES = {}                                      # phone key -> [last ping time, look it last reported]
+LOOK_AWAY = 90                                          # a phone silent this long and then back = you've picked it up again
+
+
+def _apply_look(self, look):
+    if look == self.store.config.get("look"):
+        return
+    with self.store.lock:
+        self.store.config["look"] = look
+        self.store.touch()
+    RELAY.push({"type": "look", "look": look})
+
+
+def _set_look(self, look, t=0, phone=""):
+    """The phone reports its look with every ping. The PC takes it when you start using the phone (first ping, or
+    back after a while away) or when you change the look on the phone - otherwise a look picked on the PC stays."""
+    look = str(look or "")
+    if look not in PC_LOOKS:
+        return
+    now, key = time.time(), str(phone or "?")
+    seen = _LOOK_PHONES.get(key)
+    _LOOK_PHONES[key] = [now, look]
+    if seen is None or now - seen[0] > LOOK_AWAY or seen[1] != look:
+        _apply_look(self, look)
+
+
+def _look_set(self, a=None):
+    """Picked in the PC's own Settings."""
+    look = str((a or {}).get("look") or "")
+    if look in PC_LOOKS:
+        _apply_look(self, look)
+    return _look_get(self)
+
+
+def _look_get(self, a=None):
+    return {"look": self.store.config.get("look") or ""}
+
+
+App.look_set = _look_set
+App.look_get = _look_get
+
+
 # ---- pairing
 def _tokens(self):
     return self.store.config.setdefault("remoteTokens", {})
@@ -4406,6 +4810,7 @@ def _remote_pair(self, code, device):
         return {"error": "Wrong code - check the TV and try again."}
     tok = secrets.token_urlsafe(24)
     with self.store.lock:
+        (self.store.config.get("forgotPhones") or {}).pop(tok, None)
         _tokens(self)[tok] = {"device": (device or "Phone")[:60], "t": int(time.time())}
         self.store.touch()
     self._pair = None
@@ -4469,6 +4874,7 @@ def _trust_answer(self, a):
 
 def _trust_key(self, key, device):
     with self.store.lock:
+        (self.store.config.get("forgotPhones") or {}).pop(key, None)
         _tokens(self)[key] = {"device": (device or "Phone")[:60], "t": int(time.time())}
         self.store.touch()
     if getattr(App, "sync", None):
@@ -4531,6 +4937,7 @@ def _remote_set(self, a):
             toks = _tokens(self)
             for t in [t for t in toks if hashlib.sha1(t.encode()).hexdigest()[:10] == a["forget"]]:
                 toks.pop(t, None)
+                self.store.config.setdefault("forgotPhones", {})[t] = int(time.time())
             self.store.touch()
     return _remote_info(self)
 
@@ -4742,6 +5149,22 @@ def make_remote_handler(app):
                 return self._stream(q)
             if u.path.startswith("/remote/small/"):                        # ...made smaller for mobile data
                 return self._small(q)
+            if u.path == "/remote/subs":                                    # a subtitle track as WebVTT, for the phone's player
+                target, sid = (q.get("p") or [""])[0], (q.get("s") or [""])[0]
+                if not self._authed(q):
+                    return self._send(403, b"", "text/plain")
+                if (not target or Path(target).suffix.lower() not in VIDEO_EXT or not _known_path(app, target)
+                        or not re.fullmatch(r"[sx]\d{1,3}", sid)):
+                    return self._send(404, b"", "text/plain")
+                try:
+                    ss = max(0.0, float((q.get("ss") or ["0"])[0]))
+                    dur = max(0.0, min(3600.0, float((q.get("d") or ["0"])[0])))
+                except ValueError:
+                    ss, dur = 0.0, 0.0
+                vtt = _sub_vtt(target, sid, ss, dur)
+                if vtt is None:
+                    return self._send(404, b"", "text/plain")
+                return self._send(200, vtt.encode("utf-8"), "text/vtt; charset=utf-8")
             if u.path == "/remote/speed":                                   # how fast is the line to the phone?
                 if not self._authed(q):
                     return self._send(403, b"", "text/plain")
@@ -4814,7 +5237,18 @@ def make_remote_handler(app):
                 cmd += ["-hwaccel", "auto"]                       # decode on the graphics card too (4K HEVC is heavy)
             if ss:
                 cmd += ["-ss", f"{ss:.3f}"]
-            cmd += ["-i", target, "-map", "0:v:0"]
+            cmd += ["-i", target]
+            # picture subtitles (Blu-ray PGS, DVD): the phone can't draw those, so they're painted into the picture
+            try:
+                burn = int((q.get("sb") or [""])[0])
+            except ValueError:
+                burn = None
+            if burn is not None and not any(s["i"] == burn and s["codec"] in PIC_SUBS for s in info.get("subs") or []):
+                burn = None
+            if burn is not None and qname == "orig":
+                qname, qual = "1080", SMALL_Q["1080"]             # painting subtitles in means making a new picture
+            if burn is None:
+                cmd += ["-map", "0:v:0"]
             try:
                 want_a = int((q.get("a") or [""])[0])
             except ValueError:
@@ -4839,7 +5273,10 @@ def make_remote_handler(app):
                 if info.get("hdr") and _has_filter(ff, "zscale") and _has_filter(ff, "tonemap"):
                     vf += ",zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv"
                 vf += ",format=yuv420p"
-                cmd += ["-vf", vf, "-c:v", enc]
+                if burn is not None:                            # subtitles on at full size first, then the picture is scaled
+                    cmd += ["-filter_complex", f"[0:v:0][0:{burn}]overlay=eof_action=pass:format=auto,{vf}[vout]", "-map", "[vout]", "-c:v", enc]
+                else:
+                    cmd += ["-vf", vf, "-c:v", enc]
                 if enc.endswith("_nvenc"):                      # the RTX card: its high-quality mode is still far faster than real time
                     cmd += ["-preset", "p5", "-tune", "hq", "-rc", "vbr", "-multipass", "qres", "-spatial-aq", "1", "-aq-strength", "8",
                             "-rc-lookahead", "20", "-bf", "3"]
@@ -4974,6 +5411,8 @@ def make_remote_handler(app):
                     time.sleep(0.5)
                 return {"ok": getattr(App, "_remote_srv", None) is not None}
             if name == "ping":
+                if a.get("look"):
+                    _set_look(app, a.get("look"), a.get("lookT"), self.headers.get("X-MG-Token") or a.get("device"))
                 return {"ok": True, "tv": tv, "background": bool(getattr(App, "_background", False)), "name": socket.gethostname(), "version": VERSION,
                         "shellRev": REMOTE_SHELL_REV, "apk": APK_URL, "homeRev": _home_rev()}
             if name == "key":
@@ -5047,7 +5486,7 @@ def make_remote_handler(app):
                 fix = bool(ff) and (pr.get("acodec") not in ("", "aac", "mp3", "opus", "vorbis", "flac") or pr.get("afirst") is False)
                 return {"ok": True, "url": url, "small": small, "dur": pr.get("dur") or 0, "fixAudio": fix,
                         "hevc": bool(ff) and bool(_encoder(ff, True)), "hdr": bool(pr.get("hdr")),
-                        "tracks": pr.get("tracks") or [], "audio": pr.get("audio"),
+                        "tracks": pr.get("tracks") or [], "audio": pr.get("audio"), "subs": _sub_list(target, pr),
                         "ffmpeg": bool(ff), "mime": STREAM_MIME.get(Path(target).suffix.lower(), "video/*"),
                         "size": os.path.getsize(target) if os.path.isfile(target) else 0}
             if name == "seekpoint":                               # "Original" (picture copied as-is) can only start on a keyframe
@@ -5290,7 +5729,17 @@ def _sync_unflat(cfg, flat):
     cfg["titles"] = {k[6:]: v for k, v in flat.items() if k.startswith("title|")}
     cfg["pins"] = {k[5:]: v for k, v in flat.items() if k.startswith("epin|")}
     cfg["lastWatched"] = {k[6:]: v for k, v in flat.items() if k.startswith("lastw|")}
-    cfg["remoteTokens"] = {k[6:]: v for k, v in flat.items() if k.startswith("phone|") and v}
+    # phones: sync only ever ADDS trusted phones. A phone leaves only when someone pressed Forget (a "forgotten"
+    # marker), never because another PC (e.g. one still on an older version) simply didn't have it.
+    toks = dict(cfg.get("remoteTokens") or {})
+    for k, v in flat.items():
+        if not k.startswith("phone|") or not v:
+            continue
+        if isinstance(v, dict) and v.get("forgotten"):
+            toks.pop(k[6:], None)
+        else:
+            toks[k[6:]] = v
+    cfg["remoteTokens"] = toks
 
 
 class _SyncLock:
@@ -5362,7 +5811,10 @@ class Sync:
         st = self.app.store
         with st.lock:
             cfg = st.config
-            part = {k: cfg.get(k) for k in ("myRatings", "playlists", "pinCards", "raters", "titles", "pins", "lastWatched")}
+            # remoteTokens must be here too: without it every trusted phone looked "deleted on this PC" to the
+            # ledger, so the next sync wiped it and the phone had to ask for a code again
+            part = {k: cfg.get(k) for k in ("myRatings", "playlists", "pinCards", "raters", "titles", "pins", "lastWatched",
+                                            "remoteTokens")}
             flat, hint = _sync_flat(json.loads(json.dumps(part)))   # copies: later edits mustn't change the ledger too
             led = cfg.setdefault("syncLedger", {})
             first = not cfg.get("syncInit")
@@ -5372,7 +5824,13 @@ class Sync:
                 if cur is None or cur[0] != v:
                     led[k] = [v, (hint.get(k, 1) if first else now)]
                     changed = True
+            forgot = cfg.get("forgotPhones") or {}
             for k, cur in list(led.items()):
+                if k.startswith("phone|"):
+                    if k not in flat and k[6:] in forgot and not (isinstance(cur[0], dict) and cur[0].get("forgotten")):
+                        led[k] = [{"forgotten": int(now)}, now]   # Forget pressed on this PC
+                        changed = True
+                    continue                                   # otherwise never mark a phone deleted
                 if k not in flat and cur[0] is not None:
                     led[k] = [None, now]                       # deleted here
                     changed = True
@@ -5395,6 +5853,10 @@ class Sync:
                 merged = dict(rled)
                 for k, (v, t) in led.items():
                     r = merged.get(k)
+                    if k.startswith("phone|") and r is not None and (v is None) != (r[0] is None):
+                        if v is not None:
+                            merged[k] = [v, max(t, r[1]) + 1]      # trusted beats an older PC's blank delete
+                        continue
                     if r is None or t > r[1]:
                         merged[k] = [v, t]
                 cut = time.time() - SYNC_TOMB_DAYS * 86400
@@ -5745,9 +6207,14 @@ def _launcher_autostart(on):
                 pass
 
 
+def _launcher_wanted(cfg):
+    """The helper serves the phone (start Movie Guide from it) and Alexa; it runs if either is switched on."""
+    return bool(cfg.get("launcher") or (cfg.get("alexa") or {}).get("on"))
+
+
 def _launcher_ensure(app):
     """Called when Movie Guide starts: keep the launcher running, and replace one left over from an older version."""
-    if not app.store.config.get("launcher"):
+    if not _launcher_wanted(app.store.config):
         return
     def go():
         h = _launcher_hello()
@@ -5767,22 +6234,33 @@ def _launcher_ensure(app):
     threading.Thread(target=go, daemon=True).start()
 
 
+def _launcher_apply(app):
+    """Restart the helper with today's settings (it reads them when it starts), or stop it if nothing needs it."""
+    app.store.touch()
+    app.store.flush()
+    on, err = _launcher_wanted(app.store.config), None
+    try:
+        _launcher_autostart(on)
+    except Exception as e:
+        err = f"Couldn't set it to start with Windows: {e}"
+    if _launcher_hello():
+        _launcher_quit()
+        for _ in range(20):
+            if not _launcher_hello(0.3):
+                break
+            time.sleep(0.15)
+    if on:
+        _spawn(_self_cmd("--launcher"))
+    return err
+
+
 def _launcher_set(self, a):
     a = a or {}
     if "on" in a:
         on = bool(a["on"])
         self.store.config["launcher"] = on
         self.store.touch()
-        err = None
-        try:
-            _launcher_autostart(on)
-        except Exception as e:
-            err = f"Couldn't set it to start with Windows: {e}"
-        if on:
-            if not _launcher_hello():
-                _spawn(_self_cmd("--launcher"))
-        else:
-            _launcher_quit()
+        err = _launcher_apply(self)
         out = _remote_info(self)
         if err:
             out["launcherError"] = err
@@ -5867,6 +6345,367 @@ if (!MG) $("#other").style.display = "none";
 </script></body></html>"""
 
 
+# ---------------------------------------------------------------- Alexa ("Alexa, ask Movie Guide to play ...")
+# Amazon sends what was said to this PC's Tailscale Funnel address (https://<pc>.<tailnet>.ts.net/alexa), and Tailscale
+# passes only that one path on to the helper, on ALEXA_PORT. The helper is always running, so it can open Movie Guide
+# when it's closed. It throws away anything Amazon didn't sign for your own skill, then hands the rest to Movie Guide.
+# The conversation itself is in mg_alexa.py.
+ALEXA_PORT = 47804
+ALEXA_PATH = "/alexa"
+ALEXA_NOTE = DATA_DIR / "alexa.json"                       # the last request, for Settings
+ALEXA_LOG = DATA_DIR / "alexa-tailscale.log"               # what Tailscale said when the address was switched on
+SKILL_ID_RE = re.compile(r"amzn1\.ask\.skill\.[0-9a-fA-F-]{36}")
+_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+
+def _alexa_note(ok, text):
+    try:
+        save_json(ALEXA_NOTE, {"t": int(time.time()), "ok": ok, "text": str(text)[:300]})
+    except Exception:
+        pass
+
+
+def _local_api(name, arg, timeout):
+    """Ask the open Movie Guide something. None if it isn't open."""
+    try:
+        port = int(json.loads(RUN_FILE.read_text(encoding="utf-8"))["port"])
+        socket.create_connection(("127.0.0.1", port), timeout=0.6).close()
+    except Exception:
+        return None
+    req = urllib.request.Request(f"http://127.0.0.1:{port}/api/{name}", data=json.dumps(arg).encode(),
+                                 headers={"Content-Type": "application/json"})
+    with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=timeout) as r:
+        return json.loads(r.read().decode())
+
+
+_ALEXA_START = {"t": 0.0, "lock": threading.Lock()}
+
+
+def _alexa_open():
+    """Open Movie Guide without its window (the movie goes straight to full screen)."""
+    with _ALEXA_START["lock"]:
+        if time.time() - _ALEXA_START["t"] > 45:
+            _ALEXA_START["t"] = time.time()
+            _spawn(_self_cmd("--background", "--alexa"))
+
+
+def _alexa_forward(d):
+    """Hand a checked request to Movie Guide, opening it first if need be. Alexa gives up after 8 seconds, so if it
+    takes longer she says it's on its way and the work carries on."""
+    t0, box, running = time.time(), {}, _main_status().get("running")
+    if not running:
+        _alexa_open()
+        if (d.get("request") or {}).get("type") == "LaunchRequest":      # she can ask while it opens
+            return mg_alexa.Voice(None).handle(d)
+
+    def work():
+        try:
+            while True:
+                r = _local_api("alexa_request", {"req": d, "late": time.time() - t0 > 1.5}, 60)
+                if r is not None:
+                    _ALEXA_START["t"] = 0.0
+                    box["out"] = r if "version" in r else mg_alexa.say("Sorry, Movie Guide had a problem with that.")
+                    if "version" not in r:
+                        box["bad"] = r.get("error")
+                    return
+                if time.time() - t0 > 45:
+                    box["bad"] = "Movie Guide didn't open"
+                    box["out"] = mg_alexa.say("Sorry, Movie Guide didn't open.")
+                    return
+                time.sleep(0.25)
+        except Exception as e:
+            box["bad"] = f"{type(e).__name__}: {e}"
+            box["out"] = mg_alexa.say("Sorry, Movie Guide had a problem with that.")
+    th = threading.Thread(target=work, daemon=True)
+    th.start()
+    th.join(6.5)
+    out = box.get("out")
+    if out is None:
+        out = mg_alexa.say("Okay, give it a moment." if running else "Movie Guide was closed, so I'm opening it. Give it a moment.")
+    _alexa_note(not box.get("bad"), box.get("bad") or mg_alexa.speech_of(out) or "Ready")
+    return out
+
+
+def make_alexa_handler():
+    class A(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+        timeout = 10
+
+        def log_message(self, *a):
+            pass
+
+        def _send(self, code, body):
+            body = json.dumps(body).encode()
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json;charset=UTF-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Connection", "close")
+            self.end_headers()
+            self.wfile.write(body)
+            self.close_connection = True
+
+        def do_GET(self):                                   # Settings' "Test" checks the address leads here
+            self._send(200, {"app": "MovieGuide", "alexa": True})
+
+        def do_POST(self):
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                n = 0
+            if not 0 < n <= 131072:
+                return self._send(400, {})
+            body = self.rfile.read(n)
+            skill = ((load_json(CONFIG_FILE, {}) or {}).get("alexa") or {}).get("skillId")
+            try:
+                d = mg_alexa.verify_request(self.headers, body, skill)
+            except mg_alexa.Rejected as e:
+                if self.headers.get("SignatureCertChainUrl"):
+                    _alexa_note(False, f"Turned a request away: {e}")
+                return self._send(400, {})
+            except Exception as e:
+                _alexa_note(False, f"{type(e).__name__}: {e}")
+                return self._send(400, {})
+            self._send(200, _alexa_forward(d))
+    return A
+
+
+class AlexaHost:
+    """What Alexa can do in Movie Guide - see mg_alexa.Voice."""
+    def __init__(self, app):
+        self.app = app
+
+    def items(self):
+        return [i for i in _export_lib(self.app)["items"] if i.get("title")]
+
+    @staticmethod
+    def _paths(it):
+        return [c["path"] for c in it.get("copies") or [] if c.get("path")] or [it.get("path")]
+
+    def _start(self, target, path):
+        App._qmap = {}                                      # this replaces any queue that was playing
+        r = self.app.play({"play": target, "path": path})
+        return None if r.get("ok") is not False else f"Sorry, that wouldn't play. {r.get('error') or ''}".strip()
+
+    def play_movie(self, it):
+        files = [c for c in it.get("copies") or [] if c.get("play")]
+        c = next((c for c in files if os.path.exists(c["play"])), None)
+        if not c:
+            return f"I can't reach the file for {it['title']} right now. Is the drive it's on switched on?"
+        return self._start(c["play"], c["path"])
+
+    def episodes(self, it):
+        paths = self._paths(it)
+        r = self.app.episodes({"path": paths[0], "paths": paths[1:], "title": it["title"]})
+        lw = self.app.store.config.get("lastWatched") or {}
+        last = max((lw[p] for p in paths if p in lw), key=lambda x: x.get("t") or 0, default=None)
+        err = f"I can't reach the folder for {it['title']} right now. Is the drive it's on switched on?" if r.get("error") else None
+        return r.get("seasons") or [], (last or {}).get("path"), err
+
+    def play_episode(self, it, ep):
+        if not os.path.exists(ep["path"]):
+            return f"I can't reach that episode of {it['title']} right now."
+        err = self._start(ep["path"], ep["path"])
+        if not err:
+            paths, lw = self._paths(it), self.app.store.config.get("lastWatched") or {}
+            show = max((p for p in paths if p in lw), key=lambda p: lw[p].get("t") or 0, default=paths[0])
+            self.app.set_last({"show": show, "path": ep["path"]})
+            RELAY.push({"type": "lastw", "lastWatched": self.app.store.config.get("lastWatched", {})})
+        return err
+
+    def current(self):
+        """The show on now (or, with VLC closed, the one played last)."""
+        lw = [(v.get("t") or 0, k, v.get("path")) for k, v in (self.app.store.config.get("lastWatched") or {}).items() if v.get("path")]
+        st = self.app.vlc({"cmd": "status"})
+        if st.get("vlc") and st.get("file"):
+            lw = [x for x in lw if re.split(r"[\\/]", x[2])[-1].lower() == st["file"].lower()]
+        if not lw:
+            return None
+        _, show, path = max(lw)
+        it = next((i for i in self.items() if show in self._paths(i)), None)
+        return (it, path) if it else None
+
+    def queued(self, by):
+        names = list(getattr(App, "_qmap", None) or {})
+        f = (self.app.vlc({"cmd": "status"}).get("file") or "").lower()
+        return f in names and 0 <= names.index(f) + by < len(names)
+
+    def vlc(self, cmd, val=None):
+        return self.app.vlc({"cmd": cmd, "val": val})
+
+
+def _alexa_request(self, a):
+    """From the helper, already checked. Answers within 5 seconds even if a sleepy network drive takes longer."""
+    App._remote_seen = time.time()
+    box = {}
+
+    def work():
+        try:
+            box["out"] = mg_alexa.Voice(AlexaHost(self)).handle(a["req"], bool(a.get("late")))
+        except Exception as e:
+            box["out"] = {"error": f"{type(e).__name__}: {e}"}
+        said = mg_alexa.speech_of(box["out"])
+        if said:
+            RELAY.push({"type": "toast", "text": "Alexa: " + said})
+    th = threading.Thread(target=work, daemon=True)
+    th.start()
+    th.join(4.5)
+    return box.get("out") or mg_alexa.say("Okay, give it a moment.")
+
+
+def _ts_json(*args):
+    exe = _tailscale_exe()
+    if not exe:
+        return {}
+    try:
+        r = subprocess.run([exe, *args, "--json"], capture_output=True, timeout=6, creationflags=_NO_WINDOW)
+        return json.loads(r.stdout or b"{}") or {}
+    except Exception:
+        return {}
+
+
+def _alexa_address():
+    """-> (this PC's Tailscale name or None, is the public Alexa address switched on and pointing at us?)"""
+    st = _ts_json("status")
+    host = ((st.get("Self") or {}).get("DNSName") or "").rstrip(".") if st.get("BackendState") == "Running" else ""
+    if not host:
+        return None, False
+    f = _ts_json("funnel", "status")
+    key = host + ":443"
+    h = (((f.get("Web") or {}).get(key) or {}).get("Handlers") or {}).get(ALEXA_PATH) or {}
+    return host, bool((f.get("AllowFunnel") or {}).get(key)) and f":{ALEXA_PORT}" in (h.get("Proxy") or "")
+
+
+def _alexa_funnel(on):
+    """Switch the public address on or off. The first time, Tailscale wants a yes on its website: it prints a link and
+    waits (that link is shown in Settings). Returns an error message or None."""
+    exe = _tailscale_exe()
+    if not exe:
+        return "Tailscale isn't installed on this PC."
+    args = ["funnel", "--bg", "--https=443", f"--set-path={ALEXA_PATH}"] + ([f"http://127.0.0.1:{ALEXA_PORT}"] if on else ["off"])
+
+    def said():
+        try:
+            return ALEXA_LOG.read_text(encoding="utf-8", errors="replace").strip()
+        except OSError:
+            return ""
+    try:
+        old = getattr(App, "_funnel_proc", None)
+        if old and old.poll() is None:
+            old.kill()                                      # ours, still waiting from an earlier try
+        with open(ALEXA_LOG, "wb") as log:
+            p = App._funnel_proc = subprocess.Popen([exe, *args], stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                                    creationflags=_NO_WINDOW)
+        for _ in range(40):
+            if p.poll() is not None or "https://login.tailscale.com/" in said():
+                break
+            time.sleep(0.25)
+        if p.poll() in (None, 0):
+            return None
+        out = said()
+        if os.name == "nt" and re.search(r"(?i)denied|administrator|elevated|permission", out):
+            import ctypes
+            cmd = f'/c ""{exe}" {" ".join(args)} > "{ALEXA_LOG}" 2>&1"'
+            if ctypes.windll.shell32.ShellExecuteW(None, "runas", "cmd.exe", cmd, None, 0) <= 32:
+                return "Windows didn't allow it (the permission prompt was declined)."
+            for _ in range(40):
+                time.sleep(0.25)
+                if "https://login.tailscale.com/" in said() or _alexa_address()[1] == on:
+                    return None
+            return None if on else "Tailscale didn't switch the address off."
+        if not on and re.search(r"(?i)not exist|no serve config|handler", out):
+            return None                                     # it was off already
+        return "Tailscale said: " + (out[-300:] or "nothing (it stopped with an error)")
+    except Exception as e:
+        return f"{type(e).__name__}: {e}"
+
+
+def _alexa_info(self, a=None):
+    c = self.store.config.get("alexa") or {}
+    out = {"on": bool(c.get("on")), "skillId": c.get("skillId") or "", "phrase": mg_alexa.INVOCATION, "ready": mg_alexa.crypto_ready(),
+           "tailscale": bool(_tailscale_exe())}
+    if not out["on"]:
+        return out
+    host, live = _alexa_address()
+    out.update(host=host, live=live, url=f"https://{host}{ALEXA_PATH}" if host else "", last=load_json(ALEXA_NOTE, None))
+    try:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(f"http://127.0.0.1:{ALEXA_PORT}/", timeout=1) as r:
+            out["helper"] = bool(json.loads(r.read().decode()).get("alexa"))
+    except Exception:
+        out["helper"] = False
+    if host and not live:
+        try:
+            m = re.search(r"https://login\.tailscale\.com/[^\s\"'<>]+", ALEXA_LOG.read_text(encoding="utf-8", errors="replace"))
+            out["approve"] = m.group(0) if m else ""
+        except OSError:
+            pass
+    return out
+
+
+def _alexa_set(self, a):
+    a = a or {}
+    c, err = self.store.config.setdefault("alexa", {}), None
+    if "skillId" in a:
+        s = str(a["skillId"] or "").strip()
+        m = SKILL_ID_RE.search(s)
+        if s and not m:
+            err = "That doesn't look like a skill ID. It starts with amzn1.ask.skill. and is on the skill's Endpoint page."
+        else:
+            c["skillId"] = m.group(0) if m else ""
+            self.store.touch()
+            self.store.flush()                              # the helper reads it from the file
+    if "on" in a:
+        on = bool(a["on"])
+        if on and not mg_alexa.crypto_ready():
+            return dict(_alexa_info(self), error="A part needed to check requests come from Amazon is missing. "
+                                                 "Close Movie Guide and open it with \"Movie Guide.bat\", which installs it.")
+        c["on"] = on
+        err = _launcher_apply(self)
+        if on and _alexa_address()[0]:
+            err = err or _alexa_funnel(True)
+        elif not on and _alexa_address()[1]:
+            off = _alexa_funnel(False)
+            err = err or (off and f"Alexa is off, but its web address is still up: {off}")
+        for _ in range(20):                                 # give the helper a moment to start
+            if not on or _alexa_info(self).get("helper"):
+                break
+            time.sleep(0.3)
+    if a.get("connect"):
+        err = _alexa_funnel(True)
+    return dict(_alexa_info(self), error=err)
+
+
+def _alexa_model(self, a=None):
+    """What to paste into Amazon's JSON Editor: the phrases, and your own titles so Alexa hears them right."""
+    m = mg_alexa.skill_model([i["title"] for i in AlexaHost(self).items()])
+    return {"json": json.dumps(m, indent=1, ensure_ascii=False),
+            "titles": len(m["interactionModel"]["languageModel"]["types"][0]["values"])}
+
+
+def _alexa_test(self, a=None):
+    """Does the public address lead here? (Amazon's own side is only proven by talking to Alexa.)"""
+    i = _alexa_info(self)
+    if not i.get("url"):
+        return {"ok": False, "text": "Tailscale isn't connected on this PC."}
+    if not i.get("helper"):
+        return {"ok": False, "text": "The background helper isn't running. Switch Alexa off and on again."}
+    if not i.get("live"):
+        return {"ok": False, "text": "The web address isn't switched on yet."}
+    try:
+        with urllib.request.urlopen(i["url"], timeout=15) as r:
+            if json.loads(r.read(4096).decode()).get("alexa"):
+                return {"ok": True, "text": "The address works." + ("" if i["skillId"] else " Now add your skill ID.")}
+    except Exception as e:
+        return {"ok": False, "text": f"The address didn't answer ({e}). If you only just switched it on, give it 10 minutes and try again."}
+    return {"ok": False, "text": "Something else answered at that address."}
+
+
+App.alexa_request = _alexa_request
+App.alexa_info = _alexa_info
+App.alexa_set = _alexa_set
+App.alexa_model = _alexa_model
+App.alexa_test = _alexa_test
+
+
 def make_launcher_handler(stop):
     class L(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -5943,8 +6782,10 @@ BUILD_ID = _build_id()                     # what this running copy was started 
 def run_launcher():
     """The background launcher (no window). Exits if another one is already running."""
     done = threading.Event()
+    cfg = load_json(CONFIG_FILE, {}) or {}
+    phone = bool(cfg.get("launcher"))                       # only here for Alexa? then the network can't see it at all
     try:
-        srv = ThreadingHTTPServer(("0.0.0.0", LAUNCHER_PORT), make_launcher_handler(lambda: threading.Thread(target=done.set).start()))
+        srv = ThreadingHTTPServer(("0.0.0.0" if phone else "127.0.0.1", LAUNCHER_PORT), make_launcher_handler(lambda: threading.Thread(target=done.set).start()))
     except OSError:
         return                                                  # already running
     srv.daemon_threads = True
@@ -5969,7 +6810,15 @@ def run_launcher():
                     u.sendto(b"MOVIEGUIDE " + json.dumps(msg).encode(), addr)
                 except OSError:
                     pass
-    threading.Thread(target=udp, daemon=True).start()
+    if phone:
+        threading.Thread(target=udp, daemon=True).start()
+    if (cfg.get("alexa") or {}).get("on"):
+        try:
+            asrv = ThreadingHTTPServer(("127.0.0.1", ALEXA_PORT), make_alexa_handler())
+            asrv.daemon_threads = True
+            threading.Thread(target=asrv.serve_forever, daemon=True).start()
+        except OSError as e:
+            _alexa_note(False, f"Port {ALEXA_PORT} is in use by something else ({e})")
     done.wait()
     srv.shutdown()
 
@@ -5994,7 +6843,35 @@ def make_handler(app):
         def do_GET(self):
             u = urllib.parse.urlparse(self.path)
             if u.path in ("/", "/index.html"):
-                return self._send(200, UI_FILE.read_bytes(), "text/html; charset=utf-8", "no-store")
+                page = UI_FILE.read_bytes()
+                look = app.store.config.get("look")
+                if look in PC_LOOKS:                      # open already dressed in the phone's look (no flash of the old one)
+                    page = page.replace(b'<html lang="en">', f'<html lang="en" class="lk-{look}">'.encode(), 1)
+                return self._send(200, page, "text/html; charset=utf-8", "no-store")
+            if u.path.startswith("/looks/"):              # the looks' artwork, for the PC's own page
+                name = u.path.rsplit("/", 1)[-1]
+                f = LOOKS_DIR / name if LOOKS_DIR and re.fullmatch(r"[a-z0-9\-]+\.(webp|png|svg|webm|mp4)", name) else None
+                if not f or not f.is_file():
+                    return self._send(404, b"", "text/plain")
+                ct = {"webp": "image/webp", "png": "image/png", "svg": "image/svg+xml", "webm": "video/webm", "mp4": "video/mp4"}[name.rsplit(".", 1)[-1]]
+                data = f.read_bytes()
+                rng = re.fullmatch(r"bytes=(\d*)-(\d*)", (self.headers.get("Range") or "").strip())
+                if ct.startswith("video/") and rng and rng.group(1):          # videos are fetched in pieces
+                    a = int(rng.group(1))
+                    b = min(int(rng.group(2)), len(data) - 1) if rng.group(2) else len(data) - 1
+                    if a >= len(data):
+                        return self._send(416, b"", "text/plain")
+                    part = data[a:b + 1]
+                    self.send_response(206)
+                    self.send_header("Content-Type", ct)
+                    self.send_header("Content-Length", str(len(part)))
+                    self.send_header("Content-Range", f"bytes {a}-{b}/{len(data)}")
+                    self.send_header("Accept-Ranges", "bytes")
+                    self.send_header("Cache-Control", "public, max-age=86400")
+                    self.end_headers()
+                    self.wfile.write(part)
+                    return
+                return self._send(200, data, ct, "public, max-age=86400")
             m = re.match(r"^/poster/(tt\d+|[\w-]+?)(?:_(L|M|H))?\.jpg$", u.path)
             if m:
                 size = {"L": "H"}.get(m.group(2), m.group(2) or "")
@@ -6237,7 +7114,7 @@ def main():
     url = f"http://127.0.0.1:{server.server_address[1]}/"
     threading.Thread(target=server.serve_forever, daemon=True).start()
     _vlc_load_pw(app)
-    if app.store.config.get("remote") or os.environ.get("MOVIEGUIDE_REMOTE") or App._background:
+    if app.store.config.get("remote") or os.environ.get("MOVIEGUIDE_REMOTE") or (App._background and "--alexa" not in sys.argv):
         _remote_start(app)
     App._local_port = server.server_address[1]
     _write_running(App._local_port)

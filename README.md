@@ -11,6 +11,11 @@ Optional files next to the exe:
 - `matches.json`: hand-picked matches, `{"<file or folder path>": "tt1234567"}`
 - `custom posters\tt1234567.jpg`: your own poster for a title
 
+## Alexa
+"Alexa, ask Movie Guide to play Alien." Switch it on under Settings > Alexa, which also lists the one-time steps on Amazon's side (a free, private skill on your own account).
+
+How it works: Amazon calls this PC's Tailscale Funnel address (`/alexa` only), the background helper checks the request is signed by Amazon for your skill, then hands it to Movie Guide, opening it first if it's closed. Code: `mg_alexa.py` and the Alexa part of `movie_guide.py`. Tests: `python -m unittest tests.test_alexa`.
+
 ## Publishing an update
 1. Make your changes to `movie_guide.py` / `guide_ui.html`.
 2. Double-click **release.bat**, then enter a new version number and a one-line note.
