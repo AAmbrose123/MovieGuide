@@ -2287,6 +2287,12 @@ def _close_side_browser():
 
 
 class App:
+    def open_remote_pc(self, args):
+        cmd = [sys.executable] + ([] if FROZEN else [str(Path(__file__).resolve())])
+        subprocess.Popen(cmd + ["--remote-pc"], env=dict(os.environ, PYINSTALLER_RESET_ENVIRONMENT="1"),
+                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        return {"ok": True}
+
     window = None
     browser = None
     web_blocked = 0
@@ -7092,6 +7098,10 @@ def _on_window_start(title):
 
 
 def main():
+    if "--remote-pc" in sys.argv or (FROZEN and Path(sys.executable).stem.lower().startswith("movieguide remote")):
+        from remote_pc import run
+        _win_icon_setup()
+        return run(DATA_DIR / "RemotePC")
     if "--launcher" in sys.argv:                 # the background phone launcher: no window
         return run_launcher()
     App._background = "--background" in sys.argv

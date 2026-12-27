@@ -4662,6 +4662,9 @@ function openSettings() {
     <h4>Playing videos</h4>
     <div class="row"><label class="fsopt"><input type="checkbox" id="engvlc"> English-language titles: play in VLC with English audio and no subtitles</label></div>
     <p class="note" id="engvlcnote">Uses each title's language from IMDb. Videos play in VLC whenever it's installed, so the phone remote can control them.</p>
+    <h4>Remote PC</h4>
+    <p class="note">Browse and watch movies from your home PC over Tailscale.</p>
+    <button class="btn pri" id="remotePC">Connect to home PC</button>
     <h4>Phone remote</h4>
     <div class="row"><label class="fsopt"><input type="checkbox" id="remopt"> Let phones on my Wi-Fi control Movie Guide</label></div>
     <div id="reminfo"></div>
@@ -5522,6 +5525,12 @@ body.motion #pairov.on .digits b:nth-child(2){animation-delay:.05s}body.motion #
       <p class="note">Then open the phone app once at home: it learns this PC's Tailscale address and switches to it by itself when you're out.</p></div>`;
   };
   window.bindRemote = async () => {
+    const pc = $("#remotePC");
+    if (pc) pc.onclick = async () => {
+      pc.disabled = true;
+      try { const r = await api("open_remote_pc"); if (r.error) toast(r.error); }
+      finally { pc.disabled = false; }
+    };
     const box = $("#remopt"), host = $("#reminfo"); if (!box || !host) return;
     const draw = info => {
       box.checked = !!info.on;

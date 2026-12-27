@@ -2770,7 +2770,7 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const MG = window.MG || null;                    // the Android app's bridge (missing in a normal browser)
 const S = {name: "", token: "", lib: null, libAt: 0, btab: "movie", page: "remote", sort: "title", q: "", item: null, pl: null, where: "tv"};
-const DEVICE = (() => { const m = /Android[^;]*;\s*([^;)]+?)(?:\sBuild|\))/.exec(navigator.userAgent); return m ? m[1].trim() : "Phone"; })();
+const DEVICE = /Windows NT/.test(navigator.userAgent) ? "Windows PC" : (() => { const m = /Android[^;]*;\s*([^;)]+?)(?:\sBuild|\))/.exec(navigator.userAgent); return m ? m[1].trim() : "Phone"; })();
 const RCOLS = ["#5aa9ff", "#ff9f43", "#3ddc84", "#ff6b9a", "#c08bff", "#ffd23f"];
 const STAR = `<svg viewBox="0 0 24 24"><path d="M12 2.4l2.95 6.2 6.75.82-4.98 4.66 1.3 6.72L12 17.5l-6.02 3.3 1.3-6.72L2.3 9.42l6.75-.82z"/></svg>`;
 const QADDI = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h12M4 12h12M4 18h7"/><path d="M18 15v6M15 18h6"/></svg>`;
