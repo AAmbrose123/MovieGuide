@@ -1700,16 +1700,69 @@ html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,
 #homeDialog p{color:var(--mute);line-height:1.5;margin-bottom:18px}
 #homeDialog .field{display:block;width:100%;margin:8px 0 14px}
 #homeDialog label{font-size:14px}
-#homeDialog footer,#homePlayer .homeBar{display:flex;gap:10px;align-items:center;justify-content:flex-end}
+#homeDialog footer{display:flex;gap:10px;align-items:center;justify-content:flex-end}
 #homeDialog output{color:var(--acc);display:block;margin:16px 0;line-height:1.4}
-#homePlayer{background:#050609;color:#fff;max-height:100vh;max-width:100vw;width:100vw;height:100vh;padding:0;border:none;border-radius:0}
-#homePlayer[open]{display:flex;flex-direction:column}
-#homePlayer video{width:100%;flex:1;min-height:0;object-fit:contain;background:black}
-#homePlayer .homeBar{padding:12px 20px;background:#121620}
-#homePlayer strong{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#homePlayer output{color:#ffc483}
-#homePlayer input{flex:1;accent-color:var(--acc)}
+/* Desktop player shares the remote's transport icons and layout. */
+#homePlayer{--ink:#fff;--accent:var(--acc,#78d1ff);--pad:clamp(20px,3.4vw,68px);position:fixed;inset:0;max-width:none;max-height:none;width:100vw;height:100vh;margin:0;padding:0;overflow:hidden;border:0;border-radius:0;background:#000;color:var(--ink);font:500 15px/1.3 "Segoe UI",sans-serif;user-select:none;color-scheme:dark}
 #homePlayer [hidden]{display:none!important}
+#homePlayer video,#homePlayer .hpUI{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#homePlayer .hpUI{pointer-events:none;transition:opacity .25s;background:linear-gradient(to bottom,#000b,transparent 25%,transparent 60%,#000d)}
+#homePlayer.idle{cursor:none}
+#homePlayer.idle .hpUI{opacity:0}
+#homePlayer:not(.idle) :is(button,input,.hpMenu,.hpRail){pointer-events:auto}
+#homePlayer :is(button,input){appearance:none;cursor:pointer;outline-offset:4px}
+#homePlayer button{background:#191d2599;backdrop-filter:blur(14px);border:1px solid #ffffff2e;display:flex;align-items:center;justify-content:center;gap:9px;font:600 14px/1 "Segoe UI",sans-serif;border-radius:999px;color:#fff;height:43px;padding:0 16px;white-space:nowrap;transition:transform .14s,background .14s}
+#homePlayer button:is(:hover,:focus-visible){background:#ffffff40;border-color:#ffffff70}
+#homePlayer button:active{transform:scale(.93)}
+#homePlayer button:disabled{opacity:.4;cursor:default}
+#homePlayer svg{width:19px;height:19px;flex:none}
+#homePlayer .hpHead,#homePlayer .hpRow,#homePlayer .hpTime,#homePlayer .hpVolume{display:flex;align-items:center;gap:12px}
+#homePlayer .hpHead{position:absolute;inset:0 0 auto;padding:clamp(18px,4vh,48px) var(--pad);gap:18px;text-shadow:0 1px 8px #000}
+#homePlayer .hpHead div{min-width:0;flex:1}
+#homePlayer .hpHead :is(strong,small){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#homePlayer .hpHead strong{font-size:clamp(20px,2vw,32px);letter-spacing:-.03em}
+#homePlayer .hpHead small{font-size:14px;color:#ffffffbd;margin-top:4px}
+#homePlayer .hpHead button{height:48px;width:48px;padding:0}
+#homePlayer .hpHead svg{width:23px;height:23px}
+#homePlayer .hpMid{position:absolute;left:50%;top:49%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:clamp(30px,6vw,88px)}
+#homePlayer .hpMid button{position:relative;width:68px;height:68px;padding:0;background:#080a0e80;box-shadow:0 5px 28px #0002}
+#homePlayer .hpMid button:hover{background:#ffffff30}
+#homePlayer .hpMid svg{width:54%;height:54%}
+#homePlayer .hpMid i{position:absolute;top:54%;left:50%;transform:translate(-50%,-50%);font:800 12px/1 "Segoe UI",sans-serif}
+#homePlayer #vpp{width:clamp(84px,8vw,110px);height:clamp(84px,8vw,110px);border:2px solid #ffffffdf}
+#homePlayer #vpp svg{width:44%;height:44%}
+#homePlayer.loading #vpp svg{visibility:hidden}
+#homePlayer.loading #vpp:after{content:"";position:absolute;inset:24%;border-radius:50%;border:3px solid #ffffff40;border-top-color:white;animation:hpSpin .85s linear infinite}
+@keyframes hpSpin{to{transform:rotate(360deg)}}
+#homePlayer .hpFoot{position:absolute;inset:auto 0 0;padding:0 var(--pad) clamp(16px,4vh,44px)}
+#homePlayer .hpTime{font:650 14px/1 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums;gap:16px;margin-bottom:12px}
+#homePlayer .hpRail{position:relative;flex:1}
+#homePlayer input{width:100%;height:32px;display:block;background:linear-gradient(90deg,var(--acc,#ff7a45) 0% var(--hp-progress,0%),#ffffff96 var(--hp-progress,0%) var(--buf,0%),#ffffff59 var(--buf,0%) 100%) center/100% 5px no-repeat!important;margin:0;padding:0;border:0;box-shadow:none}
+#homePlayer input::-webkit-slider-runnable-track{height:5px;border-radius:10px;background:none}
+#homePlayer input::-webkit-slider-thumb{appearance:none;border-radius:50%;width:15px;height:15px;margin-top:-5px;background:white;box-shadow:0 1px 8px #0006}
+#homePlayer .hpRow{gap:9px;flex-wrap:wrap}
+#homePlayer .hpVolume{margin-left:auto;gap:8px}
+#homePlayer .hpVolume button{padding:0;width:43px}
+#homePlayer #vvol{width:clamp(72px,8vw,130px)}
+#homePlayer button[aria-expanded=true],#homePlayer .selected{color:#121721;background:var(--accent)}
+#homePlayer .hpMenu{position:absolute;bottom:calc(100% + 4px);width:min(300px,80vw);padding:10px;background:#11151cf5;border:1px solid #ffffff29;backdrop-filter:blur(22px);box-shadow:0 15px 50px #0008;border-radius:18px;max-height:55vh;overflow:auto}
+#homePlayer .hpMenu strong{display:block;padding:8px 12px 12px;color:#c8d0df}
+#homePlayer .hpMenu button{background:transparent;justify-content:space-between;width:100%;border:0;border-radius:10px;white-space:normal;text-align:left;line-height:1.35;height:auto;min-height:40px;padding:9px 12px}
+#homePlayer .hpMenu button:hover{background:#ffffff18}
+#homePlayer .hpMenu button.selected{color:var(--accent)}
+#homePlayer .hpMenu button.selected:after{content:"✓"}
+#homePlayer :is(output,.hpHint,.hpError){position:absolute;left:50%;transform:translateX(-50%);background:#0b0e15ed;padding:10px 16px;border-radius:14px;text-align:center;font-weight:600}
+#homePlayer output{top:22%}
+#homePlayer .hpHint{bottom:100%;padding:6px 10px;font-size:13px;white-space:nowrap}
+#homePlayer .hpError{top:50%;transform:translate(-50%,-50%);padding:24px;width:min(460px,85vw);line-height:1.55;border:1px solid #ffffff26}
+#homePlayer .hpError button{margin:16px auto 0}
+#homePlayer .hpSubs{position:absolute;bottom:24%;width:92%;left:4%;font-size:clamp(21px,2.3vw,42px);font-weight:650;text-align:center;white-space:pre-line;text-shadow:0 2px 4px black,0 0 5px black;pointer-events:none;transition:bottom .2s}
+#homePlayer.idle .hpSubs{bottom:7%}
+#homePlayer .hpSubs span{background:#000a;padding:.08em .25em;box-decoration-break:clone}
+#homePlayer .hpSubs span:empty{display:none}
+@media(max-width:1060px){#homePlayer .hpRow button{padding:0 12px}#homePlayer .hpRow button:is(#vcc,#vaud,#vfs,#vnext) span{display:none}}
+@media(max-width:800px){#homePlayer .hpRow{gap:5px}#homePlayer .hpRow button{padding:0 10px}#homePlayer #vvol{width:62px}}
+#homePlayer #vcc[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
 </style>
 
 </head>
@@ -2935,57 +2988,253 @@ async function loadHome() {
   }
   setItems(rows); S.lib.order=""; applyView();
 }
+// Keep playback in the desktop window. The transport and chips mirror the phone player.
 async function playHome(args) {
-  if($("#homePlayer")) return {ok:false,error:"A movie is already open."};
-  const box=document.createElement("dialog"); box.id="homePlayer";
-  box.innerHTML=`<div class="homeBar"><button class="btn sec" id="homeBack" type="button">← Back</button><strong></strong>
-    <output role="status">Opening movie…</output>
-    <select class="sel" aria-label="Stream quality" hidden><option value="orig">Original</option><option value="1080">1080p</option><option value="720">720p</option><option value="480">480p</option></select></div>
-    <video controls playsinline autoplay></video><div class="homeBar" hidden><span></span><input aria-label="Seek movie" type="range" min="0" step="1"><span></span></div>`;
+  if ($("#homePlayer")) return {ok:false,error:"A movie is already open."};
+  const box=document.createElement("dialog");
+  box.id="homePlayer"; box.className="loading"; box.setAttribute("aria-label","Movie player");
+  box.innerHTML=`
+    <video playsinline></video>
+    <div class="hpSubs"><span></span></div>
+    <div class="hpUI">
+      <div class="hpHead"><button id="homeBack" title="Back (Esc)" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18 9 12l6-6"/></svg></button>
+        <div><strong></strong><small></small></div>
+        <button id="vfs" aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      </div>
+      <div class="hpMid">
+        <button id="vrw" title="Back 10 seconds (←)" aria-label="Back 10 seconds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><i>10</i></button>
+        <button id="vpp" title="Play or pause (Space)" aria-label="Play"><svg viewBox="0 0 24 24" fill="currentColor" id="vppi"><path d="M7 4v16l13-8z"/></svg></button>
+        <button id="vff" title="Forward 10 seconds (→)" aria-label="Forward 10 seconds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg><i>10</i></button>
+      </div>
+      <div class="hpFoot">
+        <div class="hpTime"><span id="vcur">0:00</span>
+          <div class="hpRail"><input type="range" id="vseek" min="0" max="1" step="0.1" value="0" aria-label="Seek"><div class="hpHint" hidden></div></div>
+          <span id="vdur">–:––</span>
+        </div>
+        <div class="hpRow">
+          <button id="vfit" aria-label="Picture fit" title="Picture fit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M8 9H6v2M16 9h2v2M8 15H6v-2M16 15h2v-2"/></svg><span>Fit</span></button>
+          <button id="vq" aria-label="Quality" title="Streaming quality"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 18h3v-4H4zM10.5 18h3V10h-3zM17 18h3V5h-3z"/></svg><span>Original</span></button>
+          <button id="vaud" hidden aria-label="Audio tracks" title="Audio tracks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg><span>Audio</span></button>
+          <button id="vcc" aria-label="Subtitles" title="Subtitles (C)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M10 10.2a2.4 2.4 0 1 0 0 3.6M17 10.2a2.4 2.4 0 1 0 0 3.6"/></svg><span>Subtitles</span></button>
+          <button id="vspeed" aria-label="Playback speed" title="Playback speed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 14l4-4"/><path d="M3.5 18a10 10 0 1 1 17 0"/></svg><span>1×</span></button>
+          <button id="vnext" hidden title="Next episode (N)" aria-label="Next episode"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg><span>Next episode</span></button>
+          <div class="hpVolume"><button id="vmute" title="Mute (M)" aria-label="Mute"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg></button>
+            <input id="vvol" type="range" min="0" max="1" step="0.01" value="1" aria-label="Volume">
+          </div>
+        </div>
+        <div class="hpMenu" hidden></div>
+      </div>
+    </div>
+    <output hidden></output>
+    <div class="hpError" hidden><div></div><button>Try again</button></div>`;
   document.body.append(box);
-  const video=$("video",box), quality=$("select",box), message=$("output",box), seek=$("input",box);
-  const movie=curItem(S.detailId);
-  $("strong",box).textContent=args.show?base(args.path):movie?.data?.Title||movie?.title||base(args.path);
-  $("#homeBack").onclick=()=>box.close();
-  box.onclose=()=>{video.pause();video.removeAttribute("src");video.load();box.remove()};
-  box.showModal();
-  const r=await homeCall("play",{path:args.play||args.path,show:args.show});
-  if(!box.open) return {ok:false,error:"Playback cancelled."};
-  if(!r.url){box.close();return {ok:false,error:r.error||"Can’t open the movie."}}
-  quality.hidden=!r.small;
-  quality.value=r.small && (r.compatible || !/\.(webm|mp4|m4v)$/i.test(args.play||args.path))?"720":"orig";
-  let offset=0,dragging=false;
-  const stamp=t=>[Math.floor(t/3600),Math.floor(t/60)%60,Math.floor(t)%60].map(n=>String(n).padStart(2,"0")).join(":");
-  function start(t) {
-    const small=quality.value!=="orig";
-    offset=small?t:0;
-    seek.parentElement.hidden=!small||!r.duration;
-    seek.max=r.duration; seek.value=t; seek.nextElementSibling.textContent=stamp(r.duration);
-    message.textContent="Loading…";
-    video.src=small?r.small+"?q="+quality.value+"&ss="+t.toFixed(3):r.url;
-    if(!small&&t) video.currentTime=t;
-    video.play().catch(e=>{if(e.name==="NotAllowedError") message.textContent="Press Play to start."});
+  const el=q=>box.querySelector(q), video=el("video"), seek=el("#vseek"), volume=el("#vvol"),
+    msg=el("output"), menu=el(".hpMenu"), error=el(".hpError"), hint=el(".hpHint");
+  const movie=curItem(S.detailId), path=args.play||args.path;
+  const episodes=args.show?(S.ep?.seasons||[]).flatMap(s=>s.episodes.map(e=>({...e,season:s.season}))):[];
+  const idx=episodes.findIndex(e=>e.path===path), ep=episodes[idx], next=idx>=0?episodes[idx+1]:null;
+  el("strong").textContent=movie?.data?.Title||movie?.title||base(path);
+  el("small").textContent=ep?["Season "+ep.season,ep.episode!=null?"Episode "+ep.episode:"",ep.title||ep.name].filter(Boolean).join(" · "):
+    [movie?.data?.Year,movie?.data?.Runtime,"Home PC"].filter(Boolean).join(" · ");
+  let idleTimer,msgTimer,anchor=null,dragging=false,baseTime=0,speed=1,mode="orig",audio,sub=null,attempt=0;
+  let cues=[],loaded=new Set(), r, isFull=document.body.classList.contains("fs");
+  const stamp=t=>{const s=Math.floor(Math.max(0,t||0)),m=Math.floor(s/60);return (m>=60?Math.floor(m/60)+":"+String(m%60).padStart(2,"0"):m)+":"+String(s%60).padStart(2,"0")};
+  const time=()=>baseTime+video.currentTime;
+  const duration=()=>mode!=="orig"&&r?.duration?r.duration:Number.isFinite(video.duration)?video.duration:r?.duration||0;
+  function wake(){
+    clearTimeout(idleTimer);box.classList.remove("idle");
+    if(!video.paused&&!video.ended&&!dragging&&menu.hidden&&error.hidden&&!box.classList.contains("loading"))
+      idleTimer=setTimeout(()=>{if(!box.querySelector(".hpRail:hover,input:hover")) box.classList.add("idle")},2800);
   }
-  video.onplaying=()=>{message.textContent=""};
-  video.onerror=()=>{
-    if(!box.open) return;
-    if(quality.value==="orig"&&r.small){quality.value="720";start(video.currentTime||0);return}
-    message.textContent=r.small?"Can’t play this file. Try another quality or check your connection.":"Check your connection or enable FFmpeg on the home PC for more video formats.";
+  function hud(text){msg.textContent=text;msg.hidden=false;clearTimeout(msgTimer);msgTimer=setTimeout(()=>msg.hidden=true,1600)}
+  function dismiss(){if(anchor)anchor.setAttribute("aria-expanded","false");anchor=null;menu.hidden=true;wake()}
+  function picker(button,title,options,current,select){
+    if(anchor===button) return dismiss();
+    dismiss();anchor=button;anchor.setAttribute("aria-expanded","true");
+    menu.replaceChildren();const h=document.createElement("strong");h.textContent=title;menu.append(h);
+    for(const [value,label] of options){
+      const b=document.createElement("button");b.textContent=label;b.classList.toggle("selected",value===current);
+      b.onclick=()=>{dismiss();select(value);button.focus({preventScroll:true})};menu.append(b);
+    }
+    menu.hidden=false;menu.style.left=Math.min(button.getBoundingClientRect().left,box.clientWidth-menu.offsetWidth-18)+"px";
+    menu.querySelector(".selected")?.focus({preventScroll:true});wake();
+  }
+  function icon(){
+    el("#vppi").innerHTML=video.paused?'<path d="M7 4v16l13-8z"/>':'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';
+    el("#vpp").setAttribute("aria-label",video.paused?"Play":"Pause");wake();
+  }
+  function paint(){
+    const d=duration(), t=time();
+    seek.disabled=!d;seek.max=d||1;
+    if(!dragging) seek.value=t;
+    el("#vcur").textContent=stamp(+seek.value);el("#vdur").textContent=d?stamp(d):"–:––";
+    seek.style.setProperty("--hp-progress",100*seek.value/(d||1)+"%");
+    const end=video.buffered.length?video.buffered.end(video.buffered.length-1)+baseTime:0;
+    seek.style.setProperty("--buf",Math.min(100,100*end/(d||1))+"%");
+    if(sub?.url){
+      captions(t);el(".hpSubs span").textContent=cues.filter(c=>c.a<=t&&t<c.b).map(c=>c.text).join("\n");
+    }
+  }
+  function captions(t){
+    const track=sub, cache=loaded;
+    const at=track.file?0:Math.floor(t/300)*300;
+    if(cache.has(at))return;
+    cache.add(at);
+    const seconds=s=>s.replace(",",".").split(":").reduce((n,v)=>n*60+Number(v),0);
+    fetch(track.url+"?ss="+at).then(res=>res.ok?res.text():Promise.reject()).then(text=>{
+      if(cache!==loaded)return;
+      for(const block of text.replace(/\r/g,"").split(/\n\n+/)){
+        const match=/([\d:.,]+)\s*-->\s*([\d:.,]+)[^\n]*\n([\s\S]+)/.exec(block);
+        if(match)cues.push({a:seconds(match[1]),b:seconds(match[2]),text:match[3].replace(/<[^>]*>/g,"").replace(/&amp;/g,"&")});
+      }
+      paint();
+    }).catch(()=>{if(cache===loaded)hud("Couldn’t load subtitles")});
+  }
+  function changeSub(track){
+    const restart=sub?.kind==="pic"||track?.kind==="pic";
+    sub=track;cues=[];loaded=new Set();el(".hpSubs span").textContent="";
+    el("#vcc").setAttribute("aria-pressed",String(!!sub));
+    if(restart){if(sub?.kind==="pic"&&mode==="orig")mode="720";start(time(),!video.paused)}
+    else paint();
+  }
+  function play(){
+    video.play().catch(e=>{if(e.name==="NotAllowedError"){box.classList.remove("loading");hud("Press Play to start")}});
+  }
+  function start(at,playing=true){
+    const small=mode!=="orig";
+    baseTime=small?at:0;attempt=at;
+    error.hidden=true;box.classList.add("loading");wake();
+    el("#vq span").textContent=small?mode+"p":"Original";
+    const query=new URLSearchParams({q:mode,ss:at.toFixed(3)});
+    if(audio!=null)query.set("a",audio);
+    if(sub?.kind==="pic")query.set("sb",sub.i);
+    video.src=small?r.small+"?"+query:r.url;
+    if(!small&&at)video.currentTime=at;
+    video.playbackRate=speed;
+    if(playing)play();
+  }
+  function jump(t){
+    if(!duration())return;
+    t=Math.min(Math.max(0,duration()-.1),Math.max(0,t));
+    if(mode==="orig")video.currentTime=t;else start(t,!video.paused);
+    paint();wake();
+  }
+  function toggle(){if(!r?.url)return;if(video.ended)start(0);else if(video.paused)play();else video.pause()}
+  function volumeUI(){
+    volume.value=video.muted?0:video.volume;volume.style.setProperty("--hp-progress",volume.value*100+"%");
+    const quiet=+volume.value===0,button=el("#vmute");
+    button.setAttribute("aria-label",quiet?"Unmute":"Mute"); button.title=quiet?"Unmute (M)":"Mute (M)";
+    button.querySelector("svg").innerHTML='<path d="M11 5 6 9H2v6h4l5 4z"/>'+(quiet?'<path d="m16 9 6 6m0-6-6 6"/>':'<path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>');
+  }
+  function fullUI(){
+    el("#vfs").title=(isFull?"Exit full screen":"Full screen")+" (F)";
+    el("#vfs").setAttribute("aria-label",el("#vfs").title);
+    el("#vfs path").setAttribute("d",isFull?"M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5":"M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5");
+  }
+  async function full(){
+    const state=await api("fullscreen",{toggle:true});
+    isFull=!!state.on;document.body.classList.toggle("fs",isFull);fullUI();
+  }
+  box.onpointermove=wake;
+  box.onpointerdown=e=>{wake();if(!menu.hidden&&!menu.contains(e.target)&&!anchor?.contains(e.target))dismiss()};
+  box.onfocusin=wake;
+  el("#homeBack").onclick=()=>box.close();
+  box.onclose=()=>{
+    video.pause();video.removeAttribute("src");video.load();box.remove();
+    clearTimeout(idleTimer);clearTimeout(msgTimer);
   };
-  quality.onchange=()=>start(offset+video.currentTime);
-  video.ontimeupdate=()=>{if(!dragging){seek.value=offset+video.currentTime;seek.previousElementSibling.textContent=stamp(+seek.value)}};
-  seek.oninput=()=>{dragging=true;seek.previousElementSibling.textContent=stamp(+seek.value)};
-  seek.onchange=()=>{dragging=false;start(+seek.value)};
-  start(0); return {ok:true};
+  box.oncancel=e=>{e.preventDefault();menu.hidden?box.close():dismiss()};
+  box.showModal();box.focus();fullUI();
+  api("fullscreen").then(s=>{isFull=!!s.on;fullUI()});
+  r=await homeCall("play",{path,show:args.show});
+  if(!box.open)return {ok:false,error:"Playback cancelled."};
+  if(!r.url){box.close();return {ok:false,error:r.error||"Can’t open the movie."}}
+  audio=r.audio;
+  mode=r.small&&(r.compatible||!/\.(webm|mp4|m4v)$/i.test(path))?"720":"orig";
+  const trackLabel=(x,i)=>[x.lang?.toUpperCase(),x.title,x.forced?"Forced":"",x.sdh?"SDH":""].filter(Boolean).join(" · ")||"Track "+(i+1);
+  el("#vfit").onclick=function(){
+    const fits=[["contain","Fit"],["cover","Fill"],["fill","Stretch"]];
+    picker(this,"Picture size",fits,video.style.objectFit||"contain",v=>{
+      video.style.objectFit=v;el("#vfit span").textContent=fits.find(f=>f[0]===v)[1];
+    });
+  };
+  el("#vq").onclick=function(){
+    if(!r.small)return hud("Original quality only · Enable FFmpeg on your home PC for smaller streams");
+    picker(this,"Streaming quality",[["orig","Original"],["1080","1080p · Full HD"],["720","720p · HD"],["480","480p · Lower data"]],mode,v=>{
+      if(v===mode)return;
+      mode=v;if(mode==="orig"){audio=r.audio;if(sub?.kind==="pic"){sub=null;el("#vcc").setAttribute("aria-pressed","false")}}
+      start(time(),!video.paused||!!video.error);
+    });
+  };
+  el("#vaud").hidden=!r.small||!(r.tracks?.length>1);
+  el("#vaud").onclick=function(){
+    picker(this,"Audio track",r.tracks.map((t,i)=>[t.i,trackLabel(t,i)]),audio,v=>{
+      if(v===audio)return;audio=v;if(mode==="orig")mode="720";start(time(),!video.paused);
+    });
+  };
+  el("#vcc").onclick=function(){
+    if(!r.subs?.length)return hud("No subtitles available for this title");
+    picker(this,"Subtitles",[[null,"Off"],...r.subs.map((t,i)=>[t,trackLabel(t,i)])],sub,changeSub);
+  };
+  el("#vspeed").onclick=function(){
+    picker(this,"Playback speed",[.5,.75,1,1.25,1.5,1.75,2].map(v=>[v,v===1?"1× · Normal":v+"×"]),speed,v=>{
+      video.playbackRate=speed=v;el("#vspeed span").textContent=v+"×";
+    });
+  };
+  el("#vnext").hidden=!next;
+  el("#vnext").onclick=()=>{
+    if(!next)return;
+    box.addEventListener("close",async()=>{
+      const result=await playHome({show:args.show,path:next.path});
+      if(result.ok){S.lastW[args.show]={path:next.path};renderEpisodes()}else toast(result.error);
+    },{once:true});box.close();
+  };
+  el("#vrw").onclick=()=>jump(time()-10);el("#vff").onclick=()=>jump(time()+10);
+  el("#vpp").onclick=toggle;el("#vfs").onclick=full;
+  el("#vmute").onclick=()=>{if(!video.volume){video.volume=.5;video.muted=false}else video.muted=!video.muted;volumeUI()};
+  volume.oninput=()=>{video.muted=false;video.volume=+volume.value;volumeUI()};
+  video.onvolumechange=volumeUI; volumeUI();
+  video.onclick=e=>{if(e.pointerType==="touch"){box.classList.contains("idle")?wake():box.classList.add("idle")}else toggle()};
+  video.onplay=video.onpause=icon;
+  video.onwaiting=()=>{box.classList.add("loading");wake()};
+  video.onplaying=video.oncanplay=video.onseeked=()=>{box.classList.remove("loading");icon();paint()};
+  video.onended=()=>{wake();if(next)el("#vnext").focus()};
+  video.ontimeupdate=video.onprogress=video.ondurationchange=paint;
+  video.onerror=()=>{
+    if(!box.open)return;
+    if(mode==="orig"&&r.small){mode="720";start(video.currentTime||attempt);return}
+    error.hidden=false;box.classList.remove("loading");wake();
+    el(".hpError div").textContent=r.small?"Can’t play this stream. Try a different quality or check the home connection.":"Check your connection or enable FFmpeg on your home PC to play more formats.";
+  };
+  el(".hpError button").onclick=()=>start(video.currentTime?time():attempt);
+  seek.oninput=()=>{dragging=true;paint();wake()};
+  seek.onchange=()=>{dragging=false;jump(+seek.value)};
+  seek.onpointercancel=()=>{dragging=false;paint()};
+  seek.onpointermove=e=>{
+    if(!duration())return;
+    const b=seek.getBoundingClientRect(),x=Math.max(0,Math.min(1,(e.clientX-b.left)/b.width));
+    hint.hidden=false;hint.style.left=x*100+"%";hint.textContent=stamp(duration()*x);
+  };
+  seek.onpointerleave=()=>hint.hidden=true;
+  box.playerKey=e=>{
+    wake();
+    if(e.key==="Escape"){e.preventDefault();menu.hidden?box.close():dismiss();return}
+    if(!menu.hidden)return;
+    if(e.target===volume&&["ArrowLeft","ArrowRight"].includes(e.key))return;
+    const keys={Space:toggle,KeyK:toggle,ArrowLeft:()=>jump(time()-10),ArrowRight:()=>jump(time()+10),
+      ArrowUp:()=>{video.muted=false;video.volume=Math.min(1,video.volume+.05)},
+      ArrowDown:()=>{video.volume=Math.max(0,video.volume-.05)},KeyF:full,F11:full,
+      KeyM:()=>el("#vmute").click(),KeyC:()=>el("#vcc").click(),KeyN:()=>el("#vnext").click()};
+    if(keys[e.code]){e.preventDefault();keys[e.code]()}
+  };
+  start(0);return {ok:true};
 }
 window.addEventListener("keydown",e=>{
   const dialog=$("#homePlayer[open],#homeDialog[open]");
-  if(!dialog) return;
+  if(!dialog)return;
   e.stopImmediatePropagation();
-  if(e.key==="Escape"&&!document.fullscreenElement){e.preventDefault();dialog.requestClose?dialog.requestClose():dialog.close()}
-  if(dialog.id==="homePlayer"&&e.code==="Space"&&e.target.tagName!=="SELECT"){
-    e.preventDefault();const v=$("video",dialog);v.paused?v.play():v.pause();
-  }
+  if(dialog.playerKey)dialog.playerKey(e);
+  else if(e.key==="Escape"){e.preventDefault();dialog.requestClose?dialog.requestClose():dialog.close()}
 },true);
 document.addEventListener("contextmenu",e=>{
   if(home.active&&e.target.closest(".folder,.card,.ep,.copy")){e.preventDefault();e.stopImmediatePropagation()}
@@ -2998,7 +3247,7 @@ async function api(name, args = {}) {
     if (name === "set_last") return {lastWatched:{...S.lastW,[args.show]:{path:args.path}}};
     if (name === "queue") return {queue:[]};
     if (name === "remote_events") return {native:true};
-    if (!["ui_prefs","look_set","close_web"].includes(name)) return {ok:false,error:"Manage this on your home PC."};
+    if (!["ui_prefs","look_set","close_web","fullscreen"].includes(name)) return {ok:false,error:"Manage this on your home PC."};
   }
   const r = await fetch("/api/" + name, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(args)});
   return r.json();

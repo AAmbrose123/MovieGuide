@@ -45,3 +45,18 @@ class DesktopRemoteTests(unittest.TestCase):
         self.assertIn("error", self.home.call("play", {"path": "film.mp4"}))
         self.home.call("disconnect", {})
         self.assertFalse(self.home.media)
+
+    def test_subtitle_tickets_keep_home_paths_private(self):
+        self.home.client = (endpoint(self.address), "test-key")
+        self.home.request = lambda *args: {
+            "url": "/remote/stream/example.mp4?t=test-key",
+            "subs": [{"id": "x0", "kind": "text", "file": True, "lang": "en"},
+                     {"id": "../wrong", "kind": "text"}, {"id": "s4", "kind": "pic"}],
+        }
+        result = self.home.call("play", {"path": "library/example.mp4"})
+        self.assertEqual(len(result["subs"]), 1)
+        url = result["subs"][0]["url"]
+        self.assertTrue(url.startswith(self.home.prefix))
+        self.assertNotIn("example.mp4", url)
+        self.assertNotIn("test-key", str(result))
+        self.assertIn("s=x0", self.home.media[url.removeprefix(self.home.prefix)])

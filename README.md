@@ -22,6 +22,10 @@ With Movie Guide 3.8.0 on the traveling PC, your home library opens in the usual
 
 Use **Home PC → Use this PC** to return to your local folders and turn off automatic reconnection. Remote playlists are read-only. The home PC manages files and cover art.
 
+### Playback controls
+
+In version 3.9.0, move the pointer to reveal the controls. Use Space to play or pause, Left and Right to jump ten seconds, Up and Down for volume, M to mute, F for full screen, C for subtitles, N for the next episode and Esc to go back. The player offers Fit, Fill and Stretch, playback speed and a timeline with a time preview. Additional audio tracks and lower streaming resolutions require FFmpeg on the home PC.
+
 ## Alexa
 "Alexa, ask Movie Guide to play Alien." Switch it on under Settings > Alexa, which also lists the one-time steps on Amazon's side (a free, private skill on your own account).
 

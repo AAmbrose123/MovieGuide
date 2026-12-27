@@ -5,7 +5,7 @@ import json
 import re
 import secrets
 import socket
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 
 
 def endpoint(value):
@@ -119,6 +119,19 @@ class HomePC:
                 ticket = secrets.token_urlsafe(24)
                 paths[ticket] = path
                 out[field] = self.prefix + ticket
+            out.update(audio=data.get("audio"), tracks=data.get("tracks") or [], subs=[])
+            for sub in data.get("subs") or []:
+                sid = sub.get("id", "")
+                if not re.fullmatch(r"[sx]\d{1,3}", sid):
+                    continue
+                item = {k: sub.get(k) for k in ("title", "lang", "kind", "forced", "sdh", "file", "i")}
+                if item["kind"] == "text":
+                    ticket = secrets.token_urlsafe(24)
+                    paths[ticket] = "/remote/subs?" + urlencode({"p": args["path"], "s": sid})
+                    item["url"] = self.prefix + ticket
+                elif item["kind"] != "pic" or not out.get("small"):
+                    continue
+                out["subs"].append(item)
             self.media = paths
             return out
         return {"error": "Unsupported request"}
@@ -136,8 +149,12 @@ class HomePC:
             path = self.media.get(name)
             if not path:
                 return handler.send_error(404)
-            if path.startswith("/remote/small/"):
-                if not re.fullmatch(r"q=(480|720|1080)&ss=\d{1,7}(\.\d{1,3})?", u.query):
+            if path.startswith("/remote/subs?"):
+                if not re.fullmatch(r"ss=\d{1,7}", u.query):
+                    return handler.send_error(400)
+                path += "&" + u.query + "&d=300"
+            elif path.startswith("/remote/small/"):
+                if not re.fullmatch(r"q=(480|720|1080)&ss=\d{1,7}(\.\d{1,3})?(&a=\d{1,4})?(&sb=\d{1,4})?", u.query):
                     return handler.send_error(400)
                 path += "&" + u.query
         conn = self.connect(client[0])
@@ -152,7 +169,7 @@ class HomePC:
             if r.status not in (200, 206):
                 return handler.send_error(r.status if r.status in (404, 416) else 502)
             mime = r.getheader("Content-Type", "").split(";")[0].lower()
-            if not re.fullmatch(r"(image/(jpeg|webp|png)|video/[a-z0-9.+-]+|application/octet-stream)", mime):
+            if not re.fullmatch(r"(image/(jpeg|webp|png)|video/[a-z0-9.+-]+|application/octet-stream|text/vtt)", mime):
                 mime = "application/octet-stream"
             handler.send_response(r.status)
             handler.send_header("Content-Type", mime)
