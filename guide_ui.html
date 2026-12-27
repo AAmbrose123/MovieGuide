@@ -1765,6 +1765,38 @@ html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,
 #homePlayer #vcc[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
 </style>
 
+<style>
+#downloadShelf{position:relative;flex-shrink:0}
+#downloadShelf b:not(:empty){position:absolute;top:-3px;right:-4px;border-radius:30px;min-width:16px;padding:2px 4px;color:#111;background:var(--acc);font:700 11px/1 "Segoe UI"}
+#downloadShelf.busy svg{color:var(--acc)}
+#offlineShelf{width:min(740px,94vw);max-height:88vh;color:var(--text);background:var(--bg2);border:1px solid var(--line2);border-radius:22px;padding:0;margin:auto;box-shadow:0 28px 100px #000b}
+#offlineShelf::backdrop{background:#03050bbd;backdrop-filter:blur(8px)}
+#offlineShelf[open]{display:flex;flex-direction:column}
+#offlineShelf .dlHead,#offlineShelf .dlRow{display:flex;align-items:center;gap:12px;padding:20px 24px;border-bottom:1px solid var(--line)}
+#offlineShelf .dlHead{justify-content:space-between}
+#offlineShelf h2{font-size:25px;margin:0}
+#offlineShelf p{color:var(--mute);font-size:14px;line-height:1.5;margin:4px 0 0}
+#offlineShelf .dlList{overflow:auto;min-height:160px}
+#offlineShelf .dlEmpty{text-align:center;padding:60px 30px}
+#offlineShelf .dlEmpty svg{width:40px;height:40px;color:var(--acc);margin-bottom:14px}
+#offlineShelf .dlNote{padding:12px 24px 18px;font-size:13px}
+#offlineShelf .dlInfo{flex:1;min-width:0;color:var(--mute);font-size:13px;line-height:1.55}
+#offlineShelf .dlInfo strong,#offlineShelf .dlInfo div{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#offlineShelf strong{color:var(--text);font-size:16px}
+#offlineShelf small{font-size:13px}
+#offlineShelf .ready{color:#57d7a1}
+#offlineShelf .error{color:#fa956a}
+#offlineShelf progress{display:block;width:100%;height:7px;accent-color:var(--acc);margin-top:6px}
+#offlineShelf .dlArt{width:57px;height:82px;background:var(--surf2);color:var(--mute);display:grid;place-items:center;border-radius:8px;overflow:hidden}
+#offlineShelf .dlArt img{width:100%;height:100%;object-fit:cover}
+#epsec .dlEpisode{flex:none;background:var(--surf2);border:1px solid var(--line2);color:var(--text);padding:7px;border-radius:9px;display:grid;place-items:center}
+#epsec .dlEpisode:hover{color:var(--acc)}
+#epsec .dlEpisode span{display:none}
+#homeDialog .dlOffline{width:100%;margin-top:18px}
+#detBox .acts{flex-wrap:wrap}
+#downloadShelf span{display:none}
+@media(min-width:1240px){#downloadShelf{display:flex;align-items:center;gap:7px;width:auto;padding:0 12px}#downloadShelf span{display:inline;font-size:13px;font-weight:650}}
+</style>
 </head>
 <body>
 <div class="app">
@@ -2929,6 +2961,92 @@ async function homeCall(op,args={}) {
   } catch (_) {}
   return {error:"Movie Guide couldn’t complete the connection. Please try again."};
 }
+/* Downloads are local to this PC, independent of the home connection. */
+const offline={rows:[],timer:0};
+async function downloads(op="list",args={}) {
+  const data=await homeCall("downloads_"+op,args);
+  if(data.error){const msg=$("#offlineShelf .dlSummary");if(msg)msg.textContent=data.error;else toast(data.error);return}
+  offline.rows=data.items;
+  const active=data.items.filter(x=>["saving","queued","stopping"].includes(x.state));
+  const count=active.length||data.items.length;
+  $("#downloadShelf").classList.toggle("busy",!!active.length);
+  $("#downloadShelf").title="Downloads"+(count?" ("+count+")":"");
+  $("#downloadShelf b").textContent=count||"";
+  document.querySelectorAll("[data-download-path]").forEach(b=>{
+    const row=data.items.find(x=>x.source===b.dataset.downloadPath);
+    const label=!row?"Download":row.state==="ready"?"Downloaded":row.state==="error"?"Retry":row.state==="saving"&&row.size?Math.floor(100*row.done/row.size)+"%":"Queued";
+    b.title=label;b.setAttribute("aria-label",label);b.querySelector("span").textContent=label;
+  });
+  const box=$("#offlineShelf");
+  if(box){
+    const list=$(".dlList",box),prev=list.scrollTop;
+    const ready=data.items.filter(x=>x.state==="ready");
+    $(".dlSummary",box).textContent=ready.length+" ready offline"+(ready.length?" · "+fmtSize(ready.reduce((a,b)=>a+b.size,0)):"")+(data.free?" · "+fmtSize(data.free)+" free":"");
+    const html=data.items.map(row=>{
+      const busy=["queued","saving","stopping"].includes(row.state);
+      const status=row.state==="ready"?"Ready offline · "+fmtSize(row.size):row.error||(
+        row.state==="queued"?"Queued":row.state==="stopping"?"Cancelling…":row.size?"Downloading · "+fmtSize(row.done)+" of "+fmtSize(row.size):"Preparing…");
+      return `<div class="dlRow" data-job="${row.id}">
+        <div class="dlArt">${row.cover?'<img src="'+esc(row.cover)+'" alt="">':DL_ICON}</div>
+        <div class="dlInfo"><strong>${esc(row.title)}</strong><div>${esc(row.detail)}</div>
+        <small class="${row.state}">${esc(status)}</small>
+        ${busy&&row.size?`<progress max="${row.size}" value="${row.done}"></progress>`:""}</div>
+        ${row.state==="ready"?'<button class="btn pri" data-action="play">Play</button>':row.state==="error"?'<button class="btn sec" data-action="retry">Retry</button>':""}
+        <button class="btn sec" data-action="remove">${busy?"Cancel":"Remove"}</button></div>`;
+    }).join("")||'<div class="dlEmpty">'+DL_ICON+'<h3>Take your library with you</h3><p>Connect to your home PC and choose Download beside a movie or episode.</p></div>';
+    if(list._html!==html&&!box.querySelector("[data-confirm]")){list.innerHTML=html;list._html=html;list.scrollTop=prev}
+  }
+  clearTimeout(offline.timer);
+  if(active.length)offline.timer=setTimeout(()=>downloads(),850);
+}
+const DL_ICON='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>';
+function offlineShelf(){
+  if($("#offlineShelf[open]"))return;$("#offlineShelf")?.remove();
+  const box=document.createElement("dialog");box.id="offlineShelf";
+  box.innerHTML=`<div class="dlHead"><div><h2>Downloads</h2><p class="dlSummary"></p></div><button class="btn sec" id="dlClose">Done</button></div>
+    <section class="dlList"></section><p class="dlNote">Saved on this PC. Keep Movie Guide open until downloads finish. Removing a copy leaves the home library untouched.</p>`;
+  document.body.append(box);box.onclose=()=>box.remove();$("#dlClose").onclick=()=>box.close();
+  box.onclick=async e=>{
+    const b=e.target.closest("[data-action]");if(!b)return;
+    const job=b.closest("[data-job]"),id=job.dataset.job;
+    const row=offline.rows.find(x=>x.id===id);if(!row)return;
+    if(b.dataset.action==="play"){
+      const r=await playHome({offline:row,path:row.title});
+      if(!r.ok)$(".dlSummary",box).textContent=r.error;
+    }else if(b.dataset.action==="remove"&&row.state==="ready"&&!b.dataset.confirm){
+      b.dataset.confirm="yes";b.textContent="Remove copy?";
+      setTimeout(()=>{delete b.dataset.confirm;b.textContent="Remove";downloads()},3400);
+    }else{
+      delete b.dataset.confirm;
+      if(b.dataset.action==="retry"&&!row.source){$(".dlSummary",box).textContent="Connect to the original home PC to retry.";return}
+      await downloads(b.dataset.action,{id});
+    }
+  };
+  box.showModal();downloads();
+}
+function downloadButton(path,detail,episode=false){
+  const b=document.createElement("button");b.className=episode?"dlEpisode":"btn sec";
+  b.innerHTML=DL_ICON+"<span>Download</span>"; b.dataset.downloadPath=path;b.title="Download";
+  b.onclick=async e=>{
+    e.stopPropagation();
+    const movie=curItem(S.detailId);
+    if(!movie)return;
+    if(!offline.rows.some(x=>x.source===path)){
+      b.disabled=true;
+      await downloads("add",{path,title:movie.data?.Title||movie.title||base(path),detail,episode,imdb:movie.data?.posterUrl?movie.data.imdbID:""});
+      b.disabled=false;
+    }
+    offlineShelf();
+  };
+  return b;
+}
+function setupDownloads(){
+  const b=document.createElement("button");b.id="downloadShelf";b.className="iconbtn";b.title="Downloads";
+  b.setAttribute("aria-label","Downloads");b.innerHTML=DL_ICON+"<span>Downloads</span><b></b>";b.onclick=offlineShelf;
+  $("#refreshBtn").before(b);downloads();
+}
+
+
 function homeDialog(autoStart=false) {
   if($("#homeDialog")) return;
   const box=document.createElement("dialog"); box.id="homeDialog";
@@ -2936,11 +3054,13 @@ function homeDialog(autoStart=false) {
     <p>${home.active?"Connected over Tailscale. Switch back to your own folders at any time.":"Keep Movie Guide open at home and connect both PCs to Tailscale. Approve this PC at home the first time."}</p>
     <label>Home PC’s Tailscale address<input class="field" id="homeIP" required maxlength="22" spellcheck="false" placeholder="100.x.x.x"></label>
     <label><input type="checkbox" id="homeAuto" checked> Connect automatically when Movie Guide opens</label>
+    <button class="btn sec dlOffline" type="button">Open Downloads · Watch offline</button>
     <output aria-live="polite"></output>
     <footer><button type="button" class="btn sec" id="homeLocal">Use this PC</button>
     <button type="submit" class="btn pri">Connect</button></footer></form>`;
   document.body.append(box);
   const field=$("#homeIP"), go=$("button[type=submit]",box), msg=$("output",box);
+  $(".dlOffline",box).onclick=()=>{box.close();offlineShelf()};
   field.value=home.address||""; $("#homeAuto").checked=home.auto||!home.address;
   box.onclose=()=>box.remove();
   $("#homeLocal").onclick=async()=>{box.close();await homeCall("disconnect");location.reload()};
@@ -3030,11 +3150,11 @@ async function playHome(args) {
   document.body.append(box);
   const el=q=>box.querySelector(q), video=el("video"), seek=el("#vseek"), volume=el("#vvol"),
     msg=el("output"), menu=el(".hpMenu"), error=el(".hpError"), hint=el(".hpHint");
-  const movie=curItem(S.detailId), path=args.play||args.path;
+  const movie=args.offline?null:curItem(S.detailId), path=args.play||args.path;
   const episodes=args.show?(S.ep?.seasons||[]).flatMap(s=>s.episodes.map(e=>({...e,season:s.season}))):[];
   const idx=episodes.findIndex(e=>e.path===path), ep=episodes[idx], next=idx>=0?episodes[idx+1]:null;
   el("strong").textContent=movie?.data?.Title||movie?.title||base(path);
-  el("small").textContent=ep?["Season "+ep.season,ep.episode!=null?"Episode "+ep.episode:"",ep.title||ep.name].filter(Boolean).join(" · "):
+  el("small").textContent=args.offline?[args.offline.detail,"Offline"].filter(Boolean).join(" · "):ep?["Season "+ep.season,ep.episode!=null?"Episode "+ep.episode:"",ep.title||ep.name].filter(Boolean).join(" · "):
     [movie?.data?.Year,movie?.data?.Runtime,"Home PC"].filter(Boolean).join(" · ");
   let idleTimer,msgTimer,anchor=null,dragging=false,baseTime=0,speed=1,mode="orig",audio,sub=null,attempt=0;
   let cues=[],loaded=new Set(), r, isFull=document.body.classList.contains("fs");
@@ -3146,7 +3266,7 @@ async function playHome(args) {
   box.oncancel=e=>{e.preventDefault();menu.hidden?box.close():dismiss()};
   box.showModal();box.focus();fullUI();
   api("fullscreen").then(s=>{isFull=!!s.on;fullUI()});
-  r=await homeCall("play",{path,show:args.show});
+  r=args.offline?await homeCall("downloads_play",{id:args.offline.id}):await homeCall("play",{path,show:args.show});
   if(!box.open)return {ok:false,error:"Playback cancelled."};
   if(!r.url){box.close();return {ok:false,error:r.error||"Can’t open the movie."}}
   audio=r.audio;
@@ -3159,6 +3279,7 @@ async function playHome(args) {
     });
   };
   el("#vq").onclick=function(){
+    if(args.offline)return hud("Playing the copy saved on this PC");
     if(!r.small)return hud("Original quality only · Enable FFmpeg on your home PC for smaller streams");
     picker(this,"Streaming quality",[["orig","Original"],["1080","1080p · Full HD"],["720","720p · HD"],["480","480p · Lower data"]],mode,v=>{
       if(v===mode)return;
@@ -3204,7 +3325,7 @@ async function playHome(args) {
     if(!box.open)return;
     if(mode==="orig"&&r.small){mode="720";start(video.currentTime||attempt);return}
     error.hidden=false;box.classList.remove("loading");wake();
-    el(".hpError div").textContent=r.small?"Can’t play this stream. Try a different quality or check the home connection.":"Check your connection or enable FFmpeg on your home PC to play more formats.";
+    el(".hpError div").textContent=args.offline?"This PC can’t play the saved file. Try a compatible MP4 or WebM copy before traveling.":r.small?"Can’t play this stream. Try a different quality or check the home connection.":"Check your connection or enable FFmpeg on your home PC to play more formats.";
   };
   el(".hpError button").onclick=()=>start(video.currentTime?time():attempt);
   seek.oninput=()=>{dragging=true;paint();wake()};
@@ -3230,7 +3351,7 @@ async function playHome(args) {
   start(0);return {ok:true};
 }
 window.addEventListener("keydown",e=>{
-  const dialog=$("#homePlayer[open],#homeDialog[open]");
+  const dialog=$("#homePlayer[open]")||$("#offlineShelf[open]")||$("#homeDialog[open]");
   if(!dialog)return;
   e.stopImmediatePropagation();
   if(dialog.playerKey)dialog.playerKey(e);
@@ -4407,6 +4528,10 @@ function renderDetail(it, fresh) {
         {label: "Delete this copy…", icon: ICON_TRASH, danger: 1, run: () => confirmDelete(it, [c])}]);
     };
   });
+  if(home.active&&!show) {
+    $(".acts",box).append(downloadButton(cp.play||cp.path,[d.Year,d.Runtime].filter(Boolean).join(" · ")));
+    downloads();
+  }
   bindMyRate(box, it);
   if (show) loadEpisodes(it, cp);
   if (big) { const hi = new Image(); hi.decoding = "async"; hi.onload = () => { if (S.detailId !== it.id) return; const im = $(".post img", box); if (im) im.src = big; }; hi.src = big; }
@@ -4578,6 +4703,14 @@ function renderEpisodes() {
   });
   host.querySelectorAll(".ep.pinned").forEach(row => row.onclick = () => playEp(row, row.dataset.path));
   host.querySelectorAll(".eplist .ep:not(.missing)").forEach(row => row.onclick = () => playEp(row, sea.episodes[+row.dataset.i].path));
+  if(home.active){
+    host.querySelectorAll(".eplist .ep:not(.missing)").forEach(row=>{
+      const item=sea.episodes[+row.dataset.i];
+      const label=["Season "+sea.season,item.episode!=null?"Episode "+item.episode:"",row.querySelector("b")?.textContent].filter(Boolean).join(" · ");
+      row.querySelector(".pl")?.before(downloadButton(item.path,label,true));
+    });
+    downloads();
+  }
   // bring the last watched episode into view
   const lw = host.querySelector(".eplist .ep.lastw");
   if (lw && ep._scrolledTo !== lastP) { ep._scrolledTo = lastP; lw.scrollIntoView({block: "nearest"}); }
@@ -5342,6 +5475,7 @@ function focusCard(c) {
 }
 
 (async function init() {
+  setupDownloads();
   const info = await homeCall("info");
   Object.assign(home,info);
   if(home.active) {

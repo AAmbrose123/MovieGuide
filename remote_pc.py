@@ -1,5 +1,6 @@
 """Desktop client for the existing Movie Guide home server. No remote HTML or scripts."""
 import http.client
+from offline_video import Downloads
 import ipaddress
 import json
 import re
@@ -20,6 +21,7 @@ def endpoint(value):
 class HomePC:
     def __init__(self, folder, start_remote=False):
         self.folder = folder
+        self.downloads = Downloads(self, folder / "Downloads")
         self.start_remote = start_remote
         self.client = None
         self.pending = None
@@ -59,6 +61,11 @@ class HomePC:
             return {"error": "Can’t reach Movie Guide. Check Tailscale on both PCs, the home app and its Away from home firewall setting."}
 
     def _call(self, op, args):
+        if op.startswith("downloads_"):
+            try:
+                return self.downloads.call(op[10:], args)
+            except OSError:
+                return {"error":"Movie Guide couldn’t access the download folder. Check free space and close any open copy."}
         if op == "info":
             return {"address": self.address, "active": bool(self.client),
                     "auto": self.auto.exists(), "prompt": self.start_remote, "prefix": self.prefix}

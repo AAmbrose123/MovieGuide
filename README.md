@@ -22,6 +22,12 @@ With Movie Guide 3.8.0 on the traveling PC, your home library opens in the usual
 
 Use **Home PC → Use this PC** to return to your local folders and turn off automatic reconnection. Remote playlists are read-only. The home PC manages files and cover art.
 
+### Watch without internet
+
+In 3.10.0 or later, connect to your home library first. Choose **Download** beside a movie or the down arrow on an episode. Downloads use the original file size. Leave Movie Guide running until the item says **Ready offline**. Open **Downloads** and test playback before traveling, since the local player needs to support the original format. External text subtitle files are saved when available.
+
+On the road, use the down arrow in the top toolbar or **Open Downloads** on the connection screen. Select **Play** on a saved copy. No connection to the home PC is required. **Remove** only deletes the local download. The normal Play button in the home library still streams.
+
 ### Playback controls
 
 In version 3.9.0, move the pointer to reveal the controls. Use Space to play or pause, Left and Right to jump ten seconds, Up and Down for volume, M to mute, F for full screen, C for subtitles, N for the next episode and Esc to go back. The player offers Fit, Fill and Stretch, playback speed and a timeline with a time preview. Additional audio tracks and lower streaming resolutions require FFmpeg on the home PC.

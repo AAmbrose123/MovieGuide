@@ -76,7 +76,7 @@ from pathlib import Path
 import mg_alexa
 
 APP_NAME = "Movie Guide"
-VERSION = "3.9.0"                       # set automatically by the GitHub build from the release tag
+VERSION = "3.10.0"                       # set automatically by the GitHub build from the release tag
 GITHUB_REPO = "AAmbrose123/MovieGuide"  # where updates are published
 FROZEN = getattr(sys, "frozen", False)  # True when running as the built MovieGuide.exe
 HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
@@ -6845,6 +6845,8 @@ def make_handler(app):
 
         def do_GET(self):
             u = urllib.parse.urlparse(self.path)
+            if u.path.startswith("/download-media/"):
+                return home.downloads.serve(self)
             if u.path.startswith("/home-media/"):
                 return home.serve(self)
             if u.path in ("/", "/index.html"):
