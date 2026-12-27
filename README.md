@@ -13,7 +13,7 @@ Optional files next to the exe:
 
 ## Remote PC
 
-Remote PC mode lets you watch your home library on another Windows PC inside Movie Guide. Build the app from this branch to use the feature before its next release.
+Remote PC mode lets you watch your home library on another Windows PC inside Movie Guide. Use Movie Guide 3.7.0 or later on the second PC.
 
 1. Connect both PCs to the same Tailscale network. Keep the home PC awake with Movie Guide running.
 2. On the home PC, enable **Settings → Phone remote**. Check **Away from home** for the Tailscale address and firewall status.
