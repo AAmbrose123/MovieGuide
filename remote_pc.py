@@ -1,154 +1,174 @@
-"""Movie Guide's Windows travel mode. Only the connection form runs locally."""
-import html
+"""Desktop client for the existing Movie Guide home server. No remote HTML or scripts."""
 import http.client
 import ipaddress
 import json
+import re
 import secrets
-import threading
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs
+import socket
+from urllib.parse import urlsplit
 
-DEFAULT_HOST = ""
-PORT = 47800
 
-def destination(value):
+def endpoint(value):
     host, _, port = value.strip().partition(":")
     ip = ipaddress.IPv4Address(host)
-    port = int(port or PORT)
-    if ip not in ipaddress.ip_network("100.64.0.0/10") or not PORT <= port < PORT + 10:
-        raise ValueError("Expected a Tailscale address and Movie Guide port")
-    return f"http://{ip}:{port}"
+    port = int(port or 47800)
+    if ip not in ipaddress.ip_network("100.64.0.0/10") or not 47800 <= port <= 47809:
+        raise ValueError("Invalid Movie Guide address")
+    return f"{ip}:{port}"
 
-def probe(url):
-    conn = http.client.HTTPConnection(url.split("//")[1], timeout=6)
-    try:
-        conn.request("GET", "/remote/hello")
-        response = conn.getresponse()
-        if response.status != 200:
-            return False
-        info = json.loads(response.read(65536))
-        return isinstance(info, dict) and info.get("app") == "MovieGuide" and not info.get("launcher")
-    finally:
-        conn.close()
 
-FORM = """<!doctype html><meta charset=utf-8><title>Movie Guide</title>
-<style>
-*{box-sizing:border-box}body{margin:0;display:grid;place-items:center;min-height:100vh;background:radial-gradient(ellipse at 60% 0,#223450,transparent 70%),#0a0e16;color:#f6f8ff;font:16px/1.55 'Segoe UI',sans-serif}
-main{width:min(490px,90vw);background:#151d2b;border:1px solid #364357;padding:36px 40px;border-radius:20px;box-shadow:0 20px 80px #0004}
-header{font-size:13px;letter-spacing:2px;font-weight:700;color:#89ceff}h1{margin:14px 0 6px;font-size:32px}
-p,small{color:#b6c4d9}p{margin:0 0 24px}small{display:block;margin-top:20px;font-size:14px}
-label{font-weight:600;font-size:14px}input,button{display:block;width:100%;font:inherit;padding:12px 14px;border:1px solid #475570;border-radius:9px;margin-top:7px;background:#0c1421;color:white}
-button{color:#081424;font-weight:700;background:#85d0ff;border:0;margin-top:16px;cursor:pointer}button:hover{background:#afe1ff}
-button:disabled{opacity:.65}aside{color:#ffbd99;margin-top:12px;font-size:14px}
-</style><main><header>▶ &nbsp; MOVIE GUIDE &nbsp; / &nbsp; REMOTE PC</header>
-<h1>Watch from home</h1><p>Connect to your home library and play movies on this PC.</p>
-<form method=post onsubmit="const b=this.querySelector('button');b.disabled=true;b.textContent='Connecting…'">
-<label>Home PC’s Tailscale address<input name=address value="@HOST@" placeholder="100.x.x.x" required maxlength=22 autocomplete=off></label>
-<aside role=alert>@ERROR@</aside><button>Connect to library</button></form>
-<small>Keep Movie Guide open at home and Tailscale connected on both PCs. The first time, approve this PC on your home screen.</small></main>"""
+class HomePC:
+    def __init__(self, folder, start_remote=False):
+        self.folder = folder
+        self.start_remote = start_remote
+        self.client = None
+        self.pending = None
+        self.media = {}
+        self.prefix = "/home-media/" + secrets.token_urlsafe(24) + "/"
+        self.saved = folder / "home.txt"
+        self.auto = folder / "reconnect"
+        self.address = self.saved.read_text(encoding="utf8").strip() if self.saved.exists() else ""
 
-# Adapt the existing remote player, including home PCs running the previous release.
-DESKTOP = """
-(() => {
- if (typeof S === 'undefined' || typeof setPage !== 'function' || window.desktopMode) return;
- window.desktopMode = true;
- setTv = function(on,bg) {
-   $('#tvdot').classList.toggle('on',!!on || !!bg);
-   $('#tvstate').textContent = on || bg ? 'Connected to home PC' : 'Reconnecting…';
- };
- $('#pcbtn').disabled=true;
- setTv(true,false);
- // Never fall back to a home LAN address on a hotel network.
- pcGone = function() {
-   gone = true;
-   $('#goneh').textContent = 'Home PC disconnected';
-   $('#gonep').textContent = 'Check Tailscale and Movie Guide, then reconnect from the Connection menu.';
-   $('#gone').classList.remove('hidden');
- };
- S.where = 'phone';
- store('mgwhere','phone');
- const style = document.createElement('style');
- style.textContent = 'nav button:not([data-p="browse"]),.where,#dopen,#dtrail,#vtv,#vtv2,#vext,#gonepick,#goneretry{display:none!important} #pcbtn{pointer-events:none} @media(min-width:900px){#grid:not(.plgrid2){grid-template-columns:repeat(auto-fill,minmax(165px,1fr))!important}}';
- document.head.append(style);
- function labels(el) {
-   if(el.nodeType===3 && el.parentElement && !el.parentElement.closest('script,style,#grid,.card')) {
-     const s=el.data.replace(/This phone/g,'This PC').replace(/this phone/g,'this PC').replace(/the phone/g,'this PC');
-     if(s!==el.data) el.data=s;
-   }
- }
- const observer=new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(labels)));
- for(const id of ['pair','vsub','toast','gone','verr']){
-   const el=document.getElementById(id);
-   if(!el) continue;
-   const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
-   while(w.nextNode()) labels(w.currentNode);
-   observer.observe(el,{childList:true,subtree:true});
- }
- const browse=()=>{if(S.token) setPage('browse'); else setTimeout(browse,100)};
- browse();
- const pair=document.getElementById('pair');
- if(pair) new MutationObserver(()=>{if(pair.classList.contains('hidden')) loadLib(true)}).observe(pair,{attributes:true,attributeFilter:['class']});
-})();
-"""
+    def connect(self, address):
+        return http.client.HTTPConnection(address, timeout=15)
 
-def run(folder):
-    import webview
-    from webview.menu import Menu, MenuAction
-    folder.mkdir(parents=True, exist_ok=True)
-    saved = folder / "home.txt"
-    route = "/" + secrets.token_urlsafe(24)
+    def request(self, client, name, data=None):
+        address, key = client
+        conn = self.connect(address)
+        try:
+            if name == "hello":
+                conn.timeout = 6
+                conn.request("GET", "/remote/hello")
+            else:
+                body = json.dumps(dict(data or {}, device="Windows PC · " + socket.gethostname()))
+                conn.request("POST", "/remote/" + name, body,
+                             {"X-MG-Token": key, "Content-Type": "application/json"})
+            res = conn.getresponse()
+            if res.status in (401, 403):
+                return {"error": "Pairing expired. Reconnect and approve this PC at home."}
+            if res.status != 200:
+                raise OSError("Home server unavailable")
+            return json.load(res)
+        finally:
+            conn.close()
 
-    class FormHandler(BaseHTTPRequestHandler):
-        def log_message(self,*args):
-            pass
+    def call(self, op, args):
+        try:
+            return self._call(op, args)
+        except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError):
+            return {"error": "Can’t reach Movie Guide. Check Tailscale on both PCs, the home app and its Away from home firewall setting."}
 
-        def render(self, address, error=""):
-            body = FORM.replace("@HOST@",html.escape(address,quote=True)).replace("@ERROR@",error).encode()
-            self.send_response(200)
-            self.send_header("Content-Type","text/html; charset=utf-8")
-            self.send_header("Cache-Control","no-store")
-            self.send_header("Referrer-Policy","same-origin")
-            self.send_header("Content-Length",str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
+    def _call(self, op, args):
+        if op == "info":
+            return {"address": self.address, "active": bool(self.client),
+                    "auto": self.auto.exists(), "prompt": self.start_remote, "prefix": self.prefix}
+        if op == "disconnect":
+            self.client = self.pending = None
+            self.media.clear()
+            self.start_remote = False
+            self.auto.unlink(missing_ok=True)
+            return {"ok": True}
+        if op in ("connect", "status"):
+            if op == "connect":
+                try:
+                    address = endpoint(args.get("address", ""))
+                except ValueError:
+                    return {"error": "Enter your home PC’s Tailscale IPv4 address (100.x.x.x)."}
+                hello = self.request((address, ""), "hello")
+                if hello.get("app") != "MovieGuide" or hello.get("launcher"):
+                    return {"error": "Open Movie Guide on the home PC first."}
+                self.folder.mkdir(parents=True, exist_ok=True)
+                keyfile = self.folder / ("desktop-" + address.replace(":", "-") + ".key")
+                if not keyfile.exists():
+                    keyfile.write_text(secrets.token_urlsafe(32), encoding="ascii")
+                self.pending = (address, keyfile.read_text(encoding="ascii"))
+            client = self.pending
+            if not client:
+                return {"error": "Connect again to start pairing."}
+            result = self.request(client, "trust_request" if op == "connect" else "trust_status",
+                                  {"key": client[1]})
+            if client != self.pending:
+                return {"error": "Connection cancelled."}
+            if result.get("state") == "trusted":
+                self.address = client[0].removesuffix(":47800")
+                self.saved.write_text(self.address, encoding="utf8")
+                if args.get("auto"):
+                    self.auto.touch()
+                else:
+                    self.auto.unlink(missing_ok=True)
+                self.client, self.pending = client, None
+                self.media.clear()
+            return result
+        client = self.client
+        if not client:
+            return {"error": "Reconnect to your home PC."}
+        if op in ("library", "season", "episodes", "rate", "ratings"):
+            return self.request(client, op, args)
+        if op == "play":
+            data = self.request(client, "stream_url", args)
+            if not data.get("url"):
+                return {"error": data.get("error") or "The home PC couldn’t open this movie."}
+            paths = {}
+            out = {"duration": data.get("dur") or 0, "compatible": bool(data.get("fixAudio") or data.get("hevc"))}
+            for field, kind in (("url", "stream"), ("small", "small")):
+                path = data.get(field)
+                if not path:
+                    continue
+                if not path.startswith("/remote/" + kind + "/"):
+                    raise ValueError("Invalid media path")
+                ticket = secrets.token_urlsafe(24)
+                paths[ticket] = path
+                out[field] = self.prefix + ticket
+            self.media = paths
+            return out
+        return {"error": "Unsupported request"}
 
-        def do_GET(self):
-            if self.path != route:
-                return self.send_error(404)
-            self.render(saved.read_text(encoding="utf8") if saved.exists() else DEFAULT_HOST)
-
-        def do_POST(self):
-            if self.path != route or self.headers.get("Origin") != origin:
-                return self.send_error(403)
-            data = self.rfile.read(min(256, int(self.headers.get("Content-Length",0))))
-            value = parse_qs(data.decode("ascii","replace")).get("address",[""])[0]
-            try:
-                url = destination(value)
-            except ValueError:
-                return self.render(value,"Enter your home PC’s Tailscale IPv4 address (100.x.x.x).")
-            try:
-                ok = probe(url)
-            except (OSError, ValueError, http.client.HTTPException):
-                ok = False
-            if not ok:
-                return self.render(value,"Can’t reach Movie Guide. Check Tailscale on both PCs and the Away from home firewall setting on your home PC.")
-            saved.write_text(value.strip(),encoding="utf8")
-            self.server.target = url
-            self.send_response(303)
-            self.send_header("Location",url+"/remote/ui")
-            self.send_header("Referrer-Policy","same-origin")
-            self.end_headers()
-
-    with ThreadingHTTPServer(("127.0.0.1",0),FormHandler) as server:
-        origin = f"http://127.0.0.1:{server.server_port}"
-        server.target = None
-        threading.Thread(target=server.serve_forever,daemon=True).start()
-        win = webview.create_window("Movie Guide   •   Remote PC",origin+route,width=1250,height=820,
-                                    min_size=(740,540),background_color="#0a0e16")
-        def adapt():
-            if server.target and (win.get_current_url() or "").startswith(server.target+"/remote/"):
-                win.run_js(DESKTOP)
-        win.events.loaded += adapt
-        menu = [Menu("Connection",[MenuAction("Disconnect / change PC",lambda: win.load_url(origin+route))])]
-        webview.start(gui="edgechromium",private_mode=False,storage_path=str(folder/"Player"), menu=menu)
-        server.shutdown()
+    def serve(self, handler):
+        """Only forward posters and issued stream tickets. Keep pairing credentials out of the UI."""
+        u = urlsplit(handler.path)
+        client = self.client
+        if not client or not u.path.startswith(self.prefix):
+            return handler.send_error(404)
+        name = u.path[len(self.prefix):]
+        if re.fullmatch(r"poster/[\w-]+\.jpg", name):
+            path = "/remote/" + name
+        else:
+            path = self.media.get(name)
+            if not path:
+                return handler.send_error(404)
+            if path.startswith("/remote/small/"):
+                if not re.fullmatch(r"q=(480|720|1080)&ss=\d{1,7}(\.\d{1,3})?", u.query):
+                    return handler.send_error(400)
+                path += "&" + u.query
+        conn = self.connect(client[0])
+        conn.timeout = 45
+        started = False
+        try:
+            headers = {"X-MG-Token": client[1]}
+            if handler.headers.get("Range") and "/remote/stream/" in path:
+                headers["Range"] = handler.headers["Range"]
+            conn.request("GET", path, headers=headers)
+            r = conn.getresponse()
+            if r.status not in (200, 206):
+                return handler.send_error(r.status if r.status in (404, 416) else 502)
+            mime = r.getheader("Content-Type", "").split(";")[0].lower()
+            if not re.fullmatch(r"(image/(jpeg|webp|png)|video/[a-z0-9.+-]+|application/octet-stream)", mime):
+                mime = "application/octet-stream"
+            handler.send_response(r.status)
+            handler.send_header("Content-Type", mime)
+            handler.send_header("X-Content-Type-Options", "nosniff")
+            handler.send_header("Cache-Control", "private, max-age=3600" if name.startswith("poster/") else "no-store")
+            for header in ("Content-Length", "Content-Range", "Accept-Ranges"):
+                if r.getheader(header):
+                    handler.send_header(header, r.getheader(header))
+            handler.send_header("Connection", "close")
+            handler.close_connection = True
+            handler.end_headers()
+            started = True
+            while chunk := r.read1(65536):
+                handler.wfile.write(chunk)
+        except (OSError, http.client.HTTPException):
+            if not started:
+                handler.send_error(502)
+        finally:
+            conn.close()

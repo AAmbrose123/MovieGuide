@@ -76,7 +76,7 @@ from pathlib import Path
 import mg_alexa
 
 APP_NAME = "Movie Guide"
-VERSION = "3.7.0"                       # set automatically by the GitHub build from the release tag
+VERSION = "3.8.0"                       # set automatically by the GitHub build from the release tag
 GITHUB_REPO = "AAmbrose123/MovieGuide"  # where updates are published
 FROZEN = getattr(sys, "frozen", False)  # True when running as the built MovieGuide.exe
 HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
@@ -2287,12 +2287,6 @@ def _close_side_browser():
 
 
 class App:
-    def open_remote_pc(self, args):
-        cmd = [sys.executable] + ([] if FROZEN else [str(Path(__file__).resolve())])
-        subprocess.Popen(cmd + ["--remote-pc"], env=dict(os.environ, PYINSTALLER_RESET_ENVIRONMENT="1"),
-                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        return {"ok": True}
-
     window = None
     browser = None
     web_blocked = 0
@@ -6831,6 +6825,9 @@ def run_launcher():
 
 
 def make_handler(app):
+    from remote_pc import HomePC
+    travel = "--remote-pc" in sys.argv or (FROZEN and Path(sys.executable).stem.lower().startswith("movieguide remote"))
+    home = HomePC(DATA_DIR / "RemotePC", travel)
     class H(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
 
@@ -6848,6 +6845,8 @@ def make_handler(app):
 
         def do_GET(self):
             u = urllib.parse.urlparse(self.path)
+            if u.path.startswith("/home-media/"):
+                return home.serve(self)
             if u.path in ("/", "/index.html"):
                 page = UI_FILE.read_bytes()
                 look = app.store.config.get("look")
@@ -6924,6 +6923,14 @@ def make_handler(app):
                     pass                                 # the player jumped elsewhere / closed
 
         def do_POST(self):
+            if self.path.startswith("/home/"):
+                local = "127.0.0.1:" + str(self.server.server_port)
+                if self.headers.get("Host") != local or self.headers.get("Origin") != "http://" + local:
+                    return self.send_error(403)
+                body = self.rfile.read(min(65536, int(self.headers.get("Content-Length", 0))))
+                args = json.loads(body)
+                out = home.call(self.path[6:], args)
+                return self._send(200, json.dumps(out).encode(), "application/json", "no-store")
             m = re.match(r"^/api/(\w+)$", self.path)
             fn = m and getattr(app, m.group(1), None)
             if not fn or m.group(1).startswith("_"):
@@ -7098,10 +7105,6 @@ def _on_window_start(title):
 
 
 def main():
-    if "--remote-pc" in sys.argv or (FROZEN and Path(sys.executable).stem.lower().startswith("movieguide remote")):
-        from remote_pc import run
-        _win_icon_setup()
-        return run(DATA_DIR / "RemotePC")
     if "--launcher" in sys.argv:                 # the background phone launcher: no window
         return run_launcher()
     App._background = "--background" in sys.argv

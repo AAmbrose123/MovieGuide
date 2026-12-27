@@ -13,14 +13,14 @@ Optional files next to the exe:
 
 ## Remote PC
 
-Remote PC mode lets you watch your home library on another Windows PC inside Movie Guide. Use Movie Guide 3.7.0 or later on the second PC.
+With Movie Guide 3.8.0 on the traveling PC, your home library opens in the usual Movies, Shows and Playlists tabs. Playback stays in the same window. A home PC running 3.7.0 works too.
 
-1. Connect both PCs to the same Tailscale network. Keep the home PC awake with Movie Guide running.
-2. On the home PC, enable **Settings → Phone remote**. Check **Away from home** for the Tailscale address and firewall status.
-3. On the second PC, open **Settings → Remote PC → Connect to home PC**. Enter the home PC’s Tailscale IPv4 address. If Movie Guide shows a port other than 47800, append the port to the address.
-4. Approve the pairing on the home PC before you leave. Select a movie and choose **Watch here**. Test from a different network, such as a mobile hotspot.
+1. Connect both PCs to the same Tailscale network. Keep the home PC awake with Movie Guide running and Phone remote enabled. Check **Settings → Phone remote → Away from home** for its address and firewall status.
+2. On the traveling PC, select **Settings → Remote PC → Connect to home PC** and enter the home PC’s Tailscale IPv4 address. Append the port if different from 47800.
+3. Approve this Windows PC at home. The desktop connection has its own pairing, even if you used the previous phone-style window. Test from a different network before leaving home.
+4. Select a title and press **Play**. For slower connections or unsupported video formats, install FFmpeg using the home app’s Away from home settings and select a smaller resolution in the player.
 
-The app remembers the address and pairing on the second PC. Use **Connection → Disconnect / change PC** to return to the connection screen. To open directly in Remote PC mode, run `MovieGuide.exe --remote-pc` or name a copy `MovieGuide Remote.exe`.
+Use **Home PC → Use this PC** to return to your local folders and turn off automatic reconnection. Remote playlists are read-only. The home PC manages files and cover art.
 
 ## Alexa
 "Alexa, ask Movie Guide to play Alien." Switch it on under Settings > Alexa, which also lists the one-time steps on Amazon's side (a free, private skill on your own account).

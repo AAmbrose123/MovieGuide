@@ -1690,6 +1690,28 @@ html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,
 @keyframes pcl-flash{0%,90%,100%{opacity:0}92%{opacity:.9}94%{opacity:.2}96%{opacity:.7}}
 @media (prefers-reduced-motion:reduce){html.lk-axolotl body::before,html.lk-axolotl body::after{animation:none!important}html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,.lk-axolotl,.lk-electric,.lk-ice)::after{animation:none!important}}
 </style>
+<style>
+.atHome :is(.filebox,.renbtn,.trbtn,#plnewbtn,.swrow,#plren,#pldel,[onclick="revealItem()"],.bslink:after,.qadd,.epin,.qb,#qdock){display:none!important}
+.atHome .bslink{pointer-events:none}
+#homeSwitch{color:var(--acc);white-space:nowrap}
+#homeDialog,#homePlayer{color:var(--text,#fff);background:var(--panel,#171b26);border:1px solid var(--line);margin:auto;border-radius:18px;padding:28px;width:min(460px,90vw);box-shadow:0 25px 90px #0009}
+#homeDialog::backdrop,#homePlayer::backdrop{background:#03060cd9}
+#homeDialog h2{font-size:24px;margin:0 0 12px}
+#homeDialog p{color:var(--mute);line-height:1.5;margin-bottom:18px}
+#homeDialog .field{display:block;width:100%;margin:8px 0 14px}
+#homeDialog label{font-size:14px}
+#homeDialog footer,#homePlayer .homeBar{display:flex;gap:10px;align-items:center;justify-content:flex-end}
+#homeDialog output{color:var(--acc);display:block;margin:16px 0;line-height:1.4}
+#homePlayer{background:#050609;color:#fff;max-height:100vh;max-width:100vw;width:100vw;height:100vh;padding:0;border:none;border-radius:0}
+#homePlayer[open]{display:flex;flex-direction:column}
+#homePlayer video{width:100%;flex:1;min-height:0;object-fit:contain;background:black}
+#homePlayer .homeBar{padding:12px 20px;background:#121620}
+#homePlayer strong{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#homePlayer output{color:#ffc483}
+#homePlayer input{flex:1;accent-color:var(--acc)}
+#homePlayer [hidden]{display:none!important}
+</style>
+
 </head>
 <body>
 <div class="app">
@@ -2845,7 +2867,139 @@ void main(){
 "use strict";
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+/* Remote PC uses the desktop grid, detail view and episode list. */
+const home = {active:false};
+async function homeCall(op,args={}) {
+  try {
+    const r=await fetch("/home/"+op,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(args)});
+    if(r.ok) return await r.json();
+  } catch (_) {}
+  return {error:"Movie Guide couldn’t complete the connection. Please try again."};
+}
+function homeDialog(autoStart=false) {
+  if($("#homeDialog")) return;
+  const box=document.createElement("dialog"); box.id="homeDialog";
+  box.innerHTML=`<form><h2>${home.active?"Home library":"Connect to home PC"}</h2>
+    <p>${home.active?"Connected over Tailscale. Switch back to your own folders at any time.":"Keep Movie Guide open at home and connect both PCs to Tailscale. Approve this PC at home the first time."}</p>
+    <label>Home PC’s Tailscale address<input class="field" id="homeIP" required maxlength="22" spellcheck="false" placeholder="100.x.x.x"></label>
+    <label><input type="checkbox" id="homeAuto" checked> Connect automatically when Movie Guide opens</label>
+    <output aria-live="polite"></output>
+    <footer><button type="button" class="btn sec" id="homeLocal">Use this PC</button>
+    <button type="submit" class="btn pri">Connect</button></footer></form>`;
+  document.body.append(box);
+  const field=$("#homeIP"), go=$("button[type=submit]",box), msg=$("output",box);
+  field.value=home.address||""; $("#homeAuto").checked=home.auto||!home.address;
+  box.onclose=()=>box.remove();
+  $("#homeLocal").onclick=async()=>{box.close();await homeCall("disconnect");location.reload()};
+  box.onsubmit=async e=>{
+    e.preventDefault(); go.disabled=true; field.disabled=true;
+    msg.textContent="Connecting…";
+    const args={address:field.value.trim(),auto:$("#homeAuto").checked};
+    let result=await homeCall("connect",args);
+    for(let n=0;result.state==="pending" && n<150 && box.open;n++) {
+      msg.textContent="Click Allow on your home PC to finish pairing.";
+      await new Promise(resolve=>setTimeout(resolve,1200));
+      if(!box.open) return;
+      result=await homeCall("status",args);
+    }
+    if(!box.open) return;
+    if(result.state==="trusted") {location.reload();return}
+    msg.textContent=result.error || (result.state==="denied"?"Your home PC declined the request.":"Pairing timed out. Please try again.");
+    go.disabled=field.disabled=false; go.textContent="Try again";
+  };
+  box.oncancel=e=>{if(go.disabled){e.preventDefault();$("#homeLocal").click()}};
+  box.showModal(); if(autoStart) go.click();
+}
+async function loadHome() {
+  if(home.loading) return;
+  home.loading=true; ensureGrid(); $("#status").textContent="Loading home library…";
+  const lib=await homeCall("library");
+  home.loading=false; $("#status").textContent="";
+  if(!Array.isArray(lib.items)) {
+    S.error=lib.error || "Can’t read your home library."; renderBanner(); return;
+  }
+  S.error=null;renderBanner();
+  const index=new Map(lib.items.map(x=>[x.id,x]));
+  setRatings(lib);
+  setPlaylists({playlists:(lib.playlists||[]).map(p=>({...p,items:(p.items||[]).map(key=>({key,title:index.get(key)?.title||"Unavailable",year:index.get(key)?.year}))}))});
+  setFolders([{kind:"movie",path:"Home PC"}]);
+  const rows=[];
+  for(const m of lib.items) {
+    const data={Title:m.title, Year:m.year, Genre:m.genre, Actors:m.actors, Plot:m.plot, Rated:m.rated, Runtime:m.runtime,
+      totalSeasons:m.seasons, imdbID:m.imdbID, posterUrl:m.poster, imdb:m.imdb,rt:m.rt,mc:m.mc};
+    for(const c of m.copies?.length?m.copies:[m]){
+      const path=c.path||m.path||"";
+      rows.push({homeKey:m.id,id:"remote-"+rows.length,type:m.type,title:m.title,year:m.year,added:m.added||0,
+        path,play:c.play||path,name:base(path),data,status:"ok"});
+    }
+  }
+  setItems(rows); S.lib.order=""; applyView();
+}
+async function playHome(args) {
+  if($("#homePlayer")) return {ok:false,error:"A movie is already open."};
+  const box=document.createElement("dialog"); box.id="homePlayer";
+  box.innerHTML=`<div class="homeBar"><button class="btn sec" id="homeBack" type="button">← Back</button><strong></strong>
+    <output role="status">Opening movie…</output>
+    <select class="sel" aria-label="Stream quality" hidden><option value="orig">Original</option><option value="1080">1080p</option><option value="720">720p</option><option value="480">480p</option></select></div>
+    <video controls playsinline autoplay></video><div class="homeBar" hidden><span></span><input aria-label="Seek movie" type="range" min="0" step="1"><span></span></div>`;
+  document.body.append(box);
+  const video=$("video",box), quality=$("select",box), message=$("output",box), seek=$("input",box);
+  const movie=curItem(S.detailId);
+  $("strong",box).textContent=args.show?base(args.path):movie?.data?.Title||movie?.title||base(args.path);
+  $("#homeBack").onclick=()=>box.close();
+  box.onclose=()=>{video.pause();video.removeAttribute("src");video.load();box.remove()};
+  box.showModal();
+  const r=await homeCall("play",{path:args.play||args.path,show:args.show});
+  if(!box.open) return {ok:false,error:"Playback cancelled."};
+  if(!r.url){box.close();return {ok:false,error:r.error||"Can’t open the movie."}}
+  quality.hidden=!r.small;
+  quality.value=r.small && (r.compatible || !/\.(webm|mp4|m4v)$/i.test(args.play||args.path))?"720":"orig";
+  let offset=0,dragging=false;
+  const stamp=t=>[Math.floor(t/3600),Math.floor(t/60)%60,Math.floor(t)%60].map(n=>String(n).padStart(2,"0")).join(":");
+  function start(t) {
+    const small=quality.value!=="orig";
+    offset=small?t:0;
+    seek.parentElement.hidden=!small||!r.duration;
+    seek.max=r.duration; seek.value=t; seek.nextElementSibling.textContent=stamp(r.duration);
+    message.textContent="Loading…";
+    video.src=small?r.small+"?q="+quality.value+"&ss="+t.toFixed(3):r.url;
+    if(!small&&t) video.currentTime=t;
+    video.play().catch(e=>{if(e.name==="NotAllowedError") message.textContent="Press Play to start."});
+  }
+  video.onplaying=()=>{message.textContent=""};
+  video.onerror=()=>{
+    if(!box.open) return;
+    if(quality.value==="orig"&&r.small){quality.value="720";start(video.currentTime||0);return}
+    message.textContent=r.small?"Can’t play this file. Try another quality or check your connection.":"Check your connection or enable FFmpeg on the home PC for more video formats.";
+  };
+  quality.onchange=()=>start(offset+video.currentTime);
+  video.ontimeupdate=()=>{if(!dragging){seek.value=offset+video.currentTime;seek.previousElementSibling.textContent=stamp(+seek.value)}};
+  seek.oninput=()=>{dragging=true;seek.previousElementSibling.textContent=stamp(+seek.value)};
+  seek.onchange=()=>{dragging=false;start(+seek.value)};
+  start(0); return {ok:true};
+}
+window.addEventListener("keydown",e=>{
+  const dialog=$("#homePlayer[open],#homeDialog[open]");
+  if(!dialog) return;
+  e.stopImmediatePropagation();
+  if(e.key==="Escape"&&!document.fullscreenElement){e.preventDefault();dialog.requestClose?dialog.requestClose():dialog.close()}
+  if(dialog.id==="homePlayer"&&e.code==="Space"&&e.target.tagName!=="SELECT"){
+    e.preventDefault();const v=$("video",dialog);v.paused?v.play():v.pause();
+  }
+},true);
+document.addEventListener("contextmenu",e=>{
+  if(home.active&&e.target.closest(".folder,.card,.ep,.copy")){e.preventDefault();e.stopImmediatePropagation()}
+},true);
+
 async function api(name, args = {}) {
+  if (home.active) {
+    if (name === "play") return playHome(args);
+    if (["episodes","season","ratings","rate"].includes(name)) return homeCall(name,args);
+    if (name === "set_last") return {lastWatched:{...S.lastW,[args.show]:{path:args.path}}};
+    if (name === "queue") return {queue:[]};
+    if (name === "remote_events") return {native:true};
+    if (!["ui_prefs","look_set","close_web"].includes(name)) return {ok:false,error:"Manage this on your home PC."};
+  }
   const r = await fetch("/api/" + name, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(args)});
   return r.json();
 }
@@ -2881,7 +3035,7 @@ function subline(it) {
   if (d?.Genre) parts.push(d.Genre.split(",")[0]);
   return parts.join(" · ");
 }
-function gkey(it) { return it.data && it.data.imdbID ? "g:" + it.data.imdbID : "i:" + it.id; }
+function gkey(it) { if (it.homeKey) return it.homeKey; return it.data && it.data.imdbID ? "g:" + it.data.imdbID : "i:" + it.id; }
 function quality(it) {
   const s = (it.path || "") + " " + (it.name || ""), q = [];
   if (/2160p|\b4k\b|\buhd\b/i.test(s)) q.push("4K"); else if (/1080[pi]/i.test(s)) q.push("1080p");
@@ -2899,6 +3053,7 @@ function quality(it) {
 function qrank(it) { const q = quality(it); return q.includes("4K") ? 4 : q.includes("1080p") ? 3 : q.includes("720p") ? 2 : q.includes("SD") || q.includes("DVD") ? 1 : 0; }
 function fmtSize(b) { if (!b) return ""; return b >= 1e9 ? (b / 1e9).toFixed(1) + " GB" : Math.round(b / 1e6) + " MB"; }
 function posterURL(d, big) {
+  if (home.active) return d?.posterUrl ? home.prefix+"poster/"+encodeURIComponent(d.imdbID)+(big?"_H":"_M")+".jpg" : null;
   if (!d?.imdbID || !(d.posterUrl || S.covers?.[d.imdbID])) return null;
   const r = S.coverRev?.[d.imdbID];
   return `/poster/${d.imdbID}${big ? "_H" : "_M"}.jpg${r ? "?c=" + r : ""}`;
@@ -3571,6 +3726,7 @@ function itemRef(v) { return {key: v.id, imdbID: v.data?.imdbID || null, title: 
 async function plEdit(args) { const r = await api("playlist_edit", args); setPlaylists(r); S.lib.order = ""; applyView(); return r; }
 
 function cardMenu(x, y, key, inPlaylist) {
+  if (home.active) return openDetail(key);
   const v = S.lib.views.get(key); if (!v) return;
   const pinned = S.pinCards.includes(key), cp = v.copies[0], show = v.type === "series";
   const items = [{head: {img: posterURL(v.data), title: v.data?.Title || v.title, sub: [v.data?.Year || v.year, show ? "TV series" : "Movie", v.data?.imdb != null ? "IMDb " + v.data.imdb.toFixed(1) : ""].filter(Boolean).join(" · ")}},
@@ -3681,6 +3837,7 @@ function bindSync() {
 }
 /* another PC changed ratings / playlists / pins...: load them again and redraw */
 async function reloadShared(quiet = true) {
+  if(home.active) return;
   try {
     setRatings(await api("ratings"));
     setPlaylists(await api("playlists"));
@@ -3709,7 +3866,7 @@ function renderPlaylists(host) {
           return `<div class="pc" data-key="${esc(i.key)}" style="--x:${(d * spread).toFixed(1)};--r:${(d * (n > 4 ? 7 : 10)).toFixed(1)};--y:${(d * d * 4).toFixed(1)};--x0:${(d * 10).toFixed(1)};--r0:${(d * 3).toFixed(1)};--z:${10 + k};--k:${k};--n:${n};--dk:${Math.abs(d).toFixed(1)}" title="${esc(v?.data?.Title || i.title)}">
             ${src ? `<i class="prec" style="--poster:url(&quot;${esc(src)}&quot;)"></i>` : `<i class="prec"></i>`}<div class="pci" data-t="${esc(v?.data?.Title || i.title)}"${src ? ` style="--poster:url(&quot;${esc(src)}&quot;)"` : ""}>${src ? `<img src="${src}" alt="" decoding="async">` : `<span>${esc(i.title)}</span>`}</div></div>`;
         }).join("");
-        return `<div class="folder" data-pl="${p.id}" tabindex="0" style="--h:${hue}">
+        return `<div class="folder" data-pl="${esc(p.id)}" tabindex="0" style="--h:${hue}">
           <div class="fback"><i class="fx"></i></div>
           <div class="fan">${fan}</div>
           <div class="ffront"><i class="fx2"></i><div class="lbl"><b>${esc(p.name)}</b><small>${p.items.length} title${p.items.length === 1 ? "" : "s"}${plRuntime(p) ? " · " + plRuntime(p) : ""}</small></div><span class="cnt">${p.items.length}</span></div>
@@ -3843,6 +4000,7 @@ function ensureGrid() {
 // mixed folders hide titles IMDb couldn't identify (likely junk) - unless you picked them yourself in the preview
 function setFolders(f) { S.folders = f || []; S.mixed = S.folders.filter(x => x.kind === "mixed" && !x.reviewed).map(x => x.path.toLowerCase().replace(/[\\/]+$/, "")); }
 async function loadAll() {
+  if (home.active) return loadHome();
   ensureGrid(); applyView();
   const r = await api("open_all");
   if (r.error) { toast(r.error); return; }
@@ -3886,7 +4044,7 @@ function renderBanner() {
   if (S.error) h.innerHTML = `<div class="banner err"><span>⚠️</span><span>${esc(S.error)}</span><button class="btn sec" onclick="openSettings()">Settings</button></div>`;
   else h.innerHTML = "";
 }
-function welcomeHTML() { return `<div class="empty"><h2>Welcome to Movie Guide</h2><p>Add the folders where your movies and shows live. Everything shows up under the Movies and Shows tabs.</p><button class="btn pri" onclick="openSettings()">Add a folder</button></div>`; }
+function welcomeHTML() { if(home.active) return ""; return `<div class="empty"><h2>Welcome to Movie Guide</h2><p>Add the folders where your movies and shows live. Everything shows up under the Movies and Shows tabs.</p><button class="btn pri" onclick="openSettings()">Add a folder</button> <button class="btn sec" onclick="homeDialog()">Connect to home PC</button></div>`; }
 
 /* ---------------- detail ---------------- */
 function curItem(id) { return S.lib.views.get(id); }
@@ -4017,6 +4175,7 @@ async function loadEpisodes(v, cp) {
   const mine = S.ep;
   const r = await api("episodes", {path: cp.path, paths: all, title: cp.title});
   if (S.ep !== mine) return;
+  if(home.active && r.lastWatched) S.lastW[mine.path]=r.lastWatched;
   mine.seasons = r.seasons || []; mine.error = r.error;
   const first = mine.seasons.find(x => x.season > 0) || mine.seasons[0];
   const lastP = S.lastW?.[mine.path]?.path;
@@ -4162,7 +4321,7 @@ function renderEpisodes() {
       ...(ork ? [{sep: 1}, ...rateMenuItems(ork, rkTitle(ork))] : []),
     ]);
   });
-  const playEp = (row, path) => api("play", {play: path, path}).then(async r => {
+  const playEp = (row, path) => api("play", {play: path, path, show:ep.path}).then(async r => {
     if (r.ok === false) { toast(r.error); return; }
     toast("Playing " + row.querySelector("b").textContent + (r.english ? " · English audio, no subtitles" : ""));
     const s2 = await api("set_last", {show: ep.path, path});
@@ -4217,7 +4376,7 @@ function setQueue(q) {
   });
 }
 async function qOp(a) { const r = await api("queue", a).catch(() => null); if (r && r.queue) setQueue(r.queue); return r; }
-async function qAdd(items, next = false) {
+async function qAdd(items, next = false) { if (home.active) return;
   items = items.filter(Boolean); if (!items.length) return;
   const r = await qOp({op: "add", items, next});
   if (r) toast(items.length > 1 ? `Queued ${items.length} episodes · ${S.queue.length} up next` : next ? `${items[0].label} plays next` : `Queued ${items[0].label} · #${qIndex(items[0].path) + 1} up next`);
@@ -4641,6 +4800,7 @@ async function openPreview(args) {
 
 /* ---------------- settings: key + folders ---------------- */
 function openSettings() {
+  if (home.active) return homeDialog();
   openModal(`<div class="modal"><header><h3>Folders &amp; settings</h3><p>Every folder below shows up under the <b>Movies</b> and <b>Shows</b> tabs. Set what each folder holds so it's sorted right.</p></header>
    <div class="mb">
     <h4>Your folders</h4>
@@ -4752,7 +4912,7 @@ const _closeModal = closeModal;
 closeModal = function () { _closeModal(); const f = S.onModalClose; S.onModalClose = null; if (f) f(); };
 
 $("#settingsBtn").onclick = openSettings;
-$("#refreshBtn").onclick = () => { loadAll(); toast("Rescanning your folders…"); };
+$("#refreshBtn").onclick = () => { if (home.active) return loadHome(); loadAll(); toast("Rescanning your folders…"); };
 let qT;
 $("#q").oninput = e => { clearTimeout(qT); qT = setTimeout(() => { S.q = e.target.value; applyView(); $("#scroller").scrollTop = 0; }, 90); };
 $("#sort").onchange = e => { S.sort = e.target.value; save(); applyView(); $("#scroller").scrollTop = 0; };
@@ -4933,6 +5093,17 @@ function focusCard(c) {
 }
 
 (async function init() {
+  const info = await homeCall("info");
+  Object.assign(home,info);
+  if(home.active) {
+    document.body.classList.add("atHome");
+    const b=document.createElement("button");
+    b.className="btn sec"; b.id="homeSwitch"; b.textContent="Home PC"; b.title="Connected to "+home.address+" · Change connection";
+    b.onclick=()=>homeDialog(); $("#refreshBtn").before(b); $("#refreshBtn").title="Refresh home library";
+    S.native=true; S.covers={}; S.coverRev={}; S.lastW={}; S.titles={}; S.queue=[];
+    setTab(S.tab); await loadHome(); return;
+  }
+  if(home.auto || home.prompt) homeDialog(!!home.address);
   setTab(S.tab);
   try { setRatings(await api("ratings")); } catch (_) {}
   applyState(await api("state"));
@@ -5425,6 +5596,7 @@ body.motion #pairov.on .digits b:nth-child(2){animation-delay:.05s}body.motion #
     }
   }
   function exportLib() {
+    if(home.active) return null;
     const items = [];
     for (const v of S.lib.views.values()) {
       if (hiddenMixed(v) || (v.mixedOnly && (v.status === "missing" || v.status === "error"))) continue;
@@ -5496,7 +5668,7 @@ body.motion #pairov.on .digits b:nth-child(2){animation-delay:.05s}body.motion #
       if (e.who) toast(+e.rating ? `★ ${e.who} rated ${v.data?.Title || v.title} ${rLabel(+e.rating)} (phone)` : `${e.who}'s rating cleared`);
     }
   }
-  window.__mgRemote = e => { try { handle(e); } catch (err) { console.error(err); } };     // the app window calls this directly
+  window.__mgRemote = e => { if(home.active) return; try { handle(e); } catch (err) { console.error(err); } };     // the app window calls this directly
   window.__mgExport = exportLib;
   (async () => {
     let since = -1;
@@ -5526,11 +5698,7 @@ body.motion #pairov.on .digits b:nth-child(2){animation-delay:.05s}body.motion #
   };
   window.bindRemote = async () => {
     const pc = $("#remotePC");
-    if (pc) pc.onclick = async () => {
-      pc.disabled = true;
-      try { const r = await api("open_remote_pc"); if (r.error) toast(r.error); }
-      finally { pc.disabled = false; }
-    };
+    if (pc) pc.onclick = () => { closeModal(); homeDialog(); };
     const box = $("#remopt"), host = $("#reminfo"); if (!box || !host) return;
     const draw = info => {
       box.checked = !!info.on;
