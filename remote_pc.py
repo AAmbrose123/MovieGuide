@@ -109,7 +109,7 @@ class HomePC:
         client = self.client
         if not client:
             return {"error": "Reconnect to your home PC."}
-        if op in ("library", "season", "episodes", "rate", "ratings"):
+        if op in ("library", "season", "episodes", "rate", "ratings", "clock", "receiver"):
             return self.request(client, op, args)
         if op == "play":
             data = self.request(client, "stream_url", args)

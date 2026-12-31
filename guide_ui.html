@@ -3109,6 +3109,56 @@ async function loadHome() {
   setItems(rows); S.lib.order=""; applyView();
 }
 // Keep playback in the desktop window. The transport and chips mirror the phone player.
+async function sendPlayback(){
+  const box=document.createElement("dialog");
+  box.id="sendDialog";box.style.cssText="margin:auto;padding:24px;border-radius:20px;color:var(--text,#fff);background:var(--panel,#171b26);border:1px solid #ffffff30;width:min(440px,92vw);line-height:1.5";
+  box.innerHTML='<h2>Send playback</h2><p style="margin:12px 0;overflow-wrap:anywhere">Checking devices…</p><div style="display:grid;gap:10px;margin-bottom:18px"></div><button class="btn sec">Done</button>';
+  document.body.append(box);box.onclose=()=>box.remove();box.querySelector("button").onclick=()=>box.close();box.showModal();
+  const p=box.querySelector("p"), list=box.querySelector("div");
+  async function refresh(){
+    const s=await api("devices");
+    if(!box.open)return;
+    p.textContent=!s.path?"Start a movie or episode on this PC first.":!s.devices?.length?"Open the paired remote on your device, or connect another PC to this home library.":base(s.path)+" · Choose a device to continue there. This PC pauses once playback starts.";
+    list.replaceChildren();
+    if(s.path)for(const d of s.devices||[]){
+      const b=document.createElement("button"); b.className="btn pri"; b.textContent="Send to "+d.name;b.style.minHeight="46px";list.append(b);
+      b.onclick=async()=>{b.disabled=true;const r=await api("devices",{path:s.path,to:d.id});p.textContent=r.error||"Sent. Accept on "+d.name+" within 45 seconds.";clearTimeout(timer)};
+    }
+    timer=setTimeout(refresh,3500);
+  }
+  let timer;refresh();
+}
+async function joinPlayback(sync,expected){
+  const s=await homeCall("clock");
+  if(!s.path||expected&&s.path!==expected)return toast(s.error||"Playback changed. Try again.");
+  const result=await playHome({path:s.path,start:s.time,sync,transfer:!sync,paused:sync&&s.state==="paused"});
+  if(result.error)toast(result.error);
+}
+function playbackSetup(){
+  const b=document.createElement("button");b.className="btn sec";b.textContent=home.active?"Join in sync":"Send playback";
+  b.onclick=()=>home.active?joinPlayback(true):sendPlayback();$("#refreshBtn").before(b);
+  async function poll(){
+    try{
+      if(home.active){
+        if(!$("#homePlayer")){
+          const s=await homeCall("receiver");
+          if(s.offer&&confirm("Continue "+base(s.offer)+" here and pause the home PC?"))joinPlayback(false,s.offer);
+        }
+      }else{
+        const s=await homeCall("tick",home.leader?.status()||{});
+        for(const [cmd,val] of s.commands||[]){
+          if(cmd==="open"){
+            const old=$("#homePlayer");
+            if(old){await new Promise(resolve=>{old.addEventListener("close",resolve,{once:true});old.close()})}
+            playHome({...val,local:true}).then(r=>{if(r.error)toast(r.error)});
+          }else home.leader?.control(cmd,val);
+        }
+      }
+    }finally{setTimeout(poll,home.active?2500:home.leader?300:900)}
+  }
+  poll();
+}
+
 async function playHome(args) {
   if ($("#homePlayer")) return {ok:false,error:"A movie is already open."};
   const box=document.createElement("dialog");
@@ -3150,12 +3200,12 @@ async function playHome(args) {
   document.body.append(box);
   const el=q=>box.querySelector(q), video=el("video"), seek=el("#vseek"), volume=el("#vvol"),
     msg=el("output"), menu=el(".hpMenu"), error=el(".hpError"), hint=el(".hpHint");
-  const movie=args.offline?null:curItem(S.detailId), path=args.play||args.path;
+  const movie=args.offline||args.local||args.sync||args.transfer?null:curItem(S.detailId), path=args.play||args.path;
   const episodes=args.show?(S.ep?.seasons||[]).flatMap(s=>s.episodes.map(e=>({...e,season:s.season}))):[];
   const idx=episodes.findIndex(e=>e.path===path), ep=episodes[idx], next=idx>=0?episodes[idx+1]:null;
   el("strong").textContent=movie?.data?.Title||movie?.title||base(path);
   el("small").textContent=args.offline?[args.offline.detail,"Offline"].filter(Boolean).join(" · "):ep?["Season "+ep.season,ep.episode!=null?"Episode "+ep.episode:"",ep.title||ep.name].filter(Boolean).join(" · "):
-    [movie?.data?.Year,movie?.data?.Runtime,"Home PC"].filter(Boolean).join(" · ");
+    [movie?.data?.Year,movie?.data?.Runtime,args.local?"This PC":"Home PC"].filter(Boolean).join(" · ");
   let idleTimer,msgTimer,anchor=null,dragging=false,baseTime=0,speed=1,mode="orig",audio,sub=null,attempt=0;
   let cues=[],loaded=new Set(), r, isFull=document.body.classList.contains("fs");
   const stamp=t=>{const s=Math.floor(Math.max(0,t||0)),m=Math.floor(s/60);return (m>=60?Math.floor(m/60)+":"+String(m%60).padStart(2,"0"):m)+":"+String(s%60).padStart(2,"0")};
@@ -3228,18 +3278,19 @@ async function playHome(args) {
     const query=new URLSearchParams({q:mode,ss:at.toFixed(3)});
     if(audio!=null)query.set("a",audio);
     if(sub?.kind==="pic")query.set("sb",sub.i);
-    video.src=small?r.small+"?"+query:r.url;
+    video.src=small?r.small+(args.local?"&":"?")+query:r.url;
     if(!small&&at)video.currentTime=at;
     video.playbackRate=speed;
     if(playing)play();
   }
   function jump(t){
+    if(args.sync)return hud("Seek on the home PC or phone remote");
     if(!duration())return;
     t=Math.min(Math.max(0,duration()-.1),Math.max(0,t));
     if(mode==="orig")video.currentTime=t;else start(t,!video.paused);
     paint();wake();
   }
-  function toggle(){if(!r?.url)return;if(video.ended)start(0);else if(video.paused)play();else video.pause()}
+  function toggle(){if(args.sync)return hud("Use the home PC or phone remote");if(!r?.url)return;if(video.ended)start(0);else if(video.paused)play();else video.pause()}
   function volumeUI(){
     volume.value=video.muted?0:video.volume;volume.style.setProperty("--hp-progress",volume.value*100+"%");
     const quiet=+volume.value===0,button=el("#vmute");
@@ -3266,7 +3317,7 @@ async function playHome(args) {
   box.oncancel=e=>{e.preventDefault();menu.hidden?box.close():dismiss()};
   box.showModal();box.focus();fullUI();
   api("fullscreen").then(s=>{isFull=!!s.on;fullUI()});
-  r=args.offline?await homeCall("downloads_play",{id:args.offline.id}):await homeCall("play",{path,show:args.show});
+  r=args.offline?await homeCall("downloads_play",{id:args.offline.id}):await homeCall(args.local?"local":"play",{path,show:args.show});
   if(!box.open)return {ok:false,error:"Playback cancelled."};
   if(!r.url){box.close();return {ok:false,error:r.error||"Can’t open the movie."}}
   audio=r.audio;
@@ -3348,9 +3399,64 @@ async function playHome(args) {
       KeyM:()=>el("#vmute").click(),KeyC:()=>el("#vcc").click(),KeyN:()=>el("#vnext").click()};
     if(keys[e.code]){e.preventDefault();keys[e.code]()}
   };
-  start(0);return {ok:true};
+  if(args.local){
+    const send=document.createElement("button");send.textContent="Send playback";send.onclick=sendPlayback;el(".hpRow").prepend(send);
+    home.leader={
+      status:()=>video.ended||video.error?{}:({local:true,path,file:base(path),title:base(path),vlc:true,state:video.paused?"paused":"playing",
+        waiting:video.readyState<3,time:time(),length:duration(),volume:video.muted?0:video.volume*256,rate:video.playbackRate}),
+      control(cmd,v){
+        if(cmd==="pause"||cmd==="toggle")toggle();
+        if(cmd==="hold")video.pause();
+        if(cmd==="play")play();
+        if(cmd==="close"||cmd==="stop")box.close();
+        if(cmd==="fullscreen")full();
+        if(cmd==="seek")jump(String(v).endsWith("%")?parseFloat(v)*duration()/100:/^[+-]/.test(v)?time()+Number(v):Number(v));
+        if(cmd==="volume"){video.muted=false;video.volume=Math.min(1,Math.max(0,/^[+-]/.test(v)?video.volume+Number(v)/256:Number(v)/100))}
+      }
+    };
+    box.addEventListener("close",()=>home.leader=null);
+  }
+  if(args.transfer)video.addEventListener("playing",()=>homeCall("clock",{path,pauseSource:true}),{once:true});
+  start(args.start||0,!args.paused);
+  if(args.sync){
+    el("#vspeed").hidden=true;
+    el("small").textContent="In sync · Playback controlled by home PC";
+    let failures=0;
+    async function follow(){
+      if(!box.open)return;
+      const before=performance.now(),s=await homeCall("clock");
+      if(!box.open)return;
+      if(!s.path){
+        if(++failures>=4){box.close();toast("Home playback ended or disconnected.");return}
+        video.pause();
+      }else if(s.path!==path){
+        box.addEventListener("close",()=>joinPlayback(true),{once:true});box.close();return;
+      }else{
+        failures=0;
+        const running=s.state==="playing"&&!s.waiting, rate=s.rate||1;
+        const goal=s.time+(running?(performance.now()-before)*rate/2000:0);
+        const drift=goal-time();
+        if(!running)video.pause();
+        if(video.readyState>=2&&!video.seeking&&!dragging){
+          if(Math.abs(drift)>(running?1.1:.35)){
+            const t=goal-baseTime;
+            if(mode==="orig"||t>=0&&Array.from({length:video.buffered.length},(_,i)=>i).some(i=>video.buffered.start(i)<=t&&video.buffered.end(i)>=t))
+              video.currentTime=Math.max(0,t);
+            else start(goal+(running ? .55 : 0),running);
+          }
+          video.playbackRate=rate*(1+Math.min(.08,Math.max(-.08,drift*.16)));
+          if(running&&video.paused&&!video.ended)play();
+        }
+      }
+      setTimeout(follow,650);
+    }
+    follow();
+  }
+  return {ok:true};
+
 }
 window.addEventListener("keydown",e=>{
+  if(document.querySelector("#sendDialog[open]"))return;
   const dialog=$("#homePlayer[open]")||$("#offlineShelf[open]")||$("#homeDialog[open]");
   if(!dialog)return;
   e.stopImmediatePropagation();
@@ -5478,6 +5584,7 @@ function focusCard(c) {
   setupDownloads();
   const info = await homeCall("info");
   Object.assign(home,info);
+  playbackSetup();
   if(home.active) {
     document.body.classList.add("atHome");
     const b=document.createElement("button");

@@ -44,7 +44,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
   display:flex;align-items:center;justify-content:center;gap:9px;overflow:hidden;box-shadow:0 12px 28px -12px var(--acc)}
 .cta:disabled{background:var(--surf3);color:var(--mute);box-shadow:none}
 .cta .bar{position:absolute;left:0;bottom:0;height:4px;width:0;background:rgba(0,0,0,.35)}
-.cta.count .bar{animation:fill var(--cd,1.4s) linear forwards}
+.cta.count .bar{animation:fill var(--cd,3.5s) linear forwards}
 @keyframes fill{to{width:100%}}
 .ghost{height:54px;padding:0 20px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line2);font-weight:750;font-size:14px;color:var(--mute);flex:none}
 
@@ -125,6 +125,8 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
     <div style="min-width:0"><h1>Movie Guide</h1><div class="scan" id="scan"><i></i><span id="scantx">Looking on your Wi-Fi…</span></div></div>
   </div>
 
+  <h2 style="margin:20px 0 6px">Choose a PC</h2>
+  <p style="font-size:14px;line-height:1.45;opacity:.8;margin-bottom:18px">Connect to its library, then choose where to watch on each movie or show.</p>
   <div class="hero hidden" id="hero">
     <div class="k" id="herok">Last used</div>
     <div class="row">
@@ -187,7 +189,7 @@ function stateOf(pc) {
   return searching || knocks[k] > 0 ? "look" : "off";
 }
 const PILL = {on: "Ready", sleep: "Asleep", off: "Offline", look: "Looking", going: "Connecting"};
-const SUB = {on: "Movie Guide is open", sleep: "Tap to start Movie Guide", off: "Not answering right now", look: "Looking for it…", going: "Connecting…"};
+const SUB = {on: "Tap to connect", sleep: "Tap to start Movie Guide", off: "Not answering right now", look: "Looking for it…", going: "Connecting…"};
 const pill = st => `<span class="pill ${st}"><i></i>${PILL[st]}</span>`;
 const ICON = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>`;
 const DOTS = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>`;
@@ -213,7 +215,7 @@ function draw() {
   $("#lblc").textContent = rows.length > 1 ? rows.length : "";
   $("#list").classList.toggle("hidden", !rows.length);
   $("#list").innerHTML = rows.map(([pc, mine]) => { const st = stateOf(pc); return `<button class="pc ${st}" data-k="${esc(key(pc))}">
-    <span class="ic">${ICON}</span><span class="tx"><b>${esc(pc.name || pc.ip)}${mine ? "" : `<span class="new">NEW</span>`}</b><small>${SUB[st]}</small></span>
+    <span class="ic">${ICON}</span><span class="tx"><b>${esc(pc.name || pc.ip)}${mine ? "" : `<span class="new">NEW</span>`}</b><small>${SUB[st]} · ${esc(pc.ip)}</small></span>
     ${pill(st)}${mine ? `<span class="more" data-more>${DOTS}</span>` : `<span style="width:8px"></span>`}</button>`; }).join("");
   $$("#list .pc").forEach(b => b.onclick = e => {
     const k = b.dataset.k;
@@ -280,7 +282,7 @@ window.mgBack = () => {
 function startAuto(pc) {
   if (!autoGo || autoT || going) return;
   $("#herostop").classList.remove("hidden"); $("#herogo").classList.add("count");
-  autoT = setTimeout(() => { autoT = 0; if (autoGo) connect(pc); }, 1400);
+  autoT = setTimeout(() => { autoT = 0; if (autoGo) connect(pc); }, 3500);
   draw();
 }
 function stopAuto() {

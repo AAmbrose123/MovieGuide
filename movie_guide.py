@@ -76,7 +76,7 @@ from pathlib import Path
 import mg_alexa
 
 APP_NAME = "Movie Guide"
-VERSION = "3.10.1"                       # set automatically by the GitHub build from the release tag
+VERSION = "3.11.0"                       # set automatically by the GitHub build from the release tag
 GITHUB_REPO = "AAmbrose123/MovieGuide"  # where updates are published
 FROZEN = getattr(sys, "frozen", False)  # True when running as the built MovieGuide.exe
 HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
@@ -4355,8 +4355,8 @@ def _vlc_load_pw(app):
     VLC_PW = c["vlcPw"]
 
 
-def _vlc_req(params, timeout=2.5):
-    url = f"http://127.0.0.1:{VLC_HTTP_PORT}/requests/status.json"
+def _vlc_req(params, timeout=2.5, playlist=False):
+    url = f"http://127.0.0.1:{VLC_HTTP_PORT}/requests/{'playlist' if playlist else 'status'}.json"
     if params:
         url += "?" + urllib.parse.urlencode(params, doseq=True)
     req = urllib.request.Request(url, headers={"Authorization": "Basic " + base64.b64encode(f":{VLC_PW}".encode()).decode()})
@@ -4540,6 +4540,104 @@ def _vlc_land(start):
             return
 
 
+# Playback shared by the local player, VLC and authenticated remote clients.
+class Playback:
+    def __init__(self):
+        self.lock = threading.RLock()
+        self.clients = {}
+        self.commands = []
+        self.local = {}
+        self.seen = 0
+        self.ticket = secrets.token_urlsafe(32)
+        self.vlc_path = None
+
+    def tick(self, data):
+        with self.lock:
+            self.seen = time.monotonic()
+            self.local = data
+            commands, self.commands = self.commands, []
+            return {"commands": commands}
+
+    def active(self):
+        return time.monotonic() - self.seen < 5 and self.local.get("path")
+
+    def command(self, cmd, val=None):
+        with self.lock:
+            self.commands = self.commands[-31:] + [[cmd, val]]
+
+    def current(self, app):
+        with self.lock:
+            if self.active():
+                s = self.local.copy()
+                if s["state"] == "playing" and not s.get("waiting"):
+                    s["time"] += (time.monotonic()-self.seen)*s.get("rate", 1)
+                return s
+        if not _find_vlc():
+            return {}
+        try:
+            raw = _vlc_req({}, timeout=1)
+            s = _vlc_status(raw)
+            if s.get("state") not in ("playing", "paused"):
+                return {}
+            path = self.vlc_path
+            if not path or Path(path).name.casefold() != s["file"].casefold():
+                listing = _vlc_req({}, playlist=True)
+                def playing(node):
+                    if node.get("uri") and (node.get("current") or str(node.get("id")) == str(raw.get("currentplid"))):
+                        return node["uri"]
+                    for child in node.get("children", []):
+                        found = playing(child)
+                        if found:
+                            return found
+                uri = urllib.parse.urlsplit(playing(listing) or "")
+                if uri.scheme != "file":
+                    return {}
+                path = urllib.request.url2pathname(("//"+uri.netloc if uri.netloc else "")+uri.path)
+            if not _known_path(app, path) or Path(path).suffix.lower() not in VIDEO_EXT:
+                return {}
+            s.update(path=path, rate=raw.get("rate", 1))
+            if s["position"] and s["length"]:
+                s["time"] = s["position"] * s["length"]
+            return s
+        except (OSError, ValueError, TypeError):
+            return {}
+
+    def devices(self, app, a):
+        state = self.current(app)
+        now = time.monotonic()
+        with self.lock:
+            self.clients = {k:v for k,v in self.clients.items() if now-v["seen"]<12}
+            if a.get("to"):
+                dest = self.clients.get(a["to"])
+                if not dest or not state or state["path"] != a.get("path"):
+                    return {"error":"Playback or devices changed. Refresh and try again."}
+                dest["offer"] = (state["path"], now+45)
+                return {"ok":True}
+            return {"path":state.get("path"), "devices":[{"id":k,"name":v["name"]} for k,v in self.clients.items()]}
+
+    def receive(self, token, device):
+        key = hashlib.sha256(token.encode()).hexdigest()[:24]
+        with self.lock:
+            dest = self.clients.setdefault(key, {})
+            dest.update(name=str(device)[:60], seen=time.monotonic())
+            offer = dest.pop("offer", None)
+            return {"offer":offer[0] if offer and offer[1]>time.monotonic() else None}
+
+
+PLAYBACK = Playback()
+App.devices = lambda self, a: PLAYBACK.devices(self, a)
+
+
+def _shared_clock(app, a):
+    s = PLAYBACK.current(app)
+    if not s:
+        return {"error":"Start a movie or episode on the home PC first."}
+    if a.get("pauseSource") and a.get("path") == s["path"] and s["state"] == "playing":
+        app.vlc({"cmd":"hold"})
+    return s
+
+
+
 def _play(self, a):
     target = a.get("play") or a.get("path")
     try:
@@ -4556,12 +4654,16 @@ def _play(self, a):
                 pass
             try:
                 _vlc_play(vlc, target, english, start)
+                PLAYBACK.vlc_path = target
                 threading.Thread(target=lambda: (time.sleep(0.8), _front_vlc(_vlc_pids())), daemon=True).start()
                 if start:
                     threading.Thread(target=_vlc_land, args=(start,), daemon=True).start()
                 return {"ok": True, "english": english, "start": start}
             except Exception:
                 pass                                   # anything odd: just open it the normal way
+        elif time.monotonic()-PLAYBACK.seen < 5 and _known_path(self,target) and os.path.isfile(target):
+            PLAYBACK.command("open", {"path":target, "start":start})
+            return {"ok":True}
     return self._open(target)
 
 
@@ -4712,8 +4814,18 @@ def _vlc(self, a):
     a = a or {}
     cmd, val = a.get("cmd") or "status", a.get("val")
     p = {}
-    if cmd == "pause":
-        p = {"command": "pl_pause"}
+    if PLAYBACK.active():
+        if cmd != "status":
+            PLAYBACK.command(cmd, val)
+        if cmd in ("close","stop"):
+            return {"vlc":False,"closed":True}
+        return PLAYBACK.local
+    if cmd in ("pause", "toggle", "hold"):
+        try:
+            state = _vlc_req({}).get("state")
+        except Exception:
+            return {"vlc":False}
+        p = {"command":"pl_forcepause" if cmd == "hold" or state == "playing" else "pl_forceresume"}
     elif cmd == "play":
         p = {"command": "pl_play"}
     elif cmd == "stop":
@@ -5239,7 +5351,7 @@ def make_remote_handler(app):
             qname = (q.get("q") or ["720"])[0]
             qual = SMALL_Q.get(qname, SMALL_Q["720"])
             info = _probe(target)
-            tok = (q.get("t") or [""])[0]
+            tok = self.headers.get("X-MG-Token") or (q.get("t") or [""])[0]
             old = _TRANSCODES.pop(tok, None)                    # one at a time per phone: a seek replaces the last one
             if old and old.poll() is None:
                 try:
@@ -5259,7 +5371,9 @@ def make_remote_handler(app):
                 burn = None
             if burn is not None and not any(s["i"] == burn and s["codec"] in PIC_SUBS for s in info.get("subs") or []):
                 burn = None
-            if burn is not None and qname == "orig":
+            # Stream copy seeks to an earlier keyframe while AAC starts at ss.
+            # Decode both tracks on seeks so FFmpeg trims them on the same timeline.
+            if (burn is not None or ss > 0.01) and qname == "orig":
                 qname, qual = "1080", SMALL_Q["1080"]             # painting subtitles in means making a new picture
             if burn is None:
                 cmd += ["-map", "0:v:0"]
@@ -5293,12 +5407,14 @@ def make_remote_handler(app):
                     cmd += ["-vf", vf, "-c:v", enc]
                 if enc.endswith("_nvenc"):                      # the RTX card: its high-quality mode is still far faster than real time
                     cmd += ["-preset", "p5", "-tune", "hq", "-rc", "vbr", "-multipass", "qres", "-spatial-aq", "1", "-aq-strength", "8",
-                            "-rc-lookahead", "20", "-bf", "3"]
+                            "-rc-lookahead", "0", "-bf", "0"]
                 else:
                     cmd += ["-preset", "superfast", "-tune", "zerolatency", "-threads", "0"]
                 cmd += ["-b:v", f"{kb}k", "-maxrate", f"{int(kb * 1.5)}k", "-bufsize", f"{kb * 2}k", "-g", "96"]
                 cmd += ["-tag:v", "hvc1", "-profile:v", "main"] if hevc else ["-profile:v", "high"]
                 cmd += ["-c:a", "aac", "-ac", "2", "-b:a", qual[3], "-sn", "-dn"]
+            if qname != "orig" and a_idx is not None:
+                cmd += ["-af", "aresample=async=1:first_pts=0"]
             cmd += ["-movflags", "frag_keyframe+empty_moov+default_base_moof", "-frag_duration", "1000000", "-f", "mp4", "pipe:1"]
             try:
                 proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
@@ -5480,6 +5596,10 @@ def make_remote_handler(app):
                 return out
             if name == "ratings":
                 return app.ratings()
+            if name == "receiver":
+                return PLAYBACK.receive(self.headers["X-MG-Token"], a.get("device","Device"))
+            if name == "clock":
+                return _shared_clock(app, a)
             if name == "vlc":
                 return app.vlc(a)
             if name == "mouse":
@@ -6845,7 +6965,11 @@ def make_handler(app):
     from remote_pc import HomePC
     travel = "--remote-pc" in sys.argv or (FROZEN and Path(sys.executable).stem.lower().startswith("movieguide remote"))
     home = HomePC(DATA_DIR / "RemotePC", travel)
+    remote = make_remote_handler(app)
     class H(BaseHTTPRequestHandler):
+        def _authed(self, q):
+            return q.get("t") == [PLAYBACK.ticket]
+
         protocol_version = "HTTP/1.1"
 
         def log_message(self, *a):
@@ -6862,6 +6986,9 @@ def make_handler(app):
 
         def do_GET(self):
             u = urllib.parse.urlparse(self.path)
+            if u.path in ("/local-stream", "/local-small"):
+                serve = remote._small if u.path == "/local-small" else remote._stream
+                return serve(self, urllib.parse.parse_qs(u.query))
             if u.path.startswith("/download-media/"):
                 return home.downloads.serve(self)
             if u.path.startswith("/home-media/"):
@@ -6948,7 +7075,19 @@ def make_handler(app):
                     return self.send_error(403)
                 body = self.rfile.read(min(65536, int(self.headers.get("Content-Length", 0))))
                 args = json.loads(body)
-                out = home.call(self.path[6:], args)
+                if self.path == "/home/tick":
+                    out = PLAYBACK.tick(args)
+                elif self.path == "/home/local":
+                    target = args["path"]
+                    if not _known_path(app,target) or Path(target).suffix.lower() not in VIDEO_EXT:
+                        return self.send_error(403)
+                    query = "?" + urllib.parse.urlencode({"p":target,"t":PLAYBACK.ticket})
+                    info = _probe(target) if _ffmpeg() else {}
+                    out = dict(url="/local-stream"+query, small="/local-small"+query if info else "",
+                               duration=info.get("dur"), audio=info.get("audio"), tracks=info.get("tracks"),
+                               compatible=info.get("acodec") not in ("aac","mp3","opus","vorbis"))
+                else:
+                    out = home.call(self.path[6:], args)
                 return self._send(200, json.dumps(out).encode(), "application/json", "no-store")
             m = re.match(r"^/api/(\w+)$", self.path)
             fn = m and getattr(app, m.group(1), None)

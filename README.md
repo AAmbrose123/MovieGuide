@@ -11,6 +11,17 @@ Optional files next to the exe:
 - `matches.json`: hand-picked matches, `{"<file or folder path>": "tt1234567"}`
 - `custom posters\tt1234567.jpg`: your own poster for a title
 
+## Send playback and watch in sync
+
+Use Movie Guide 3.11.0 on each PC. Turn on **Settings → Phone remote** on the home PC and start a library movie or episode there. Leave Movie Guide open while streaming.
+
+- **Move playback** — Open the paired remote on your phone or browser, or connect another Windows PC using the steps below. Choose **Send playback** on the home PC, select the device and accept there. The source pauses when the new player starts. You can also choose **Continue on this device** from the phone’s playback controls.
+- **Watch together** — Select **Join in sync** on each connected Windows PC. Use the home PC or its phone remote to pause, resume and seek for everyone. Close a follower’s player to leave. Network buffering can briefly separate the players.
+- **Choose where to play** — Tap the connected PC name on the phone to change libraries. On a movie or show, choose the named PC or this device before pressing Play or selecting an episode.
+
+The built-in player handles library videos when VLC is unavailable and the home window is open. For original-quality streams that require audio conversion, seeking switches to up to 1080p so audio and video start together.
+
+
 ## Remote PC
 
 With Movie Guide 3.8.0 on the traveling PC, your home library opens in the usual Movies, Shows and Playlists tabs. Playback stays in the same window. A home PC running 3.7.0 works too.

@@ -2563,7 +2563,15 @@ html.lk-ice #vplay :is(.vskip,.vbtn){background:rgba(255,255,255,.8);color:#0e22
   ALL.forEach(function (k) { var el = document.getElementById("lk-" + k); if (el) el.disabled = on.indexOf(k) < 0; });
   document.documentElement.className = "lk-" + L; })();
 </script>
-</head>
+<style>
+#sbox .where{flex-direction:column;align-items:stretch;gap:8px;text-align:left}
+#sbox .where .wseg{display:grid;grid-template-columns:1fr 1fr;width:100%;border-radius:18px}
+#sbox .where .wseg button{min-width:0;justify-content:center;padding:10px 5px;min-height:48px;border-radius:14px}
+#sbox .where .wseg span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#sbox .where .wseg svg{flex:none}
+#pcs .pcrow .pt b{overflow-wrap:anywhere}
+#pcs #pcquit{font-size:12px;margin-top:20px}
+</style></head>
 <body>
 <div class="lkdeco" aria-hidden="true"><i class="dc c1"></i><i class="dc c2"></i><i class="dc c3"></i><i class="dc c4"></i><i class="dc c5"></i><i class="dh h2"><b class="tr t1"></b><b class="tr t2"></b></i><i class="dh h3"><b class="fl f1"></b><b class="fl f2"></b><b class="fl f3"></b><b class="fl f4"></b><b class="fl f5"></b><b class="fl f6"></b><b class="fl f7"></b><b class="fl f8"></b><b class="fl f9"></b></i></div>
 <header>
@@ -2602,7 +2610,7 @@ html.lk-ice #vplay :is(.vskip,.vbtn){background:rgba(255,255,255,.8);color:#0e22
     <div class="keys">
       <button class="key" data-k="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Back</button>
       <button class="key" data-k="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
-      <button class="key" id="kpp"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>Pause</button>
+      <button class="key" id="kpp" aria-label="Play or pause"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>Play / pause</button>
       <button class="key" id="kclose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>Close video</button>
     </div>
   </div></section>
@@ -2631,13 +2639,14 @@ html.lk-ice #vplay :is(.vskip,.vbtn){background:rgba(255,255,255,.8);color:#0e22
       <div class="art" id="npart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 9 5 3-5 3z"/></svg></div>
       <div class="npside"><h2 id="nptitle">Nothing playing</h2>
       <div class="st8" id="npstate">Play something from Browse and control it here.</div>
-      <button class="btn hidden" id="npclose" style="margin:16px auto 0;max-width:240px" data-v="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>Close VLC</button>
+      <button class="btn hidden" id="npclose" style="margin:16px auto 0;max-width:240px" data-v="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>Close player</button>
       <div id="npctl" class="hidden">
+        <button id="takeHere" class="btn pri" style="width:100%;margin-bottom:12px">Continue on this device</button>
         <div class="prog"><input type="range" id="npseek" min="0" max="1000" value="0"><div class="times"><span id="npt">0:00</span><span id="npl">0:00</span></div></div>
         <div class="ctl">
           <button data-v="prev" title="Previous"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
           <button data-v="seek" data-a="-10" title="Back 10 s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><small>10</small></button>
-          <button class="big" data-v="pause" id="npbig"><svg viewBox="0 0 24 24" fill="currentColor" id="npicon"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+          <button class="big" data-v="toggle" aria-label="Play or pause" id="npbig"><svg viewBox="0 0 24 24" fill="currentColor" id="npicon"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
           <button data-v="seek" data-a="+30" title="Forward 30 s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg><small>30</small></button>
           <button data-v="next" title="Next"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
         </div>
@@ -2645,8 +2654,8 @@ html.lk-ice #vplay :is(.vskip,.vbtn){background:rgba(255,255,255,.8);color:#0e22
           <input type="range" id="npvol" min="0" max="200" value="100"><b id="npvolv">100%</b></div>
         <div class="tracks"><div><label>Audio</label><select id="npaud"></select></div><div><label>Subtitles</label><select id="npsub"></select></div></div>
         <div class="row2"><button class="btn" data-v="fullscreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Full screen</button>
-          <button class="btn" data-v="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>Close VLC</button></div>
-        <div class="padhint" style="margin-top:14px">Your phone's volume buttons change VLC's volume on this screen</div>
+          <button class="btn" data-v="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>Close player</button></div>
+        <div class="padhint" style="margin-top:14px">Your phone's volume buttons change the PC player volume on this screen</div>
       </div></div>
     </div>
   </section>
@@ -2739,14 +2748,16 @@ html.lk-ice #vplay :is(.vskip,.vbtn){background:rgba(255,255,255,.8);color:#0e22
 </div></div>
 <div id="pcs" class="hidden"><div class="back" id="pcsback"></div><div class="pbox">
   <div class="grab"></div>
-  <div class="pchero"><div class="pck">Connected to</div>
+  <div class="pchero"><div class="pck">Current library &amp; remote</div>
     <div class="pchrow"><span class="pcbig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="4" width="18" height="12" rx="2.5"/><path d="M8 20h8M12 16v4"/></svg></span>
       <span style="flex:1;min-width:0"><b id="pchn">PC</b><span class="pchs"><span class="pcpill on"><i></i>Connected</span><span id="pchw"></span></span></span></span></div>
-    <button class="btn quitpc" id="pcquit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg><span>Close Movie Guide on this PC</span></button>
+
   </div>
-  <h3 id="pcoh">Switch to</h3>
+  <div class="pcrow"><span class="pt"><small>Play movies &amp; episodes on</small><b id="pcDestination"></b></span><button id="pcChange" class="btn pri"></button></div>
+  <h3 id="pcoh">Choose another PC</h3>
   <div id="pclist"></div>
   <button class="btn" id="pcfind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Find or add a PC</button>
+    <button class="btn quitpc" id="pcquit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg><span>Close Movie Guide on this PC</span></button>
 </div></div>
 <div id="pair" class="hidden"><div class="pcard">
   <div class="logo"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></div>
@@ -2932,8 +2943,8 @@ let qT = 0;
 $("#tvq").oninput = () => { $("#tvqx").classList.toggle("hidden", !$("#tvq").value); clearTimeout(qT); qT = setTimeout(() => send("search:" + $("#tvq").value), 350); };
 $("#tvq").onkeydown = e => { if (e.key === "Enter") { $("#tvq").blur(); clearTimeout(qT); send("search:" + $("#tvq").value); } };
 $("#tvqx").onclick = () => { $("#tvq").value = ""; $("#tvqx").classList.add("hidden"); send("search:"); };
-$("#kclose").onclick = async () => { buzz(25); const r = await post("vlc", {cmd: "close"}).catch(() => null); toast(r && r.closed ? "Video closed" : "Nothing is playing in VLC"); };
-$("#kpp").onclick = async () => { buzz(); const r = await post("vlc", {cmd: "pause"}).catch(() => null); if (r && !r.vlc) toast("Nothing is playing in VLC"); };
+$("#kclose").onclick = async () => { buzz(25); const r = await post("vlc", {cmd: "close"}).catch(() => null); toast(r && r.closed ? "Video closed" : "Nothing is playing on the PC"); };
+$("#kpp").onclick = async () => { buzz(); const r = await post("vlc", {cmd: "toggle"}).catch(() => null); if (r && !r.vlc) toast("Nothing is playing on the PC"); };
 $$(".keys [data-k]").forEach(b => b.onclick = () => { buzz(); send(b.dataset.k); });
 // the round pad: tap an arrow (hold to repeat), tap OK, or swipe anywhere on it
 (() => {
@@ -3133,9 +3144,9 @@ function drawItem() {
       <div class="info"><small>${show ? "TV series" : "Movie"}</small><h2>${esc(it.title)}</h2><div class="kick">${esc(kick)}</div>
       ${it.genre ? `<div class="chips">${it.genre.split(",").map(g => `<span>${esc(g.trim())}</span>`).join("")}</div>` : ""}</div></div>
     <div class="scores">${sc(it.imdb != null ? it.imdb.toFixed(1) : null, "/10", "IMDb")}${sc(it.rt, "%", "Rotten Tomatoes")}${sc(it.mc, "/100", "Metacritic")}</div>
-    <div class="where"><span>Play on</span><div class="wseg"><button data-w="tv" class="${S.where === "tv" ? "on" : ""}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg>TV</button><button data-w="phone" class="${S.where === "phone" ? "on" : ""}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>This phone</button></div></div>
-    <div class="acts">${show ? "" : `<button class="btn pri" id="dplay">${PLAYI} ${S.where === "phone" ? "Watch here" : "Play"}</button>`}
-      <button class="btn" id="dopen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg>Show on TV</button>
+    <div class="where"><span>Where to watch</span><div class="wseg"><button data-w="tv" class="${S.where === "tv" ? "on" : ""}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg><span>PC · ${esc(S.name||location.hostname)}</span></button><button data-w="phone" class="${S.where === "phone" ? "on" : ""}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>${/Windows NT|Macintosh|X11/.test(navigator.userAgent)?"This device":"This phone"}</button></div></div>
+    <div class="acts">${show ? "" : `<button class="btn pri" id="dplay">${PLAYI} ${S.where === "phone" ? "Play here" : "Play on PC"}</button>`}
+      <button class="btn" id="dopen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg>Details on PC</button>
       ${it.imdbID ? `<button class="btn" id="dtrail"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 9 5 3-5 3z" fill="currentColor"/></svg>Trailer</button>` : ""}</div>
     ${!show && copies.length > 1 ? `<div class="sect"><h3>Which copy</h3><div class="copies">${copies.map((c, i) => `<button class="copy ${i === S.copy ? "on" : ""}" data-i="${i}"><b>${i + 1}</b><span>${esc(c.label || c.path.split(/[\\/]/).pop())}</span></button>`).join("")}</div></div>` : ""}
     ${show ? `<div class="sect" id="epsect"><h3>Episodes</h3><div id="eps"><span class="spin"></span></div></div>` : ""}
@@ -3148,8 +3159,8 @@ function drawItem() {
   $$(".where button", $("#sbox")).forEach(b => b.onclick = () => {
     buzz(); S.where = b.dataset.w; store("mgwhere", S.where);
     $$(".where button", $("#sbox")).forEach(x => x.classList.toggle("on", x === b));
-    const d = $("#dplay"); if (d) d.innerHTML = `${PLAYI} ${S.where === "phone" ? "Watch here" : "Play"}`;
-    toast(S.where === "phone" ? "Plays on this phone" : "Plays on the TV");
+    const d = $("#dplay"); if (d) d.innerHTML = `${PLAYI} ${S.where === "phone" ? "Play here" : "Play on PC"}`;
+    toast(S.where === "phone" ? "Plays on this phone" : "Plays on the PC");
   });
   $("#dopen").onclick = () => openOnTv(async () => { buzz(); await post("open", {id: it.id}); toast("Opened on the TV"); });
   const dt = $("#dtrail"); if (dt) dt.onclick = () => openOnTv(async () => { buzz(); await post("trailer", {id: it.id}); toast("Playing the trailer on the TV"); });
@@ -3167,9 +3178,10 @@ function backToShow() {
 async function playFile(c, show) {
   if (!c) return; buzz(25); rememberShow(show || (S.item && S.item.type === "series" ? S.item.path : null));
   if (S.where === "phone") return watchHere(c, show);
+  if(document.body.classList.contains("bgmode"))return openOnTv(()=>playFile(c,show));
   const r = await post("play", {play: c.play || c.path, path: c.path, show}).catch(() => null);
   if (!r || r.ok === false) return toast((r && r.error) || "Couldn't play that");
-  toast(r.english ? "Playing on the TV · English audio, no subtitles" : "Playing on the TV");
+  toast(r.english ? "Playing on the PC · English audio, no subtitles" : "Playing on the PC");
   setTimeout(() => { closeItem(); setPage("play"); }, 500);
 }
 function drawRates() {
@@ -3332,12 +3344,12 @@ function qRate() {                                             // in Auto: use ~
 }
 const smallUrl = t => location.origin + V.small + `&q=${effQ()}&ss=${(Math.floor(t * 1000) / 1000 + 0.001).toFixed(3)}` + (V.atrack != null ? `&a=${V.atrack}` : "") + (V.burn != null ? `&sb=${V.burn}` : "") + (effQ() === "orig" ? "" : `&b=${qRate()}${useHevc() ? "&c=hevc" : ""}`);
 async function loadAt(t) {                                   // (re)start the video at t seconds in the current quality
-  const session = V.session, v = $("#vvid"); $("#vplay").classList.add("buf"); V.loadedAt = performance.now(); V.stallAt = 0;
-  if (isSmall() && effQ() === "orig" && t > 0) {                 // picture copied as-is: it starts on the keyframe before t
-    const want = t, r = await post("seekpoint", {path: V.path, t}).catch(() => null);
-    if (session !== V.session) return;
-    t = r && r.t != null ? +r.t : t;
-    if (Math.abs(t - want) > 0.5) V.base = t;
+  const v = $("#vvid"); $("#vplay").classList.add("buf"); V.loadedAt = performance.now(); V.stallAt = 0;
+  clearTimeout(V.seekTimer); V.pendingSeek=null;
+  v.pause();
+  if(isSmall() && effQ()==="orig" && t>.01){
+    V.q="1080"; qLabel();
+    if(V.mode==="orig")hud("Using up to 1080p to keep audio in sync",2400);
   }
   if (isSmall()) { V.base = Math.max(0, t); V.pend = 0; v.src = smallUrl(V.base); }
   else { V.base = 0; V.pend = t; if (v.getAttribute("src") !== V.url) v.src = V.url; else if (v.duration) { v.currentTime = t; V.pend = 0; } }
@@ -3346,7 +3358,9 @@ async function loadAt(t) {                                   // (re)start the vi
 function seekTo(t) {
   const d = tDur(); if (!d) return;
   t = Math.max(0, Math.min(d - 1, t));
-  if (isSmall()) loadAt(t); else $("#vvid").currentTime = t;
+  if (!isSmall()) { $("#vvid").currentTime=t; return; }
+  clearTimeout(V.seekTimer); V.pendingSeek=t;
+  V.seekTimer=setTimeout(()=>loadAt(t),160);
 }
 async function setQ(q, say) {
   if (q !== "orig" && q !== "auto" && !V.ff) return askFfmpeg(q);
@@ -3519,8 +3533,8 @@ async function watchHere(c, show) {
     const sea = S.eps.seasons.find(x => x.episodes.some(e => e.path === path));
     if (sea) { list = sea.episodes.map(e => e.path); idx = list.indexOf(path); }
   }
-  openPhonePlayer({url: location.origin + r.url, mime: r.mime, small: r.small || "", dur: r.dur || 0, ff: !!r.ffmpeg, installing: !!r.installing, fixAudio: !!r.fixAudio, size: r.size || 0, hevc: !!r.hevc, hdr: !!r.hdr,
-    tracks: r.tracks || [], adef: r.audio ?? null, atrack: pickTrack(r.tracks || [], r.audio), subs: r.subs || [], path, show: show || null, title: S.item?.title || path.split(/[\\/]/).pop(), list, idx});
+  openPhonePlayer({transfer:c.transfer,url: location.origin + r.url, mime: r.mime, small: r.small || "", dur: r.dur || 0, ff: !!r.ffmpeg, installing: !!r.installing, fixAudio: !!r.fixAudio, size: r.size || 0, hevc: !!r.hevc, hdr: !!r.hdr,
+    tracks: r.tracks || [], adef: r.audio ?? null, atrack: pickTrack(r.tracks || [], r.audio), subs: r.subs || [], path, show: show || null, title: (c.transfer==null && S.item?.title) || path.split(/[\\/]/).pop(), list, idx});
 }
 async function followAudioSetup(session) {
   const active = () => V.session === session && !$("#vplay").classList.contains("hidden");
@@ -3548,7 +3562,7 @@ async function followAudioSetup(session) {
   }
 }
 function openPhonePlayer(o) {
-  V.session = {};
+  clearTimeout(V.seekTimer); V.pendingSeek=null; V.session = {};
   Object.assign(V, o);
   const p = $("#vplay"), v = $("#vvid");
   resetSubCues(); subSize();
@@ -3565,10 +3579,11 @@ function openPhonePlayer(o) {
   let want = store(awayKey()) || "auto";
   if (want !== "orig" && want !== "auto" && !(V.ff && V.small)) want = "orig";
   V.mode = want; V.q = want === "auto" ? "orig" : want; V.stalls = [];
-  const at = +(store(posKey()) || 0), resume = at > 30 && (!V.dur || at < V.dur - 60) ? at : 0;
+  const at = +(store(posKey()) || 0), resume = o.transfer!=null ? o.transfer : at > 30 && (!V.dur || at < V.dur - 60) ? at : 0;
   v.removeAttribute("src");
   audLabel();
-  (want === "auto" ? autoPick() : Promise.resolve(want)).then(q => { V.q = q; qLabel(); loadAt(resume); if (V.sub) loadSubs(resume); });
+  const opening=V.session;
+  (want === "auto" ? autoPick() : Promise.resolve(want)).then(q => { if(opening!==V.session)return; V.q = q; qLabel(); loadAt(resume); if (V.sub) loadSubs(resume); });
   if (resume) { $("#vrestxt").textContent = "Resumed at " + fmtT(resume); $("#vresume").classList.remove("hidden"); setTimeout(() => $("#vresume").classList.add("hidden"), 7000); }
   try { MG && MG.volumeKeys(false); } catch (_) {}
   setFull(true); poke();
@@ -3576,7 +3591,7 @@ function openPhonePlayer(o) {
 }
 function closePhonePlayer() {
   if ($("#vplay").classList.contains("hidden")) return false;
-  V.session = null;
+  clearTimeout(V.seekTimer); V.pendingSeek=null; V.session = null;
   const v = $("#vvid"); savePos(); clearTimeout(V.nextT);
   v.pause(); v.removeAttribute("src"); v.load(); resetSubCues();
   $("#vplay").classList.add("hidden"); document.body.classList.remove("vplaying"); setFull(false); setRot(0, true);
@@ -3621,7 +3636,7 @@ function poke() {                                           // show the controls
 }
 const posKey = () => "mgpos:" + V.path;
 function savePos() { const t = tNow(), d = tDur(); if (V.path && d) store(posKey(), t > 30 && t < d - 60 ? String(Math.floor(t)) : ""); }
-function seekBy(d) { if (!tDur()) return; seekTo(tNow() + d); }
+function seekBy(d) { if (!tDur()) return; seekTo((V.pendingSeek??tNow()) + d); }
 (() => {
   const v = $("#vvid"), p = $("#vplay"), seek = $("#vseek");
   let dragging = false;
@@ -3636,6 +3651,10 @@ function seekBy(d) { if (!tDur()) return; seekTo(tNow() + d); }
   v.addEventListener("waiting", () => { p.classList.add("buf"); if (!v.seeking) V.stallAt = performance.now(); });
   ["playing", "canplay", "seeked"].forEach(e => v.addEventListener(e, () => {
     p.classList.remove("buf");
+    if(e==="playing"&&V.transfer!=null&&V.pend===0&&!v.seeking){
+      V.transfer=null;
+      post("clock",{path:V.path,pauseSource:true}).catch(()=>toast("Check that the PC paused"));
+    }
     if (V.stallAt && e === "playing") { const ms = performance.now() - V.stallAt; V.stallAt = 0; stalled(ms); }
   }));
   setInterval(() => { if (V.stallAt && !p.classList.contains("hidden") && performance.now() - V.stallAt > 5000) { V.stallAt = 0; stalled(6000); } }, 1000);
@@ -3702,7 +3721,7 @@ function seekBy(d) { if (!tDur()) return; seekTo(tNow() + d); }
     const at = Math.floor(tNow() || 0); v.pause();
     const r = await post("play", {play: V.path, path: V.path, show: V.show, start: at > 5 ? at : 0}).catch(() => null);
     if (!r || r.ok === false) return toast((r && r.error) || "Couldn't play it on the TV");
-    rememberShow(V.show); closePhonePlayer(); toast(at > 5 ? `Continuing on the TV at ${fmtT(at)}` : "Playing on the TV");
+    rememberShow(V.show); closePhonePlayer(); toast(at > 5 ? `Continuing on the TV at ${fmtT(at)}` : "Playing on the PC");
     if (at > 5 && !r.start) {                                // an older Movie Guide on the PC: jump there once VLC is going
       for (const ms of [2600, 5000, 8000]) setTimeout(async () => {
         const st = await post("vlc", {cmd: "status"}).catch(() => null);
@@ -3831,11 +3850,40 @@ function seekBy(d) { if (!tDur()) return; seekTo(tNow() + d); }
 /* ---------------- playing (VLC) ---------------- */
 let vlcT = 0, seeking = false, volDrag = false, lastSt = null;
 const fmt = s => { s = Math.max(0, Math.round(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
+async function takePlayback(expected){
+  const s=await post("clock",{},5000).catch(()=>null);
+  if(!s?.path||expected&&s.path!==expected)return toast(s?.error||"Playback changed. Try again.");
+  await watchHere({path:s.path,transfer:s.time});
+}
+$("#takeHere").onclick=()=>takePlayback();
+async function checkOffers(){
+  try{
+    if(!document.hidden&&S.token&&!pairing()&&$("#vplay").classList.contains("hidden")){
+      const s=await post("receiver",{},4000);
+      if(s.offer){
+        const box=document.createElement("dialog");
+        box.style.cssText="position:fixed;margin:auto;width:min(90vw,380px);padding:22px;border-radius:22px;background:#171b25;color:white;border:1px solid #ffffff32";
+        box.innerHTML='<h3>Continue on this device?</h3><p style="overflow-wrap:anywhere;margin:16px 0"></p><button class="btn pri">Watch here</button> <button class="btn">Dismiss</button>';
+        box.querySelector("p").textContent=s.offer.split(/[\\/]/).pop()+" · "+S.name+" will pause when playback starts here.";
+        document.body.append(box);box.showModal();
+        await new Promise(done=>{
+          box.onclose=()=>{box.remove();done()};
+          box.querySelector("button").onclick=()=>{box.close();takePlayback(s.offer)};
+          box.querySelector("button:last-child").onclick=()=>box.close();
+          setTimeout(()=>box.close(),45000);
+        });
+      }
+    }
+  }catch(_){}finally{setTimeout(checkOffers,2500)}
+}
+setTimeout(checkOffers,1000);
+
 async function vlc(cmd, val) {
   buzz();
-  if (cmd === "close") { $("#npstate").textContent = "Closing VLC…"; }
+  if (cmd === "close") { $("#npstate").textContent = "Closing player…"; }
   const r = await post("vlc", {cmd, val}).catch(() => null);
-  if (cmd === "close") { toast(r && r.closed ? "VLC closed" : "VLC wasn't open"); artFor = ""; }
+  if(cmd==="toggle"&&r?.local)setTimeout(()=>pollVlc(true),400);
+  if (cmd === "close") { toast(r && r.closed ? "Player closed" : "Player wasn't open"); artFor = ""; }
   if (r) drawVlc(r); return r;
 }
 async function pollVlc(now) {
@@ -3846,6 +3894,8 @@ async function pollVlc(now) {
 }
 function drawVlc(st) {
   lastSt = st;
+  $$("#npctl .tracks,#npctl [data-v=prev],#npctl [data-v=next]").forEach(x=>x.classList.toggle("hidden",!!st.local));
+  $("#npbig").setAttribute("aria-label",st.state==="paused"?"Play":"Pause");
   const on = st.vlc && st.state && st.state !== "stopped";
   $("#npctl").classList.toggle("hidden", !on);
   $("#npclose").classList.toggle("hidden", !(st.vlc && !on));          // VLC open but stopped: offer to close it
@@ -3853,7 +3903,7 @@ function drawVlc(st) {
   if (!on) { $("#nptitle").textContent = "Stopped"; $("#npstate").textContent = "VLC is open but not playing anything."; return; }
   const name = (st.title || st.file || "").replace(/\.(mkv|mp4|avi|m4v|mov|wmv|mpe?g|ts|webm)$/i, "").replace(/[._]/g, " ");
   $("#nptitle").textContent = name;
-  $("#npstate").textContent = st.state === "paused" ? "Paused" : "Playing in VLC";
+  $("#npstate").textContent = st.state === "paused" ? "Paused" : "Playing on "+S.name;
   $("#npicon").innerHTML = st.state === "paused" ? `<path d="M7 4v16l13-8z"/>` : `<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>`;
   if (!seeking) { const p = st.length ? st.time / st.length : st.position || 0; $("#npseek").value = Math.round(p * 1000); $("#npseek").style.setProperty("--p", p * 100 + "%"); $("#npt").textContent = fmt(st.time); }
   $("#npl").textContent = fmt(st.length);
@@ -3955,15 +4005,19 @@ async function borrowToken() {
 const pcState = {}, pcAddr = {};
 function drawPcs() {
   $("#pchn").textContent = S.name || location.hostname;
-  $("#pchw").textContent = isLanHost(location.hostname) ? "Home Wi-Fi" : "Away from home";
-  const list = savedPcs().filter(p => p.name !== S.name);
+  $("#pchw").textContent = location.hostname;
+  $("#pcDestination").textContent=S.where==="phone"?"This device":S.name||"This PC";
+  $("#pcChange").textContent=S.where==="phone"?"Play on PC":"Play here";
+  const rank={on:0,going:1,sleep:2,look:3,off:4};
+  const list = savedPcs().filter(p => p.name !== S.name)
+    .sort((a,b)=>(rank[pcState[a.name]]??3)-(rank[pcState[b.name]]??3));
   const ic = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>`;
   const PILL = {on: "Ready", sleep: "Asleep", off: "Offline", look: "Checking", going: "Connecting"};
-  const SUB = {on: "Movie Guide is open", sleep: "Tap to start Movie Guide", off: "Not answering right now", look: "Checking…", going: "Connecting…"};
+  const SUB = {on: "Tap to connect", sleep: "Tap to start Movie Guide", off: "Not answering right now", look: "Checking…", going: "Connecting…"};
   $("#pcoh").classList.toggle("hidden", !list.length);
   $("#pclist").innerHTML = list.map(p => {
     const st = pcGoing === p.name ? "going" : pcState[p.name] || "look";
-    return `<button class="pcrow ${st}" data-n="${esc(p.name)}"><span class="pic">${ic}</span><span class="pt"><b>${esc(p.name)}</b><small>${SUB[st]}</small></span><span class="pcpill ${st}"><i></i>${PILL[st]}</span></button>`;
+    return `<button class="pcrow ${st}" data-n="${esc(p.name)}"><span class="pic">${ic}</span><span class="pt"><b>${esc(p.name)}</b><small>${SUB[st]} · ${esc(pcAddr[p.name]?.ip||p.ip||"")}</small></span><span class="pcpill ${st}"><i></i>${PILL[st]}</span></button>`;
   }).join("");
   $("#pcnone")?.remove();
   if (!list.length) $("#pclist").insertAdjacentHTML("afterend", `<div class="pcnone" id="pcnone">This is the only PC this phone knows.<br>Tap <b>Find or add a PC</b> to add another.</div>`);
@@ -3993,12 +4047,19 @@ function openPcs() {
   // ask each saved PC if it's there (Movie Guide open, or only its little "start me" helper)
   for (const p of savedPcs()) {
     if (p.name === S.name) continue;
-    reach(p).then(r => { pcState[p.name] = !r ? "off" : r.launcher ? "sleep" : "on"; if (r) pcAddr[p.name] = r; })
+    delete pcAddr[p.name];
+    reach(p).then(r => { pcState[p.name] = !r ? "off" : r.launcher ? "sleep" : "on"; if (r) pcAddr[p.name] = r; else delete pcAddr[p.name]; })
       .finally(() => { if (!$("#pcs").classList.contains("hidden")) drawPcs(); });
   }
 }
 function closePcs() { const el = $("#pcs"); el.classList.add("closing"); setTimeout(() => el.classList.add("hidden"), 220); }
 $("#pcbtn").onclick = openPcs;
+$("#pcChange").onclick=()=>{
+  const next=S.where==="phone"?"tv":"phone";
+  const btn=document.querySelector('.where [data-w="'+next+'"]');
+  if(btn)btn.click();else{S.where=next;store("mgwhere",next)}
+  drawPcs();
+};
 /* ---------------- settings: the look ---------------- */
 const LOOKS = {new: ["new"], classic: ["classic"], glass: ["new", "glass"], space: ["new", "themed", "space"], win98: ["new", "themed", "win98"], sixties: ["new", "themed", "sixties"], water: ["new", "themed", "water"], cartoon: ["new", "themed", "cartoon"], axolotl: ["new", "themed", "axolotl"], electric: ["new", "themed", "electric"], ice: ["new", "themed", "ice"]}, LOOK_SHEETS = ["new", "classic", "glass", "themed", "space", "win98", "sixties", "water", "cartoon", "axolotl", "electric", "ice"];
 let lookNow = (() => { let l = ""; try { l = (MG && MG.get("mglook")) || localStorage.getItem("mglook") || ""; } catch (_) {} return LOOKS[l] ? l : "new"; })();
