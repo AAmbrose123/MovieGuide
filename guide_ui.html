@@ -6075,7 +6075,7 @@ body.motion #pairov.on .digits b:nth-child(2){animation-delay:.05s}body.motion #
     return `<div class="awaybox ${ok ? "ok" : ""}"><b>Away from home</b>
       <ul>${line(a.tailscale && a.ip, a.ip ? `Tailscale is on: this PC is <b>${esc(a.ip)}</b>` : a.tailscale ? "Tailscale is installed but not signed in / connected" : `Install <b>Tailscale</b> on this PC and on the phone, and sign in to the same account on both`)}
       ${line(a.fw, a.fw ? "Windows Firewall lets the phone in through Tailscale" : `Windows Firewall blocks the phone through Tailscale <button class="btn" id="awayfix">Allow it</button>`)}
-      ${line(a.ffmpeg, a.ffmpeg ? "Smaller video for mobile data is ready" : `Smaller video for mobile data needs ffmpeg (about 150 MB) <button class="btn sec" id="awayff">Download it</button>`)}</ul>
+      ${line(a.ffmpeg, a.ffmpeg ? "Audio conversion and smaller video are ready" : `Movie Guide automatically installs FFmpeg for audio and video (about 200 MB) <button class="btn sec" id="awayff">Check setup</button>`)}</ul>
       ${info.awayError ? `<div class="msg err">${esc(info.awayError)}</div>` : ""}
       <p class="note">Then open the phone app once at home: it learns this PC's Tailscale address and switches to it by itself when you're out.</p></div>`;
   };

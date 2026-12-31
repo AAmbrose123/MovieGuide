@@ -18,7 +18,7 @@ With Movie Guide 3.8.0 on the traveling PC, your home library opens in the usual
 1. Connect both PCs to the same Tailscale network. Keep the home PC awake with Movie Guide running and Phone remote enabled. Check **Settings → Phone remote → Away from home** for its address and firewall status.
 2. On the traveling PC, select **Settings → Remote PC → Connect to home PC** and enter the home PC’s Tailscale IPv4 address. Append the port if different from 47800.
 3. Approve this Windows PC at home. The desktop connection has its own pairing, even if you used the previous phone-style window. Test from a different network before leaving home.
-4. Select a title and press **Play**. For slower connections or unsupported video formats, install FFmpeg using the home app’s Away from home settings and select a smaller resolution in the player.
+4. Select a title and press **Play**. Movie Guide checks for FFmpeg on startup and installs it in its own Windows app data folder if missing (about 200 MB once per Windows user). Choose **Original** on Android to keep the original picture while converting incompatible audio to stereo AAC. If setup fails, reconnect to the internet and reopen Movie Guide.
 
 Use **Home PC → Use this PC** to return to your local folders and turn off automatic reconnection. Remote playlists are read-only. The home PC manages files and cover art.
 

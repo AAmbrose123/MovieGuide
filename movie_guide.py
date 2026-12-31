@@ -76,7 +76,7 @@ from pathlib import Path
 import mg_alexa
 
 APP_NAME = "Movie Guide"
-VERSION = "3.10.0"                       # set automatically by the GitHub build from the release tag
+VERSION = "3.10.1"                       # set automatically by the GitHub build from the release tag
 GITHUB_REPO = "AAmbrose123/MovieGuide"  # where updates are published
 FROZEN = getattr(sys, "frozen", False)  # True when running as the built MovieGuide.exe
 HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
@@ -3954,7 +3954,7 @@ def _local_ips():
     return ips
 
 
-# ---- smaller video for mobile data: ffmpeg re-encodes on the fly (downloaded once on request) -------------------
+# ---- smaller video for mobile data: ffmpeg re-encodes on the fly (installed automatically if missing) -------------------
 SMALL_Q = {   # height, video bitrate, buffer, audio bitrate
     "1080": (1080, "5M", "10M", "160k"),
     "720": (720, "2500k", "5M", "128k"),
@@ -3964,6 +3964,7 @@ FFMPEG_ZIP = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffm
 FFMPEG_DIR = DATA_DIR / "ffmpeg"
 _TRANSCODES = {}
 _FFGET = {"state": "idle"}
+_FF_LOCK = threading.Lock()
 _PROBES = {}
 
 
@@ -4207,16 +4208,21 @@ def _keyframe_before(ff, path, t):
     return t
 
 
-def _ffmpeg_get():
-    """Download ffmpeg (about 140 MB, once) into Movie Guide's own folder."""
-    if _ffmpeg():
-        return {"ok": True, "ready": True}
-    if _FFGET.get("state") == "busy":
-        return dict(_FFGET)
+def _ffmpeg_get(*, automatic=False):
+    """Share one background installation across startup, streaming and manual retries."""
+    with _FF_LOCK:
+        if _ffmpeg():
+            return {"ok": True, "ready": True}
+        if _FFGET["state"] == "busy":
+            return dict(_FFGET)
+        if automatic and _FFGET.get("retry_at", 0) > time.monotonic():
+            return dict(_FFGET)
+        _FFGET.update(state="busy", got=0, size=0, error="", retry_at=0)
 
     def work():
-        _FFGET.update(state="busy", got=0, size=0, error="")
-        tmp = DATA_DIR / "ffmpeg.zip.part"
+        # The launcher and desktop can overlap. Never expose an unfinished executable.
+        tmp = FFMPEG_DIR / f"download-{os.getpid()}.zip.part"
+        staged = FFMPEG_DIR / f"install-{os.getpid()}.exe"
         try:
             FFMPEG_DIR.mkdir(parents=True, exist_ok=True)
             req = urllib.request.Request(FFMPEG_ZIP, headers={"User-Agent": f"MovieGuide/{VERSION}"})
@@ -4236,16 +4242,24 @@ def _ffmpeg_get():
             import zipfile
             with zipfile.ZipFile(tmp) as z:
                 exe = next(n for n in z.namelist() if n.lower().endswith("/bin/ffmpeg.exe"))
-                with z.open(exe) as src, open(FFMPEG_DIR / "ffmpeg.exe", "wb") as dst:
+                with z.open(exe) as src, open(staged, "wb") as dst:
                     shutil.copyfileobj(src, dst)
-            _FFGET.update(state="done")
+            check = subprocess.run([str(staged), "-hide_banner", "-encoders"], capture_output=True,
+                                   timeout=30, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            if not re.search(rb"(?m)^\s*A\S*\s+aac\s", check.stdout):
+                raise ValueError("FFmpeg does not support AAC audio")
+            if not _ffmpeg():
+                staged.replace(FFMPEG_DIR / "ffmpeg.exe")
+            result = {"state": "done"}
         except Exception as e:
-            _FFGET.update(state="error", error=str(e))
+            result = {"state": "error", "error": str(e), "retry_at": time.monotonic() + 60}
         finally:
-            try:
-                tmp.unlink()
-            except OSError:
-                pass
+            for part in (tmp, staged):
+                try:
+                    part.unlink(missing_ok=True)
+                except OSError:
+                    pass
+        _FFGET.update(result)
     threading.Thread(target=work, daemon=True).start()
     return {"ok": True, "state": "busy"}
 
@@ -5480,6 +5494,9 @@ def make_remote_handler(app):
                 tok = self.headers.get("X-MG-Token") or ""
                 url = "/remote/stream/" + urllib.parse.quote(os.path.basename(target)) + "?" + urllib.parse.urlencode({"t": tok, "p": target})
                 ff = _ffmpeg()
+                if not ff and os.name == "nt":
+                    _ffmpeg_get(automatic=True)
+                    ff = _ffmpeg()
                 small = ("/remote/small/" + urllib.parse.quote(Path(target).stem) + ".mp4?" + urllib.parse.urlencode({"t": tok, "p": target})) if ff else ""
                 pr = _probe(target) if ff else {}
                 # the phone can't play the file's own sound (AC3, DTS, TrueHD...) or would pick a non-English track
@@ -5487,7 +5504,7 @@ def make_remote_handler(app):
                 return {"ok": True, "url": url, "small": small, "dur": pr.get("dur") or 0, "fixAudio": fix,
                         "hevc": bool(ff) and bool(_encoder(ff, True)), "hdr": bool(pr.get("hdr")),
                         "tracks": pr.get("tracks") or [], "audio": pr.get("audio"), "subs": _sub_list(target, pr),
-                        "ffmpeg": bool(ff), "mime": STREAM_MIME.get(Path(target).suffix.lower(), "video/*"),
+                        "ffmpeg": bool(ff), "installing": not ff and _FFGET["state"] in ("busy", "done"), "mime": STREAM_MIME.get(Path(target).suffix.lower(), "video/*"),
                         "size": os.path.getsize(target) if os.path.isfile(target) else 0}
             if name == "seekpoint":                               # "Original" (picture copied as-is) can only start on a keyframe
                 target = a.get("path") or ""
@@ -7122,6 +7139,8 @@ def main():
     App.store_ref = app.store
     App.sync = Sync(app)
     App.libshare = LibShare(app)
+    if os.name == "nt":
+        _ffmpeg_get(automatic=True)
     UPDATER.start()
     port = int(os.environ.get("MOVIEGUIDE_PORT", "0"))
     server = ThreadingHTTPServer(("127.0.0.1", port), make_handler(app))

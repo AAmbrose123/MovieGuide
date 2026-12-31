@@ -3332,9 +3332,10 @@ function qRate() {                                             // in Auto: use ~
 }
 const smallUrl = t => location.origin + V.small + `&q=${effQ()}&ss=${(Math.floor(t * 1000) / 1000 + 0.001).toFixed(3)}` + (V.atrack != null ? `&a=${V.atrack}` : "") + (V.burn != null ? `&sb=${V.burn}` : "") + (effQ() === "orig" ? "" : `&b=${qRate()}${useHevc() ? "&c=hevc" : ""}`);
 async function loadAt(t) {                                   // (re)start the video at t seconds in the current quality
-  const v = $("#vvid"); $("#vplay").classList.add("buf"); V.loadedAt = performance.now(); V.stallAt = 0;
+  const session = V.session, v = $("#vvid"); $("#vplay").classList.add("buf"); V.loadedAt = performance.now(); V.stallAt = 0;
   if (isSmall() && effQ() === "orig" && t > 0) {                 // picture copied as-is: it starts on the keyframe before t
     const want = t, r = await post("seekpoint", {path: V.path, t}).catch(() => null);
+    if (session !== V.session) return;
     t = r && r.t != null ? +r.t : t;
     if (Math.abs(t - want) > 0.5) V.base = t;
   }
@@ -3371,7 +3372,7 @@ function stalled(ms) {
 }
 async function askFfmpeg(q) {
   const n = $("#vqnote");
-  n.innerHTML = `Smaller video needs a free tool on the PC (ffmpeg, about 150 MB, one time). <button class="vgo" id="vffget">Set it up on ${esc(S.name || "the PC")}</button>`;
+  n.innerHTML = `Smaller video needs a free tool on the PC (ffmpeg, about 200 MB, one time). <button class="vgo" id="vffget">Set it up on ${esc(S.name || "the PC")}</button>`;
   $("#vmenu").classList.remove("hidden");
   $("#vffget").onclick = async e => {
     e.stopPropagation(); buzz(10);
@@ -3518,10 +3519,36 @@ async function watchHere(c, show) {
     const sea = S.eps.seasons.find(x => x.episodes.some(e => e.path === path));
     if (sea) { list = sea.episodes.map(e => e.path); idx = list.indexOf(path); }
   }
-  openPhonePlayer({url: location.origin + r.url, mime: r.mime, small: r.small || "", dur: r.dur || 0, ff: !!r.ffmpeg, fixAudio: !!r.fixAudio, size: r.size || 0, hevc: !!r.hevc, hdr: !!r.hdr,
+  openPhonePlayer({url: location.origin + r.url, mime: r.mime, small: r.small || "", dur: r.dur || 0, ff: !!r.ffmpeg, installing: !!r.installing, fixAudio: !!r.fixAudio, size: r.size || 0, hevc: !!r.hevc, hdr: !!r.hdr,
     tracks: r.tracks || [], adef: r.audio ?? null, atrack: pickTrack(r.tracks || [], r.audio), subs: r.subs || [], path, show: show || null, title: S.item?.title || path.split(/[\\/]/).pop(), list, idx});
 }
+async function followAudioSetup(session) {
+  const active = () => V.session === session && !$("#vplay").classList.contains("hidden");
+  hud("Setting up audio on the PC…", 4000);
+  while (active() && !V.ff) {
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    if (!active() || V.ff) return;
+    const state = await post("ffmpeg_state").catch(() => null);
+    if (!active() || V.ff || !state) return;
+    if (!state.ready && state.state === "busy") continue;
+    if (!state.ready) { hud("Audio setup failed. Check the PC connection and reopen the video.", 6000); return; }
+    const r = await post("stream_url", {path: V.path}).catch(() => null);
+    if (!active() || V.ff || !r?.small) return;
+    const at = tNow(), v = $("#vvid"), paused = v.paused;
+    Object.assign(V, {ff:true, small:r.small, dur:r.dur, fixAudio:!!r.fixAudio,
+      tracks:r.tracks || [], adef:r.audio, atrack:pickTrack(r.tracks || [], r.audio), hdr:r.hdr, hevc:r.hevc});
+    audLabel();
+    if (isSmall()) {
+      await loadAt(at);
+      if (!active()) return;
+      if (paused) v.pause();
+      hud("Audio ready", 2000);
+    }
+    return;
+  }
+}
 function openPhonePlayer(o) {
+  V.session = {};
   Object.assign(V, o);
   const p = $("#vplay"), v = $("#vvid");
   resetSubCues(); subSize();
@@ -3545,9 +3572,11 @@ function openPhonePlayer(o) {
   if (resume) { $("#vrestxt").textContent = "Resumed at " + fmtT(resume); $("#vresume").classList.remove("hidden"); setTimeout(() => $("#vresume").classList.add("hidden"), 7000); }
   try { MG && MG.volumeKeys(false); } catch (_) {}
   setFull(true); poke();
+  if (o.installing) followAudioSetup(V.session);
 }
 function closePhonePlayer() {
   if ($("#vplay").classList.contains("hidden")) return false;
+  V.session = null;
   const v = $("#vvid"); savePos(); clearTimeout(V.nextT);
   v.pause(); v.removeAttribute("src"); v.load(); resetSubCues();
   $("#vplay").classList.add("hidden"); document.body.classList.remove("vplaying"); setFull(false); setRot(0, true);
