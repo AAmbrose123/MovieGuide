@@ -76,7 +76,7 @@ from pathlib import Path
 import mg_alexa
 
 APP_NAME = "Movie Guide"
-VERSION = "3.11.0"                       # set automatically by the GitHub build from the release tag
+VERSION = "3.11.1"                       # set automatically by the GitHub build from the release tag
 GITHUB_REPO = "AAmbrose123/MovieGuide"  # where updates are published
 FROZEN = getattr(sys, "frozen", False)  # True when running as the built MovieGuide.exe
 HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent

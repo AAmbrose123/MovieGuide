@@ -1797,6 +1797,41 @@ html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,
 #downloadShelf span{display:none}
 @media(min-width:1240px){#downloadShelf{display:flex;align-items:center;gap:7px;width:auto;padding:0 12px}#downloadShelf span{display:inline;font-size:13px;font-weight:650}}
 </style>
+<style>
+/* Desktop settings */
+.modal.prefs{width:min(940px,95vw);height:min(640px,90vh);max-height:94vh;overflow:hidden}
+.prefs header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 22px;border-bottom:1px solid var(--line)}
+.prefs header h3{font-size:22px}
+.prefs header .btn{min-width:82px}
+.prefLayout{display:grid;grid-template-columns:200px minmax(0,1fr);flex:1;min-height:0}
+.prefTabs{display:flex;flex-direction:column;gap:5px;overflow:auto;padding:16px 12px;background:var(--bg);border-right:1px solid var(--line)}
+.prefTabs button{display:flex;align-items:center;gap:11px;flex:none;min-height:44px;padding:9px 12px;background:transparent;border:1px solid transparent;border-radius:10px;color:var(--mute);text-align:left;font:600 14px var(--font);cursor:pointer;white-space:nowrap}
+.prefTabs button:hover{background:var(--surf2);color:var(--text)}
+.prefTabs button[aria-selected=true]{color:var(--text);border-color:var(--accline);background:var(--accsoft)}
+.prefTabs svg{width:19px;height:19px;flex:none}
+.prefTabs [aria-selected=true] svg{color:var(--acc)}
+.prefs :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.prefs .mb{padding:23px 26px;min-width:0;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;scrollbar-gutter:stable}
+.prefs .mb[hidden]{display:none!important}
+.prefs .mb>h4{color:var(--text);text-transform:none;letter-spacing:0;font-size:16px;margin:24px 0 10px;padding-top:20px;border-top:1px solid var(--line)}
+.prefs .mb>h4:first-child{font-size:20px;margin-top:0;padding-top:0;border:0}
+.prefs .mb>.row{flex-wrap:wrap;align-items:center}
+.prefs .row>.field{min-width:130px;flex:1}
+.prefs .note{font-size:13px;line-height:1.55}
+.prefs .msg:empty{display:none}
+.prefs .frow{flex-wrap:wrap}
+.prefs .frow code{min-width:120px;color:var(--text)}
+.prefs .mb>details{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+.prefs .mb>details summary{cursor:pointer;color:var(--mute);font-weight:600;font-size:14px;margin-bottom:12px}
+@media(max-width:780px){
+ .prefLayout{display:flex;flex-direction:column}
+ .prefTabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(143px,1fr));max-height:34%;flex:none;border:0;border-bottom:1px solid var(--line);padding:8px;gap:3px}
+ .prefTabs button{min-height:36px;padding:6px 8px;gap:6px;font-size:13px}
+ .prefs .mb{padding:16px;flex:1}
+ .prefs .remget,.prefs .row{flex-wrap:wrap}
+ .prefs .frow code{flex-basis:100%}
+}
+</style>
 </head>
 <body>
 <div class="app">
@@ -4939,7 +4974,7 @@ async function refetchItem() {
 }
 
 /* ---------------- fix match ---------------- */
-function openModal(html) { $("#modalBox").innerHTML = html; $("#modal").classList.add("on"); const f = $("#modalBox input"); if (f) setTimeout(() => f.focus(), 30); }
+function openModal(html) { $("#modalBox").innerHTML = html; $("#modal").classList.add("on"); const f = $("#modalBox input"); if (f && !f.closest(".prefs")) setTimeout(() => f.focus(), 30); }
 function closeModal() { $("#modal").classList.remove("on"); }
 function openFix() {
   const v = curItem(S.detailId); if (!v) return;
@@ -4982,7 +5017,7 @@ async function bindPlayPrefs() {
   const r = await api("play_prefs"), cb = $("#engvlc"); if (!cb) return;
   cb.checked = !!r.englishVLC;
   cb.onchange = () => api("play_prefs", {englishVLC: cb.checked});
-  if (!r.vlc) $("#engvlcnote").innerHTML = "<b>VLC wasn't found on this PC</b>, so videos open in your normal player. Install VLC from videolan.org to use this.";
+  if (!r.vlc) $("#engvlcnote").innerHTML = "<b>VLC wasn't found on this PC</b>, so Movie Guide uses its built-in player for library videos. This language option requires VLC.";
 }
 
 /* ---------------- delete from disk (always asks first) ---------------- */
@@ -5287,41 +5322,66 @@ async function openPreview(args) {
 }
 
 /* ---------------- settings: key + folders ---------------- */
+const settingsTabs = [
+  ["library","Library","M3 6h7l2 2h9v12H3z M3 6V4h7l2 2"],
+  ["display","Appearance","M3 4h18v13H3z M12 17v4m-4 0h8"],
+  ["play","Playback","M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M10 8l6 4-6 4z"],
+  ["phone","Phone remote","M7 2h10q1 0 1 1v18q0 1-1 1H7q-1 0-1-1V3q0-1 1-1 M11 18h2"],
+  ["pc","PCs & sync","M3 10a9 9 0 0 1 16-4l2 3m0-5v5h-5 M21 14a9 9 0 0 1-16 4l-2-3m0 5v-5h5"],
+  ["alexa","Alexa","M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0z M5 11a7 7 0 0 0 14 0 M12 18v4"],
+  ["updates","Updates","M12 3v12m-5-5 5 5 5-5 M4 15v5h16v-5"]
+];
+function bindSettingsTabs() {
+  const bar = $(".prefs .prefTabs"), tabs = [...bar.children];
+  function select(tab) {
+    for (const item of tabs) {
+      const active = item === tab;
+      item.setAttribute("aria-selected", String(active));
+      item.tabIndex = active ? 0 : -1;
+      document.getElementById(item.getAttribute("aria-controls")).hidden = !active;
+    }
+    tab.focus({preventScroll:true});
+    tab.scrollIntoView({block:"nearest",inline:"nearest"});
+  }
+  tabs.forEach(tab => tab.onclick = () => select(tab));
+  bar.onkeydown = e => {
+    const i = tabs.indexOf(e.target);
+    const target = {ArrowLeft:i-1, ArrowUp:i-1, ArrowRight:i+1, ArrowDown:i+1, Home:0, End:tabs.length-1}[e.key];
+    if (target == null || i < 0) return;
+    e.preventDefault();
+    select(tabs[(target + tabs.length) % tabs.length]);
+  };
+  select(tabs[0]);
+}
 function openSettings() {
   if (home.active) return homeDialog();
-  openModal(`<div class="modal"><header><h3>Folders &amp; settings</h3><p>Every folder below shows up under the <b>Movies</b> and <b>Shows</b> tabs. Set what each folder holds so it's sorted right.</p></header>
-   <div class="mb">
+  openModal(`<div class="modal prefs" role="dialog" aria-modal="true" aria-labelledby="prefTitle">
+   <header><h3 id="prefTitle">Settings</h3><button class="btn sec" data-close>Done</button></header>
+   <div class="prefLayout">
+    <div class="prefTabs" role="tablist" aria-label="Settings categories" aria-orientation="vertical">
+     ${settingsTabs.map(([id,label,path]) => `<button role="tab" id="tab-${id}" aria-controls="pref-${id}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>${label}</button>`).join("")}
+    </div>
+   <div class="mb" id="pref-library" role="tabpanel" aria-labelledby="tab-library" tabindex="0" hidden>
     <h4>Your folders</h4>
+    <p class="note">Choose Movies, TV Shows or Downloads for each folder to organize your library.</p>
     <div id="flist"></div>
     <div class="row" style="margin-top:10px"><input class="field" id="fp" placeholder="Add a folder, e.g. \\\\glados\\Movies N-Z" spellcheck="false"><select class="sel" id="fk"><option value="auto">Movies</option><option value="tv">TV Shows</option><option value="mixed">Downloads (mixed)</option></select>${S.native ? `<button class="btn sec" id="fbrowse">Browse…</button>` : ""}<button class="btn pri" id="fadd">Add</button></div>
     <div class="msg" id="fmsg"></div>
     <h4>Library check</h4>
     <div id="lcheck"><button class="btn sec" id="lcgo">Check that everything is in</button></div>
-    <h4>Backup source: OMDb key (optional) ${S.hasKey ? `<span style="color:var(--green,#4ade80);text-transform:none;letter-spacing:0">· saved (${esc(S.keyHint)})</span>` : ""}</h4>
+    <details><summary>Optional OMDb backup key ${S.hasKey ? `<span style="color:var(--green,#4ade80);text-transform:none;letter-spacing:0">· saved (${esc(S.keyHint)})</span>` : ""}</summary>
     <div class="row"><input class="field" id="key" placeholder="${S.hasKey ? "Paste a new key to replace it" : "e.g. a1b2c3d4"}" spellcheck="false"><button class="btn sec" id="saveKey">Save key</button></div>
     <div class="msg" id="keyMsg"></div>
-    <p class="note">Posters, IMDb ratings, Metacritic, cast and plots come straight from <b>IMDb</b>, and Rotten Tomatoes scores from Rotten Tomatoes itself, with no key and no daily limit. An OMDb key is only used as a backup if IMDb can't be reached. Free key: <button class="linky" onclick="api('open_url',{url:'https://www.omdbapi.com/apikey.aspx'})">omdbapi.com/apikey.aspx</button> → FREE (1,000 a day) → click the link they email you.</p>
+    <p class="note">Movie Guide uses this key only when IMDb is unavailable. <button class="linky" onclick="api('open_url',{url:'https://www.omdbapi.com/apikey.aspx'})">Get a free OMDb key</button></p>
+    </details>
+   </div>
+   <div class="mb" id="pref-display" role="tabpanel" aria-labelledby="tab-display" tabindex="0" hidden>
     <h4>Display size</h4>
     <div class="row"><select class="sel" id="uiscale"></select><span class="note" id="uiscaleNote" style="margin:0;align-self:center"></span></div>
     <p class="note">Auto keeps the same layout on any screen, from a laptop to a 4K TV. Shortcuts: <b>Ctrl +</b> bigger, <b>Ctrl −</b> smaller, <b>Ctrl 0</b> back to Auto.</p>
-    <h4>Look</h4>
+    <h4>Theme</h4>
     <div class="row"><select class="sel" id="lookSel"></select></div>
     <p class="note">The same looks as the phone app. When you start using the phone remote, or change the look on your phone, the PC switches to the phone's look.</p>
-    <h4>Playing videos</h4>
-    <div class="row"><label class="fsopt"><input type="checkbox" id="engvlc"> English-language titles: play in VLC with English audio and no subtitles</label></div>
-    <p class="note" id="engvlcnote">Uses each title's language from IMDb. Videos play in VLC whenever it's installed, so the phone remote can control them.</p>
-    <h4>Remote PC</h4>
-    <p class="note">Browse and watch movies from your home PC over Tailscale.</p>
-    <button class="btn pri" id="remotePC">Connect to home PC</button>
-    <h4>Phone remote</h4>
-    <div class="row"><label class="fsopt"><input type="checkbox" id="remopt"> Let phones on my Wi-Fi control Movie Guide</label></div>
-    <div id="reminfo"></div>
-    <h4>Alexa</h4>
-    <div class="row"><label class="fsopt"><input type="checkbox" id="alxopt"> Let Alexa play my movies and shows</label></div>
-    <div id="alxinfo"></div>
-    <h4>Share with other PCs</h4>
-    <div id="syncbox"></div>
-    <p class="note">Shares <b>ratings, playlists, pinned titles and episodes, renamed titles and what you watched last</b> between your PCs, through a folder they can all reach, like a folder on your NAS (e.g. <b>\\\\glados\\...</b>). Pick the <b>same folder</b> on each PC. Changes show up on the other PCs within a few seconds, or the next time they start if they were off.</p>
     <h4>Animations</h4>
     <div class="row"><label class="fsopt"><input type="checkbox" id="motionopt"> Smooth animations everywhere</label></div>
     <p class="note">Turn off if things feel slow on an older PC. Windows' "reduce animations" setting also turns them off.</p>
@@ -5330,10 +5390,38 @@ function openSettings() {
     <h4>Full screen</h4>
     <div class="row"><label class="fsopt"><input type="checkbox" id="fsstart"> Open in full screen</label><button class="btn sec" id="fsnow">Switch now (F11)</button></div>
     <p class="note">Full screen has no title bar but keeps your <b>taskbar</b> showing. Press <b>F11</b> to go back to a window, or <b>Alt+F4</b> to close the app.</p>
+   </div>
+   <div class="mb" id="pref-play" role="tabpanel" aria-labelledby="tab-play" tabindex="0" hidden>
+    <h4>Playback</h4>
+    <div class="row"><label class="fsopt"><input type="checkbox" id="engvlc"> Use English audio and turn off subtitles for English titles in VLC</label></div>
+    <p class="note" id="engvlcnote">Uses each title's language from IMDb. Videos play in VLC whenever it's installed, so the phone remote can control them.</p>
+   </div>
+   <div class="mb" id="pref-phone" role="tabpanel" aria-labelledby="tab-phone" tabindex="0" hidden>
+    <h4>Phone remote</h4>
+    <div class="row"><label class="fsopt"><input type="checkbox" id="remopt"> Let phones on my Wi-Fi control Movie Guide</label></div>
+    <div id="reminfo"></div>
+   </div>
+   <div class="mb" id="pref-pc" role="tabpanel" aria-labelledby="tab-pc" tabindex="0" hidden>
+    <h4>Remote PC</h4>
+    <p class="note">Connect over Tailscale to watch your home library. Choose <b>Join in sync</b> on this PC to follow playback on the home PC.</p>
+    <button class="btn pri" id="remotePC">Connect to home PC</button>
+    <h4>Sync library data</h4>
+    <div id="syncbox"></div>
+    <p class="note">Shares <b>ratings, playlists, pinned titles and episodes, renamed titles and what you watched last</b> between your PCs, through a folder they can all reach, like a folder on your NAS (e.g. <b>\\\\glados\\...</b>). Pick the <b>same folder</b> on each PC. Changes show up on the other PCs within a few seconds, or the next time they start if they were off.</p>
+   </div>
+   <div class="mb" id="pref-alexa" role="tabpanel" aria-labelledby="tab-alexa" tabindex="0" hidden>
+    <h4>Alexa</h4>
+    <div class="row"><label class="fsopt"><input type="checkbox" id="alxopt"> Let Alexa play my movies and shows</label></div>
+    <div id="alxinfo"></div>
+   </div>
+   <div class="mb" id="pref-updates" role="tabpanel" aria-labelledby="tab-updates" tabindex="0" hidden>
     <h4>Updates</h4>
+    <p class="note">Movie Guide checks for updates at startup and periodically while open.</p>
     <div class="row"><button class="btn sec" id="updCheck">Check for updates</button><button class="btn pri" id="updNow" style="display:none">Update now</button><span class="note" id="updVer" style="margin:0;align-self:center"></span></div>
     <div class="msg" id="updMsg"></div>
-   </div><footer><button class="btn sec" data-close>Done</button></footer></div>`);
+   </div>
+   </div></div>`);
+  bindSettingsTabs();
   let changed = false;
   const draw = () => {
     $("#flist").innerHTML = S.folders.map((f, i) => `<div class="frow"><code title="${esc(f.path)}">${esc(f.path)}</code><select class="sel" data-i="${i}">${Object.entries(KINDS).map(([k, l]) => `<option value="${k}" ${f.kind === k ? "selected" : ""}>${l}</option>`).join("")}</select><button class="rv" data-i="${i}" title="See what's in this folder and choose what to leave out">Review</button><button class="rm" data-i="${i}">Remove</button></div>`).join("") || `<div class="note">No folders yet — add one below.</div>`;
