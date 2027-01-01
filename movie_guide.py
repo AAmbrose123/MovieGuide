@@ -76,7 +76,7 @@ from pathlib import Path
 import mg_alexa
 
 APP_NAME = "Movie Guide"
-VERSION = "3.13.0"                       # set automatically by the GitHub build from the release tag
+VERSION = "3.14.0"                       # set automatically by the GitHub build from the release tag
 GITHUB_REPO = "AAmbrose123/MovieGuide"  # where updates are published
 FROZEN = getattr(sys, "frozen", False)  # True when running as the built MovieGuide.exe
 HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
@@ -5622,11 +5622,21 @@ def make_remote_handler(app):
                 return out
             if name == "ratings":
                 return app.ratings()
-            if name in ("wifi_list", "wifi_apply", "wifi_status"):
+            if name in ("wifi_list", "wifi_apply", "wifi_status", "wifi_play"):
                 key = self.headers["X-MG-Token"]
                 WIFI.prune(app.store.config.get("remoteTokens") or {})
                 if name == "wifi_list":
                     return WIFI.scan(key, a.get("saved") or [], _local_ips())
+                if name == "wifi_play":
+                    target = a.get("play") or a.get("path")
+                    if not target or not _known_path(app, target) or Path(target).suffix.lower() not in VIDEO_EXT or not os.path.isfile(target):
+                        return {"error":"This video is unavailable. Check the source PC’s library."}
+                    if not a.get("ids"):
+                        return {"error":"Choose at least one other PC."}
+                    group = WIFI.apply(key, a["ids"], self.server.server_address[1], target)
+                    if group.get("error") or group.get("errors") or not group.get("members"):
+                        return group
+                    return dict(group, **self._cmd("play", a))
                 if name == "wifi_apply":
                     return WIFI.apply(key, a["ids"], self.server.server_address[1])
                 return WIFI.status(key)

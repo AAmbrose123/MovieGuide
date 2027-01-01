@@ -84,3 +84,20 @@ class WifiTests(unittest.TestCase):
         ids = self.select()
         with patch.object(wifi.time, "monotonic", return_value=10**13):
             self.assertIn("error",self.group.apply(self.key, ids, 47800))
+
+    def test_title_selection_waits_for_correct_video(self):
+        result = self.group.apply(self.key, self.select(), 47800, "episode.mp4")
+        self.assertFalse(result["errors"])
+        for ticket in self.group.members:
+            old = self.group.track(ticket, {"path": "previous.mp4"}, False)
+            self.assertEqual(old, {"waitingForPlay": True})
+            state = {"path": "episode.mp4", "time": 0}
+            self.assertEqual(self.group.track(ticket, state, True), state)
+            following = {"path": "next.mp4", "time": 0}
+            self.assertEqual(self.group.track(ticket, following, True), following)
+
+    def test_failed_title_group_does_not_leave_new_receivers(self):
+        self.modes[next(iter(self.receivers))] = "busy"
+        result = self.group.apply(self.key, self.select(), 47800, "movie.mp4")
+        self.assertTrue(result["errors"])
+        self.assertFalse(result["members"])

@@ -217,7 +217,7 @@ class Group:
         return {"pcs":[dict({k:v for k,v in r.items() if k!="mac"}, remembered="mac" in r)
                        for r in results]}
 
-    def apply(self, key, ids, port):
+    def apply(self, key, ids, port, target=None):
         with self.lock:
             expiry, options = self.choices.get(key,(0,{}))
             if ids and (expiry<time.monotonic() or any(i not in options for i in ids)):
@@ -258,7 +258,7 @@ class Group:
                         with self.lock:
                             if generation!=self.generation:
                                 return "Selection changed"
-                            self.members[ticket]=dict(ip=ip,port=p,key=key,name=reply["name"],until=time.monotonic()+35)
+                            self.members[ticket]=dict(ip=ip,port=p,key=key,name=reply["name"],until=time.monotonic()+35,expected=target,generation=generation)
                     result=exchange(ip,p,"wifi_join",dict(challenge=c,port=port,proof=sign(key,"invite",c,port)))
                     if result.get("ok") and ticket:
                         return None
@@ -279,6 +279,9 @@ class Group:
 
         with ThreadPoolExecutor(max_workers=16) as pool:
             errors=[e for e in pool.map(invite,add) if e]
+        if target and errors:
+            with self.lock:
+                self.members = {t:m for t,m in self.members.items() if m.get("generation")!=generation}
         return dict(self.status(key),errors=errors)
 
     def status(self,key):
@@ -306,6 +309,12 @@ class Group:
             m=self.members.get(ticket)
             if not m:
                 return {"ended":True}
+            # A new receiver must not open the previous title while the source switches files.
+            if m.get("expected"):
+                if state.get("path")==m["expected"]:
+                    m.pop("expected")
+                else:
+                    state={}
             if not state.get("path"):
                 if not m.get("path"):
                     m.setdefault("deadline",time.monotonic()+120)

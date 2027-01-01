@@ -11,6 +11,10 @@ Optional files next to the exe:
 - `matches.json`: hand-picked matches, `{"<file or folder path>": "tt1234567"}`
 - `custom posters\tt1234567.jpg`: your own poster for a title
 
+## Choose a destination on a title
+
+On the phone, open a movie or show and choose the named PC, this device or **Sync PCs** under **Where to watch**. The phone remembers this choice. In Sync PCs mode, tap **Choose PCs & play** for a movie or tap an episode. Select the other PCs, then tap **Play on … PCs** or **Wake & play**. The source PC is included automatically.
+
 ## Wake and sync
 
 With version 3.13.0 or later on both PCs, connect the phone to the awake source PC. Open **Sync PCs** and refresh once while the receiving PCs are awake and paired. The source stores their signed adapter details locally for this phone. When a PC stops responding, select it and tap **Wake & sync**. The source sends a Wake-on-LAN packet on the local network and waits up to 75 seconds for a trusted response before joining playback. An offline PC may also be disconnected or powered off.

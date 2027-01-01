@@ -2565,10 +2565,13 @@ html.lk-ice #vplay :is(.vskip,.vbtn){background:rgba(255,255,255,.8);color:#0e22
 </script>
 <style>
 #sbox .where{flex-direction:column;align-items:stretch;gap:8px;text-align:left}
-#sbox .where .wseg{display:grid;grid-template-columns:1fr 1fr;width:100%;border-radius:18px}
-#sbox .where .wseg button{min-width:0;justify-content:center;padding:10px 5px;min-height:48px;border-radius:14px}
-#sbox .where .wseg span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#sbox .where .wseg svg{flex:none}
+#sbox .where .wseg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;border-radius:18px}
+#sbox .where .wseg button{flex-direction:column;gap:5px;font-size:13px;min-width:0;justify-content:center;padding:10px 5px;min-height:48px;border-radius:14px}
+#sbox .where .wseg span{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#sbox .where .wseg svg{flex:none;width:21px;height:21px}
+#whereHint{font-size:12px;line-height:1.4;letter-spacing:0;text-transform:none;color:var(--mute);font-weight:500}
+#wifiGroup #wgTitleName{font-size:15px;line-height:1.4;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:8px}
+#wifiGroup #wgTitleName:empty{display:none}
 #pcs .pcrow .pt b{overflow-wrap:anywhere}
 #pcs #pcquit{font-size:12px;margin-top:20px}
 </style><style>
@@ -2773,6 +2776,7 @@ html.lk-ice #vplay :is(.vskip,.vbtn){background:rgba(255,255,255,.8);color:#0e22
 </div></div>
 <dialog id="wifiGroup" aria-labelledby="wifiTitle">
   <div class="wgTop"><h2 id="wifiTitle">Sync PCs</h2><button id="wgClose" aria-label="Close">✕</button></div>
+  <b id="wgTitleName"></b>
   <div class="wgSource"><span>Playing from</span><b id="wgName"></b></div>
   <p id="wgHelp">Choose other PCs on this Wi-Fi. Start a movie or episode on the source PC, then use the phone to control everyone.</p>
   <div class="wgTop"><strong>Other PCs</strong><button id="wgRefresh">Refresh</button></div>
@@ -2838,7 +2842,11 @@ function phoneKey() {
   }
   return k;
 }
-S.where = store("mgwhere") === "phone" ? "phone" : "tv";
+function savedDestination(){
+  const where=store("mgwhere");
+  return ["phone","sync"].includes(where)?where:"tv";
+}
+S.where=savedDestination();
 let toastT = 0;
 function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2400); }
 
@@ -2954,7 +2962,7 @@ let bgSeen = false;
 function setBg(on) {
   document.body.classList.toggle("bgmode", on);
   if (on && !bgSeen) {                                     // first time: go where the phone mode is useful
-    bgSeen = true; S.where = "phone";
+    bgSeen = true; if(S.where!=="sync") S.where = "phone";
     if (S.page === "remote") setPage("browse");
   }
   if (!on) bgSeen = false;
@@ -2966,7 +2974,7 @@ async function openOnTv(then) {
   await post("open_tv", {}, 5000).catch(() => null);
   const t0 = Date.now();
   const wait = async () => {                               // the PC swaps to the real Movie Guide: wait until the TV is up
-    try { const r = await post("ping", {}, 2500); if (r.tv) { switching = false; gone = false; $("#switching").classList.add("hidden"); setTv(true); setBg(false); S.where = store("mgwhere") === "phone" ? "phone" : "tv"; loadLib(true); if (then) setTimeout(then, 600); else setPage("remote"); return; } } catch (_) {}
+    try { const r = await post("ping", {}, 2500); if (r.tv) { switching = false; gone = false; $("#switching").classList.add("hidden"); setTv(true); setBg(false); S.where=savedDestination(); loadLib(true); if (then) setTimeout(then, 600); else setPage("remote"); return; } } catch (_) {}
     if (Date.now() - t0 > 60000) { switching = false; $("#switching").classList.add("hidden"); toast("Movie Guide didn't open on the TV - check the PC"); return; }
     setTimeout(wait, 1000);
   };
@@ -3169,6 +3177,19 @@ $("#sheet .back").onclick = closeItem;
   box.addEventListener("touchend", end); box.addEventListener("touchcancel", end);
 })();
 $("#sbox").addEventListener("scroll", () => $("#sbox").style.setProperty("--sh", Math.min(1, $("#sbox").scrollTop / 200)), {passive: true});
+function showDestination(){
+  const sync=S.where==="sync", phone=S.where==="phone";
+  for(const b of $$("#sbox [data-w]")){
+    const selected=b.dataset.w===S.where;
+    b.classList.toggle("on",selected);
+    b.setAttribute("aria-pressed",String(selected));
+  }
+  const action=$("#dplay");
+  if(action)action.innerHTML=PLAYI+" "+(sync?"Choose PCs &amp; play":phone?"Play here":"Play on PC");
+  const hint=$("#whereHint");
+  if(hint)hint.textContent=sync?(action?"Choose PCs to wake and play together.":"Tap an episode to choose PCs and wake them if needed."):phone?"Stream on this device.":"Play on "+(S.name||location.hostname)+" using this remote.";
+}
+
 function drawItem() {
   const it = S.item, show = it.type === "series";
   const kick = [it.year, it.rated, it.runtime, show && it.seasons ? `${it.seasons} season${it.seasons == 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ");
@@ -3179,8 +3200,16 @@ function drawItem() {
       <div class="info"><small>${show ? "TV series" : "Movie"}</small><h2>${esc(it.title)}</h2><div class="kick">${esc(kick)}</div>
       ${it.genre ? `<div class="chips">${it.genre.split(",").map(g => `<span>${esc(g.trim())}</span>`).join("")}</div>` : ""}</div></div>
     <div class="scores">${sc(it.imdb != null ? it.imdb.toFixed(1) : null, "/10", "IMDb")}${sc(it.rt, "%", "Rotten Tomatoes")}${sc(it.mc, "/100", "Metacritic")}</div>
-    <div class="where"><span>Where to watch</span><div class="wseg"><button data-w="tv" class="${S.where === "tv" ? "on" : ""}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg><span>PC · ${esc(S.name||location.hostname)}</span></button><button data-w="phone" class="${S.where === "phone" ? "on" : ""}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>${/Windows NT|Macintosh|X11/.test(navigator.userAgent)?"This device":"This phone"}</button></div></div>
-    <div class="acts">${show ? "" : `<button class="btn pri" id="dplay">${PLAYI} ${S.where === "phone" ? "Play here" : "Play on PC"}</button>`}
+    <div class="where">
+      <span>Where to watch</span>
+      <div class="wseg" role="group" aria-label="Playback destination">
+        <button data-w="tv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>${esc(S.name||"This PC")}</span></button>
+        <button data-w="phone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg><span>${/Windows NT|Macintosh|X11/.test(navigator.userAgent)?"This device":"This phone"}</span></button>
+        <button data-w="sync"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2" y="3" width="15" height="11" rx="2"/><path d="M5 18h4m-2-4v4"/><rect x="11" y="9" width="11" height="11" rx="2" fill="var(--bg)"/><path d="m15 12 4 2.5-4 2.5z" fill="currentColor" stroke="none"/></svg><span>Sync PCs</span></button>
+      </div>
+      <small id="whereHint" aria-live="polite"></small>
+    </div>
+    <div class="acts">${show ? "" : `<button class="btn pri" id="dplay"></button>`}
       <button class="btn" id="dopen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg>Details on PC</button>
       ${it.imdbID ? `<button class="btn" id="dtrail"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 9 5 3-5 3z" fill="currentColor"/></svg>Trailer</button>` : ""}</div>
     ${!show && copies.length > 1 ? `<div class="sect"><h3>Which copy</h3><div class="copies">${copies.map((c, i) => `<button class="copy ${i === S.copy ? "on" : ""}" data-i="${i}"><b>${i + 1}</b><span>${esc(c.label || c.path.split(/[\\/]/).pop())}</span></button>`).join("")}</div></div>` : ""}
@@ -3191,11 +3220,9 @@ function drawItem() {
   drawRates();
   $("#sx").onclick = () => { buzz(); closeItem(); };
   const dp = $("#dplay"); if (dp) dp.onclick = () => playFile(copies[S.copy] || copies[0]);
-  $$(".where button", $("#sbox")).forEach(b => b.onclick = () => {
-    buzz(); S.where = b.dataset.w; store("mgwhere", S.where);
-    $$(".where button", $("#sbox")).forEach(x => x.classList.toggle("on", x === b));
-    const d = $("#dplay"); if (d) d.innerHTML = `${PLAYI} ${S.where === "phone" ? "Play here" : "Play on PC"}`;
-    toast(S.where === "phone" ? "Plays on this phone" : "Plays on the PC");
+  showDestination();
+  $$("#sbox [data-w]").forEach(b=>b.onclick=()=>{
+    buzz(); S.where=b.dataset.w; store("mgwhere",S.where); showDestination();
   });
   $("#dopen").onclick = () => openOnTv(async () => { buzz(); await post("open", {id: it.id}); toast("Opened on the TV"); });
   const dt = $("#dtrail"); if (dt) dt.onclick = () => openOnTv(async () => { buzz(); await post("trailer", {id: it.id}); toast("Playing the trailer on the TV"); });
@@ -3210,12 +3237,17 @@ function backToShow() {
   if (S.page !== "browse") setPage("browse");
   openItem(it); return true;
 }
-async function playFile(c, show) {
+async function playFile(c, show, episodeLabel) {
   if (!c) return; buzz(25); rememberShow(show || (S.item && S.item.type === "series" ? S.item.path : null));
+  if (S.where === "sync"){
+    const title=[S.item?.title,episodeLabel].filter(Boolean).join(" · ");
+    return openWifi({play:c.play||c.path,path:c.path,show,title});
+  }
   if (S.where === "phone") return watchHere(c, show);
   if(document.body.classList.contains("bgmode"))return openOnTv(()=>playFile(c,show));
   const r = await post("play", {play: c.play || c.path, path: c.path, show}).catch(() => null);
   if (!r || r.ok === false) return toast((r && r.error) || "Couldn't play that");
+  if(show)S.lastW=c.path;
   toast(r.english ? "Playing on the PC · English audio, no subtitles" : "Playing on the PC");
   setTimeout(() => { closeItem(); setPage("play"); }, 500);
 }
@@ -3319,7 +3351,8 @@ async function drawEps() {
         .then(q => { if (q && q.queue) { S.queue = q.queue; drawEps(); toast(on ? "Removed from the queue" : `Queued ${label} · #${q.queue.findIndex(x => x.path === e.path) + 1}`); } }).catch(() => toast("Couldn't change the queue"));
       return;
     }
-    playFile({path: e.path, play: e.path}, it.path); S.lastW = e.path;
+    const label=sea.season===0?(e.title||e.name):"S"+sea.season+" E"+(e.episode??"?");
+    playFile({path:e.path,play:e.path},it.path,label);
   });
   const qg = $(".qgo", el); if (qg) qg.onclick = async () => {
     buzz(25);
@@ -4040,14 +4073,15 @@ async function borrowToken() {
 }
 const pcState = {}, pcAddr = {};
 const wifiBox=$("#wifiGroup");
-let wifiScan=0, wifiSaving=false, wifiCount=0;
+let wifiScan=0, wifiSaving=false, wifiCount=0, wifiTitle=null;
+const groupHelp=$("#wgHelp").textContent;
 const pickedWifi=()=>[...wifiBox.querySelectorAll("input:checked")].map(x=>x.value);
 function wifiSummary(members){
   wifiCount=members.length;
   const n=members.filter(m=>m.playing).length;
   const text=wifiCount?"Sync PCs · "+n+" of "+wifiCount+" joined":"Sync PCs";
   $("#wgPC").textContent=$("#wgPlay").textContent=text;
-  $("#wgStop").hidden=!wifiCount;
+  $("#wgStop").hidden=!!wifiTitle||!wifiCount;
 }
 function wakeSelection(){
   return [...wifiBox.querySelectorAll("input:checked")].filter(x=>x.dataset.wake==="yes").length;
@@ -4056,6 +4090,10 @@ function wifiButtons(){
   const n=pickedWifi().length;
   $("#wgApply").disabled=wifiSaving||!n;
   $("#wgRefresh").disabled=$("#wgStop").disabled=wifiSaving;
+  if(wifiTitle){
+    $("#wgApply").textContent=wifiSaving?(wakeSelection()?"Waking…":"Connecting…"):!n?"Choose PCs":wakeSelection()?"Wake & play":"Play on "+(n+1)+" PCs";
+    return;
+  }
   $("#wgApply").textContent=wifiSaving?(wakeSelection()?"Waking…":"Connecting…"):wakeSelection()?"Wake & sync":n?(wifiCount?"Update sync":"Sync with "+n+" PC"+(n===1?"":"s")):"Choose PCs";
 }
 async function scanWifi(){
@@ -4072,12 +4110,14 @@ async function scanWifi(){
     wifiSummary(list.filter(x=>x.selected).map(x=>({playing:x.mode==="joined"})));
     $("#wgList").innerHTML=list.map(p=>`<label><span><b>${esc(p.name)}</b><small>${esc(p.error||(p.mode==="ready"&&p.remembered?"Ready · Wake address saved":states[p.mode])||"Unavailable")} · ${esc(p.ip)}</small></span><input type="checkbox" data-wake="${p.mode==="wake"?"yes":"no"}" value="${esc(p.id)}" ${p.selected?"checked":""} ${p.error||p.mode==="busy"?"disabled":""}></label>`).join("");
     if(!list.length)$("#wgList").textContent="No other PCs found.";
-    $("#wgStatus").textContent=wifiCount?"Uncheck a PC to remove it, or stop sync to play only on the source.":"Pair each PC and refresh here while it’s awake to save its wake address. Wake-on-LAN must be enabled on the PC.";
+    $("#wgStatus").textContent=wifiTitle&&list.some(p=>!p.error&&p.mode!=="busy")?"The source PC plays too. Select any sleeping PCs to wake them.":wifiCount?"Uncheck a PC to remove it, or stop sync to play only on the source.":"Pair each PC and refresh here while it’s awake to save its wake address. Wake-on-LAN must be enabled on the PC.";
     wifiButtons();
   }catch(e){if(id===wifiScan)$("#wgStatus").textContent=e.message||"Couldn’t find PCs. Try Refresh."}
 }
 async function saveWifi(ids){
   if(wifiSaving)return;
+  const target=wifiTitle;
+  if(target&&!ids.length)return;
   wifiSaving=true;wifiButtons();
   const waking=ids.length&&wakeSelection();
   const started=Date.now();
@@ -4087,10 +4127,21 @@ async function saveWifi(ids){
   $("#wgList").inert=true;
   $("#wgStatus").textContent=waking?"Sending Wake-on-LAN requests…":ids.length?"Opening Movie Guide on the selected PCs…":"Stopping sync…";
   try{
-    const s=await post("wifi_apply",{ids},waking?95000:40000);
+    const s=await post(target?"wifi_play":"wifi_apply",{ids,...target},waking?95000:40000);
     if(!s.members)throw Error(s.error||"Couldn’t update the group.");
     wifiSummary(s.members);
-    if(s.members.length){
+    if(target){
+      if(s.errors?.length||!s.ok){
+        $("#wgStatus").textContent=s.errors?.join(" · ")||s.error||"Couldn’t start playback.";
+        return;
+      }
+      if(target.show)S.lastW=target.path;
+      rememberShow(target.show);
+      wifiBox.close();closeItem();setPage("play");
+      toast("Starting playback on "+(s.members.length+1)+" PCs");
+      return;
+    }
+    if(s.members.length&&S.where!=="sync"){
       S.where="tv";store("mgwhere","tv");
       document.querySelector('.where [data-w="tv"]')?.click();
     }
@@ -4100,15 +4151,21 @@ async function saveWifi(ids){
   }catch(e){$("#wgStatus").textContent=e.message||"Connection failed. Try Refresh."}
   finally{clearInterval(timer);$("#wgList").inert=false;wifiSaving=false;wifiButtons()}
 }
-function openWifi(){
-  if(document.body.classList.contains("bgmode"))return openOnTv(openWifi);
+function openWifi(target=null){
+  if(wifiSaving)return;
+  if(document.body.classList.contains("bgmode"))return openOnTv(()=>openWifi(target));
+  wifiTitle=target;
+  $("#wgTitleName").textContent=target?.title||"";
+  $("#wgHelp").textContent=target?"Choose other PCs to play this "+(target.show?"episode":"movie")+" with the source PC.":groupHelp;
   $("#wgName").textContent=S.name||location.hostname;
+  $("#wgStop").hidden=!!target||!wifiCount;
   if(!wifiBox.open)wifiBox.showModal();
-  if(!wifiSaving)scanWifi();
+  scanWifi();
 }
+wifiBox.onclose=()=>{wifiTitle=null;wifiScan++};
 $("#wgList").onchange=wifiButtons;
 $("#wgClose").onclick=()=>wifiBox.close();
-$("#wgPC").onclick=$("#wgPlay").onclick=openWifi;
+$("#wgPC").onclick=$("#wgPlay").onclick=()=>openWifi();
 $("#wgRefresh").onclick=scanWifi;
 $("#wgApply").onclick=()=>saveWifi(pickedWifi());
 $("#wgStop").onclick=()=>saveWifi([]);
@@ -4126,7 +4183,7 @@ setTimeout(updateWifi,1500);
 function drawPcs() {
   $("#pchn").textContent = S.name || location.hostname;
   $("#pchw").textContent = location.hostname;
-  $("#pcDestination").textContent=S.where==="phone"?"This device":S.name||"This PC";
+  $("#pcDestination").textContent=S.where==="sync"?"Sync PCs":S.where==="phone"?"This device":S.name||"This PC";
   $("#pcChange").textContent=S.where==="phone"?"Play on PC":"Play here";
   const rank={on:0,going:1,sleep:2,look:3,off:4};
   const list = savedPcs().filter(p => p.name !== S.name)
