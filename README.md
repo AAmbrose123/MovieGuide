@@ -11,6 +11,12 @@ Optional files next to the exe:
 - `matches.json`: hand-picked matches, `{"<file or folder path>": "tt1234567"}`
 - `custom posters\tt1234567.jpg`: your own poster for a title
 
+## Wake and sync
+
+With version 3.13.0 or later on both PCs, connect the phone to the awake source PC. Open **Sync PCs** and refresh once while the receiving PCs are awake and paired. The source stores their signed adapter details locally for this phone. When a PC stops responding, select it and tap **Wake & sync**. The source sends a Wake-on-LAN packet on the local network and waits up to 75 seconds for a trusted response before joining playback. An offline PC may also be disconnected or powered off.
+
+Enable Wake-on-LAN on each receiver and leave Movie Guide open or enable its phone launcher. Ethernet is recommended. Wireless adapters need wireless wake support. This feature does not unlock Windows or change firmware or power settings.
+
 ## Sync PCs from your phone over Wi-Fi
 
 Install Movie Guide 3.12.0 or later on each PC. Enable **Settings → Phone remote** and approve the same phone once on each PC, unless it is already trusted. Keep the PCs awake on the same private network. Leave Movie Guide open or enable **Let my phone start Movie Guide when it's closed**.

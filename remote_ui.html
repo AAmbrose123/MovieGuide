@@ -4049,11 +4049,14 @@ function wifiSummary(members){
   $("#wgPC").textContent=$("#wgPlay").textContent=text;
   $("#wgStop").hidden=!wifiCount;
 }
+function wakeSelection(){
+  return [...wifiBox.querySelectorAll("input:checked")].filter(x=>x.dataset.wake==="yes").length;
+}
 function wifiButtons(){
   const n=pickedWifi().length;
   $("#wgApply").disabled=wifiSaving||!n;
   $("#wgRefresh").disabled=$("#wgStop").disabled=wifiSaving;
-  $("#wgApply").textContent=wifiSaving?"Connecting…":n?(wifiCount?"Update sync":"Sync with "+n+" PC"+(n===1?"":"s")):"Choose PCs";
+  $("#wgApply").textContent=wifiSaving?(wakeSelection()?"Waking…":"Connecting…"):wakeSelection()?"Wake & sync":n?(wifiCount?"Update sync":"Sync with "+n+" PC"+(n===1?"":"s")):"Choose PCs";
 }
 async function scanWifi(){
   const id=++wifiScan;
@@ -4064,21 +4067,27 @@ async function scanWifi(){
     const s=await post("wifi_list",{saved:savedPcs().filter(p=>p.name!==S.name)},20000);
     if(id!==wifiScan||!wifiBox.open)return;
     if(!s.pcs)throw Error(s.error||"Update Movie Guide on the source PC.");
-    const states={ready:"Ready",start:"Will open Movie Guide",busy:"Already playing",waiting:"Waiting for playback",joined:"In sync"};
+    const states={wake:"Asleep or offline · Try waking",ready:"Ready",start:"Will open Movie Guide",busy:"Already playing",waiting:"Waiting for playback",joined:"In sync"};
     const list=s.pcs.sort((a,b)=>Number(!!b.selected)-Number(!!a.selected)||Number(!!a.error)-Number(!!b.error)||a.name.localeCompare(b.name));
     wifiSummary(list.filter(x=>x.selected).map(x=>({playing:x.mode==="joined"})));
-    $("#wgList").innerHTML=list.map(p=>`<label><span><b>${esc(p.name)}</b><small>${esc(p.error||states[p.mode]||"Unavailable")} · ${esc(p.ip)}</small></span><input type="checkbox" value="${esc(p.id)}" ${p.selected?"checked":""} ${p.error||p.mode==="busy"?"disabled":""}></label>`).join("");
+    $("#wgList").innerHTML=list.map(p=>`<label><span><b>${esc(p.name)}</b><small>${esc(p.error||(p.mode==="ready"&&p.remembered?"Ready · Wake address saved":states[p.mode])||"Unavailable")} · ${esc(p.ip)}</small></span><input type="checkbox" data-wake="${p.mode==="wake"?"yes":"no"}" value="${esc(p.id)}" ${p.selected?"checked":""} ${p.error||p.mode==="busy"?"disabled":""}></label>`).join("");
     if(!list.length)$("#wgList").textContent="No other PCs found.";
-    $("#wgStatus").textContent=wifiCount?"Uncheck a PC to remove it, or stop sync to play only on the source.":"Each PC needs Movie Guide 3.12 or later, Phone remote enabled and this phone paired.";
+    $("#wgStatus").textContent=wifiCount?"Uncheck a PC to remove it, or stop sync to play only on the source.":"Pair each PC and refresh here while it’s awake to save its wake address. Wake-on-LAN must be enabled on the PC.";
     wifiButtons();
   }catch(e){if(id===wifiScan)$("#wgStatus").textContent=e.message||"Couldn’t find PCs. Try Refresh."}
 }
 async function saveWifi(ids){
   if(wifiSaving)return;
   wifiSaving=true;wifiButtons();
-  $("#wgStatus").textContent=ids.length?"Opening Movie Guide on the selected PCs…":"Stopping sync…";
+  const waking=ids.length&&wakeSelection();
+  const started=Date.now();
+  const timer=waking?setInterval(()=>{
+    $("#wgStatus").textContent="Waiting for PCs to wake and join… "+Math.floor((Date.now()-started)/1000)+"s of 75s";
+  },1000):0;
+  $("#wgList").inert=true;
+  $("#wgStatus").textContent=waking?"Sending Wake-on-LAN requests…":ids.length?"Opening Movie Guide on the selected PCs…":"Stopping sync…";
   try{
-    const s=await post("wifi_apply",{ids},40000);
+    const s=await post("wifi_apply",{ids},waking?95000:40000);
     if(!s.members)throw Error(s.error||"Couldn’t update the group.");
     wifiSummary(s.members);
     if(s.members.length){
@@ -4089,7 +4098,7 @@ async function saveWifi(ids){
     wifiBox.close();closePcs();
     toast(!ids.length?"Sync stopped":lastSt?.state==="playing"||lastSt?.state==="paused"?"PCs joining playback":"Start playback on "+S.name+" within 2 minutes");
   }catch(e){$("#wgStatus").textContent=e.message||"Connection failed. Try Refresh."}
-  finally{wifiSaving=false;wifiButtons()}
+  finally{clearInterval(timer);$("#wgList").inert=false;wifiSaving=false;wifiButtons()}
 }
 function openWifi(){
   if(document.body.classList.contains("bgmode"))return openOnTv(openWifi);

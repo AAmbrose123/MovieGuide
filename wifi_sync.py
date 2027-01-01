@@ -9,6 +9,7 @@ import secrets
 import socket
 import threading
 import time
+import wake_lan
 
 NETWORKS = tuple(map(ipaddress.ip_network, ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")))
 
@@ -76,7 +77,9 @@ def discover(saved, own):
 
 
 class Group:
-    def __init__(self):
+    def __init__(self, records=None, persist=None):
+        self.records = records if isinstance(records, dict) else {}
+        self.persist = persist
         self.lock = threading.RLock()
         self.pending = {}
         self.choices = {}
@@ -84,7 +87,7 @@ class Group:
         self.incoming = None
         self.generation = secrets.token_hex(12)
 
-    def handshake(self, route, data, ip, tokens, mode, start):
+    def handshake(self, route, data, ip, tokens, mode, start, adapter_ip=None):
         """Both PCs must already trust the same phone. Never forward its permanent token."""
         if not local(ip) or not isinstance(data, dict):
             return {"error":"Local network only"}
@@ -104,8 +107,13 @@ class Group:
                 self.pending = {k:v for k,v in self.pending.items() if v[0]>now}
                 self.pending[challenge] = (now+12, ip, key)
             name = socket.gethostname()
-            return dict(name=name, mode=mode, challenge=challenge,
-                        proof=sign(key,"found",nonce,challenge,name,mode))
+            result = dict(name=name, mode=mode, challenge=challenge,
+                          proof=sign(key,"found",nonce,challenge,name,mode))
+            if adapter_ip and data.get("wake"):
+                mac = wake_lan.adapter_mac(adapter_ip)
+                if mac:
+                    result.update(mac=mac, wakeProof=sign(key,"wake",nonce,challenge,mac))
+            return result
         challenge, port = data.get("challenge"), data.get("port")
         if not isinstance(challenge,str) or not isinstance(port,int) or not 47800<=port<=47809:
             return {"error":"Invalid invitation"}
@@ -134,12 +142,15 @@ class Group:
 
     def probe(self, key, ip, port):
         nonce = secrets.token_hex(16)
-        r = exchange(ip, port, "wifi_probe", dict(nonce=nonce,proof=sign(key,"find",nonce)))
+        r = exchange(ip, port, "wifi_probe", dict(nonce=nonce,proof=sign(key,"find",nonce),wake=True))
         if r.get("error"):
             return r
         proof = sign(key,"found",nonce,r["challenge"],r["name"],r["mode"])
         if not hmac.compare_digest(proof, r["proof"]):
             raise ValueError("Unknown device")
+        mac = r.get("mac")
+        if not wake_lan.usable(mac) or sign(key,"wake",nonce,r["challenge"],mac)!=r.get("wakeProof"):
+            r.pop("mac", None)
         return r
 
     def prune(self, tokens):
@@ -149,7 +160,14 @@ class Group:
 
     def scan(self, key, saved, own):
         peers = discover(saved, own)
+        owner = sign(key,"wake-list")
         with self.lock:
+            known = self.records.get(owner, {})
+            if not isinstance(known, dict):
+                known = {}
+            for ip,row in known.items():
+                if local(ip) and ip not in own and isinstance(row,dict) and wake_lan.usable(row.get("mac")):
+                    peers.setdefault(ip,(row.get("port",47800),row.get("name",ip)))
             active = {v["ip"]:v for v in self.members.values() if v["key"]==key}
             for ip,m in active.items():
                 peers[ip] = (m["port"],m["name"])
@@ -164,27 +182,47 @@ class Group:
                         item["error"]=reply["error"]
                         break
                     item.update(name=reply["name"],port=p,mode=reply["mode"])
+                    if reply.get("mac"):
+                        item["mac"] = reply["mac"]
                     break
                 except (OSError,ValueError,TypeError,KeyError,http.client.HTTPException):
                     continue
-            if ip in active:
+            if ip in active and item.get("mode"):
                 item.update(selected=True,mode="joined" if active[ip].get("playing") else "waiting")
-            elif not item.get("mode"):
+            elif not item.get("mode") and not item.get("error") and ip in known:
+                row = known[ip]
+                if isinstance(row,dict) and wake_lan.usable(row.get("mac")):
+                    item.update(mode="wake",name=row.get("name",ip),mac=row["mac"],port=row.get("port",47800))
+            if not item.get("mode"):
                 item.setdefault("error","Offline or needs update")
             return item
 
         with ThreadPoolExecutor(max_workers=12) as pool:
             results=list(pool.map(check,peers))
+        # Remove stale addresses when DHCP moves a known adapter.
+        live = {r["mac"] for r in results if r.get("mac") and r["mode"]!="wake"}
+        results = [r for r in results if not (r.get("mode")=="wake" and r["mac"] in live)]
+        updated = {r["ip"]:{k:r[k] for k in ("name","port","mac")}
+                   for r in results if r.get("mac")}
         with self.lock:
+            if updated != known:
+                self.records[owner] = updated
+                if self.persist:
+                    try:
+                        self.persist(self.records)
+                    except OSError:
+                        pass
             self.choices[key]=(time.monotonic()+180,{r["id"]:r for r in results})
-        return {"pcs":results}
+        # Keep hardware addresses on the source PC.
+        return {"pcs":[dict({k:v for k,v in r.items() if k!="mac"}, remembered="mac" in r)
+                       for r in results]}
 
     def apply(self, key, ids, port):
         with self.lock:
             expiry, options = self.choices.get(key,(0,{}))
             if ids and (expiry<time.monotonic() or any(i not in options for i in ids)):
                 return {"error":"Refresh the PC list and try again."}
-            keep = {options[i]["ip"] for i in ids}
+            keep = {options[i]["ip"] for i in ids if options[i].get("mode")!="wake"}
             self.members = {t:m for t,m in self.members.items() if m["key"]!=key or m["ip"] in keep}
             active = {m["ip"] for m in self.members.values() if m["key"]==key}
             add = [options[i] for i in set(ids) if options[i]["ip"] not in active]
@@ -193,13 +231,25 @@ class Group:
         def invite(item):
             ip,p = item["ip"], item["port"]
             launched=False
-            end=time.monotonic()+24
+            waking = item.get("mode")=="wake"
+            if waking and not wake_lan.wake(ip,item["mac"]):
+                return item["name"]+" · Couldn’t send a wake request. Check the local network."
+            end=time.monotonic()+(75 if waking else 24)
+            ports=list(dict.fromkeys([p,47800,47803]))
+            attempt=0
+            ticket=None
             while time.monotonic()<end:
-                ticket=None
+                if generation!=self.generation:
+                    return "Selection changed"
+                if waking and not launched:
+                    p=ports[attempt % len(ports)]
+                    attempt+=1
                 try:
                     reply=self.probe(key,ip,p)
                     if reply.get("error"):
                         return item["name"]+" · "+reply["error"]
+                    if waking and reply.get("mac")!=item["mac"]:
+                        return item["name"]+" · Network adapter changed. Refresh while the PC is awake."
                     if reply["mode"]=="busy":
                         return item["name"]+" is busy"
                     c=reply["challenge"]
@@ -218,14 +268,16 @@ class Group:
                     else:
                         break
                 except (OSError,ValueError,KeyError,TypeError,http.client.HTTPException):
-                    if not launched:
+                    if ticket or not (launched or waking):
                         break
                 time.sleep(.8)
             with self.lock:
                 self.members.pop(ticket,None)
+            if waking:
+                return item["name"]+" didn’t reconnect. Check Wake-on-LAN and the phone launcher."
             return item["name"]+" could not join"
 
-        with ThreadPoolExecutor(max_workers=8) as pool:
+        with ThreadPoolExecutor(max_workers=16) as pool:
             errors=[e for e in pool.map(invite,add) if e]
         return dict(self.status(key),errors=errors)
 

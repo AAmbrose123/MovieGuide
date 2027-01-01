@@ -76,7 +76,7 @@ from pathlib import Path
 import mg_alexa
 
 APP_NAME = "Movie Guide"
-VERSION = "3.12.0"                       # set automatically by the GitHub build from the release tag
+VERSION = "3.13.0"                       # set automatically by the GitHub build from the release tag
 GITHUB_REPO = "AAmbrose123/MovieGuide"  # where updates are published
 FROZEN = getattr(sys, "frozen", False)  # True when running as the built MovieGuide.exe
 HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
@@ -4626,7 +4626,8 @@ class Playback:
 
 from wifi_sync import Group
 
-WIFI = Group()
+WAKE_FILE = DATA_DIR / "wake-devices.json"
+WIFI = Group(load_json(WAKE_FILE, {}), lambda records: save_json(WAKE_FILE, records))
 PLAYBACK = Playback()
 App.devices = lambda self, a: PLAYBACK.devices(self, a)
 
@@ -5527,7 +5528,8 @@ def make_remote_handler(app):
                 background = getattr(App, "_background", False)
                 mode = "start" if background else ("busy" if PLAYBACK.active() else "ready")
                 out = WIFI.handshake(name, a, self.client_address[0], app.store.config.get("remoteTokens") or {},
-                                     mode, lambda: _spawn(_self_cmd("--from-phone", "--replace")))
+                                     mode, lambda: _spawn(_self_cmd("--from-phone", "--replace")),
+                                     self.connection.getsockname()[0])
                 return self._send(200, out, "")
             if name == "trust_request":
                 return self._send(200, _trust_request(app, a.get("key"), dev), "")
@@ -6925,7 +6927,7 @@ def make_launcher_handler(stop):
                     if not _main_status().get("running"):
                         _spawn(_self_cmd("--from-phone"))
                 return self._send(200, WIFI.handshake(name, body, self.client_address[0],
-                                                     cfg.get("remoteTokens") or {}, "start", launch))
+                                                     cfg.get("remoteTokens") or {}, "start", launch, self.connection.getsockname()[0]))
             if name == "quit_launcher":
                 if self.client_address[0] != "127.0.0.1":
                     return self._send(403, {})

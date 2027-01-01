@@ -5430,6 +5430,10 @@ function openSettings() {
    <div class="mb" id="pref-pc" role="tabpanel" aria-labelledby="tab-pc" tabindex="0" hidden>
     <h4>Wi-Fi sync</h4>
     <p class="note">Enable Phone remote on each PC and pair the same phone. On the phone, tap the PC name and choose <b>Sync PCs</b>. The selected PCs stream directly from the current PC.</p>
+    <details><summary>Wake sleeping PCs</summary>
+      <p class="note">Keep the source PC awake. On each receiving PC, enable Wake-on-LAN in firmware and Wake on Magic Packet in the network adapter settings. Allow the adapter to wake Windows. Ethernet is recommended. Wireless wake requires compatible hardware.</p>
+      <p class="note">Leave Movie Guide open or enable the phone launcher. While each PC is awake, refresh <b>Sync PCs</b> on the phone. Later, select a sleeping PC and tap <b>Wake &amp; sync</b>. Windows may still require you to unlock the screen.</p>
+    </details>
     <button class="btn sec" onclick="document.getElementById('tab-phone').click()">Phone remote settings</button>
     <h4>Remote PC</h4>
     <p class="note">Connect over Tailscale to watch your home library. Choose <b>Join in sync</b> on this PC to follow playback on the home PC.</p>
