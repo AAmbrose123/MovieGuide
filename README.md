@@ -11,9 +11,21 @@ Optional files next to the exe:
 - `matches.json`: hand-picked matches, `{"<file or folder path>": "tt1234567"}`
 - `custom posters\tt1234567.jpg`: your own poster for a title
 
+## Sync PCs from your phone over Wi-Fi
+
+Install Movie Guide 3.12.0 or later on each PC. Enable **Settings → Phone remote** and approve the same phone once on each PC, unless it is already trusted. Keep the PCs awake on the same private network. Leave Movie Guide open or enable **Let my phone start Movie Guide when it's closed**.
+
+1. Connect the phone remote to the PC with the movie or show.
+2. Tap the PC name or open **Playing**, then tap **Sync PCs**.
+3. Select the other PCs and confirm. Start a title on the source PC within two minutes, or add PCs during playback.
+4. Use the phone to pause, resume or seek. Reopen **Sync PCs** to change the group or **Stop sync** to continue on the source alone.
+
+Only the source PC needs the video. No Tailscale setup is required on the local network. If a PC is missing, check that Windows allows Movie Guide on private networks and that Wi-Fi client isolation is off. Guest networks often prevent devices from seeing each other.
+
+
 ## Send playback and watch in sync
 
-Use Movie Guide 3.11.0 on each PC. Turn on **Settings → Phone remote** on the home PC and start a library movie or episode there. Leave Movie Guide open while streaming.
+Use Movie Guide 3.11.0 or later on each PC. Turn on **Settings → Phone remote** on the home PC and start a library movie or episode there. Leave Movie Guide open while streaming.
 
 - **Move playback** — Open the paired remote on your phone or browser, or connect another Windows PC using the steps below. Choose **Send playback** on the home PC, select the device and accept there. The source pauses when the new player starts. You can also choose **Continue on this device** from the phone’s playback controls.
 - **Watch together** — Select **Join in sync** on each connected Windows PC. Use the home PC or its phone remote to pause, resume and seek for everyone. Close a follower’s player to leave. Network buffering can briefly separate the players.

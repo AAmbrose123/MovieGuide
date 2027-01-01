@@ -76,7 +76,7 @@ from pathlib import Path
 import mg_alexa
 
 APP_NAME = "Movie Guide"
-VERSION = "3.11.1"                       # set automatically by the GitHub build from the release tag
+VERSION = "3.12.0"                       # set automatically by the GitHub build from the release tag
 GITHUB_REPO = "AAmbrose123/MovieGuide"  # where updates are published
 FROZEN = getattr(sys, "frozen", False)  # True when running as the built MovieGuide.exe
 HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
@@ -4624,6 +4624,9 @@ class Playback:
             return {"offer":offer[0] if offer and offer[1]>time.monotonic() else None}
 
 
+from wifi_sync import Group
+
+WIFI = Group()
 PLAYBACK = Playback()
 App.devices = lambda self, a: PLAYBACK.devices(self, a)
 
@@ -5228,7 +5231,12 @@ def make_remote_handler(app):
 
         def _authed(self, q=None):
             tok = self.headers.get("X-MG-Token") or ((q or {}).get("t") or [""])[0]
-            return bool(tok) and tok in (app.store.config.get("remoteTokens") or {})
+            tokens = app.store.config.get("remoteTokens") or {}
+            if tok and tok in tokens:
+                return True
+            # A group ticket only reads the title returned by its last clock poll.
+            media = self.path.startswith(("/remote/stream/", "/remote/small/", "/remote/subs?"))
+            return bool(media and q and WIFI.authorize(tok, self.client_address[0], tokens, (q.get("p") or [""])[0]))
 
         def do_GET(self):
             App._remote_seen = time.time()
@@ -5515,6 +5523,12 @@ def make_remote_handler(app):
                 a = {}
             name = u.path.rsplit("/", 1)[-1]
             dev = str(a.get("device") or "Phone")[:60]
+            if name in ("wifi_probe", "wifi_join"):
+                background = getattr(App, "_background", False)
+                mode = "start" if background else ("busy" if PLAYBACK.active() else "ready")
+                out = WIFI.handshake(name, a, self.client_address[0], app.store.config.get("remoteTokens") or {},
+                                     mode, lambda: _spawn(_self_cmd("--from-phone", "--replace")))
+                return self._send(200, out, "")
             if name == "trust_request":
                 return self._send(200, _trust_request(app, a.get("key"), dev), "")
             if name == "trust_status":
@@ -5526,6 +5540,16 @@ def make_remote_handler(app):
             if name == "pair":
                 return self._send(200, _remote_pair(app, a.get("code"), dev), "")
             if not self._authed():
+                ticket = self.headers.get("X-MG-Token") or ""
+                tokens = app.store.config.get("remoteTokens") or {}
+                if name in ("clock", "stream_url") and WIFI.authorize(
+                        ticket, self.client_address[0], tokens, a.get("path"), clock=name=="clock"):
+                    if name == "clock":
+                        if a.get("leave"):
+                            return self._send(200, WIFI.leave(ticket), "")
+                        state = PLAYBACK.current(app)
+                        return self._send(200, WIFI.track(ticket, state, a.get("playing")), "")
+                    return self._send(200, self._cmd("stream_url", {"path":a["path"]}), "")
                 return self._send(401, {"error": "not paired", "unpaired": True}, "")
             try:
                 out = self._cmd(name, a)
@@ -5596,6 +5620,14 @@ def make_remote_handler(app):
                 return out
             if name == "ratings":
                 return app.ratings()
+            if name in ("wifi_list", "wifi_apply", "wifi_status"):
+                key = self.headers["X-MG-Token"]
+                WIFI.prune(app.store.config.get("remoteTokens") or {})
+                if name == "wifi_list":
+                    return WIFI.scan(key, a.get("saved") or [], _local_ips())
+                if name == "wifi_apply":
+                    return WIFI.apply(key, a["ids"], self.server.server_address[1])
+                return WIFI.status(key)
             if name == "receiver":
                 return PLAYBACK.receive(self.headers["X-MG-Token"], a.get("device","Device"))
             if name == "clock":
@@ -6885,6 +6917,15 @@ def make_launcher_handler(stop):
                 except ValueError:
                     body = {}
             name = urllib.parse.urlparse(self.path).path.rsplit("/", 1)[-1]
+            if name in ("wifi_probe", "wifi_join"):
+                cfg = load_json(CONFIG_FILE, {}) or {}
+                if not cfg.get("launcher") or not cfg.get("remote"):
+                    return self._send(403,{})
+                def launch():
+                    if not _main_status().get("running"):
+                        _spawn(_self_cmd("--from-phone"))
+                return self._send(200, WIFI.handshake(name, body, self.client_address[0],
+                                                     cfg.get("remoteTokens") or {}, "start", launch))
             if name == "quit_launcher":
                 if self.client_address[0] != "127.0.0.1":
                     return self._send(403, {})
@@ -6965,6 +7006,34 @@ def make_handler(app):
     from remote_pc import HomePC
     travel = "--remote-pc" in sys.argv or (FROZEN and Path(sys.executable).stem.lower().startswith("movieguide remote"))
     home = HomePC(DATA_DIR / "RemotePC", travel)
+    # Independent, temporary streaming client. Never overwrite a saved home connection.
+    wifi = HomePC(DATA_DIR / "RemotePC")
+    wifi.trusted_by = None
+
+    def wifi_call(op, args):
+        tokens = app.store.config.get("remoteTokens") or {}
+        if not getattr(App, "_remote_srv", None) or wifi.trusted_by not in tokens:
+            wifi.client = None
+        if op == "poll":
+            invitation = WIFI.take(tokens) if getattr(App, "_remote_srv", None) else None
+            if invitation:
+                address, ticket, wifi.trusted_by = invitation
+                wifi.client = (address, ticket)
+                wifi.media.clear()
+            return {"invited":bool(invitation)}
+        if op == "leave":
+            if wifi.client:
+                wifi.call("clock", {"leave":True})
+            wifi.client = None
+            wifi.media.clear()
+            return {"ok":True}
+        if not wifi.client or op not in ("play","clock"):
+            return {"ended":True}
+        result = wifi.call(op, args)
+        if result.get("ended") or "Pairing expired" in result.get("error",""):
+            wifi.client = None
+            return {"ended":True}
+        return result
     remote = make_remote_handler(app)
     class H(BaseHTTPRequestHandler):
         def _authed(self, q):
@@ -6991,6 +7060,8 @@ def make_handler(app):
                 return serve(self, urllib.parse.parse_qs(u.query))
             if u.path.startswith("/download-media/"):
                 return home.downloads.serve(self)
+            if u.path.startswith(wifi.prefix):
+                return wifi.serve(self)
             if u.path.startswith("/home-media/"):
                 return home.serve(self)
             if u.path in ("/", "/index.html"):
@@ -7075,7 +7146,9 @@ def make_handler(app):
                     return self.send_error(403)
                 body = self.rfile.read(min(65536, int(self.headers.get("Content-Length", 0))))
                 args = json.loads(body)
-                if self.path == "/home/tick":
+                if self.path.startswith("/home/wifi_"):
+                    out = wifi_call(self.path[11:], args)
+                elif self.path == "/home/tick":
                     out = PLAYBACK.tick(args)
                 elif self.path == "/home/local":
                     target = args["path"]

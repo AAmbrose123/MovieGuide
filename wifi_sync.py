@@ -1,0 +1,268 @@
+"""Phone-directed playback groups on a private IPv4 LAN."""
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
+import hmac
+import http.client
+import ipaddress
+import json
+import secrets
+import socket
+import threading
+import time
+
+NETWORKS = tuple(map(ipaddress.ip_network, ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")))
+
+
+def local(ip):
+    try:
+        addr = ipaddress.IPv4Address(ip)
+        return str(addr) == ip and any(addr in network for network in NETWORKS)
+    except ValueError:
+        return False
+
+
+def sign(key, purpose, *fields):
+    msg = json.dumps(["MovieGuide WiFi 1", purpose, *fields], separators=(",", ":"))
+    return hmac.new(key.encode(), msg.encode(), hashlib.sha256).hexdigest()
+
+
+def exchange(ip, port, route, data, timeout=1.5):
+    if not local(ip) or not 47800 <= port <= 47809:
+        raise ValueError("Not a local Movie Guide endpoint")
+    conn = http.client.HTTPConnection(ip, port, timeout=timeout)
+    try:
+        conn.request("POST", "/remote/" + route, json.dumps(data), {"Content-Type":"application/json"})
+        response = conn.getresponse()
+        if response.status != 200:
+            raise ValueError("Update Movie Guide on this PC")
+        return json.loads(response.read(8192))
+    finally:
+        conn.close()
+
+
+def discover(saved, own):
+    """Use the app's existing discovery protocol, plus saved addresses for filtered broadcasts."""
+    found = {}
+    for row in saved[:12]:
+        if not isinstance(row, dict):
+            continue
+        port = row.get("port", 47800)
+        if not isinstance(port, int) or not 47800 <= port <= 47809:
+            continue
+        for ip in [row.get("ip"), *(row.get("ips") or [])[:4]]:
+            if local(ip) and ip not in own:
+                found[ip] = (port, str(row.get("name") or ip)[:60])
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+            sock.settimeout(.18)
+            for _ in range(2):
+                sock.sendto(b"MOVIEGUIDE?", ("255.255.255.255", 47801))
+                end = time.monotonic()+.45
+                while time.monotonic()<end and len(found)<48:
+                    try:
+                        data, (ip, _) = sock.recvfrom(1024)
+                        if ip in own or not local(ip) or not data.startswith(b"MOVIEGUIDE "):
+                            continue
+                        item = json.loads(data[11:])
+                        port = int(item["port"])
+                        if item["app"] == "MovieGuide" and 47800 <= port <= 47809:
+                            found[ip] = (port, str(item["name"])[:60])
+                    except (ValueError, TypeError, KeyError, socket.timeout):
+                        continue
+    except OSError:
+        pass
+    return found
+
+
+class Group:
+    def __init__(self):
+        self.lock = threading.RLock()
+        self.pending = {}
+        self.choices = {}
+        self.members = {}
+        self.incoming = None
+        self.generation = secrets.token_hex(12)
+
+    def handshake(self, route, data, ip, tokens, mode, start):
+        """Both PCs must already trust the same phone. Never forward its permanent token."""
+        if not local(ip) or not isinstance(data, dict):
+            return {"error":"Local network only"}
+        now = time.monotonic()
+        if route == "wifi_probe":
+            nonce = data.get("nonce")
+            if not isinstance(nonce, str) or len(nonce)!=32:
+                return {"error":"Invalid request"}
+            proof = data.get("proof")
+            if not isinstance(proof, str) or not proof.isascii():
+                return {"error":"Invalid request"}
+            key = next((t for t in list(tokens) if hmac.compare_digest(sign(t,"find",nonce), proof)), None)
+            if not key:
+                return {"error":"Pair this phone first"}
+            challenge = secrets.token_hex(16)
+            with self.lock:
+                self.pending = {k:v for k,v in self.pending.items() if v[0]>now}
+                self.pending[challenge] = (now+12, ip, key)
+            name = socket.gethostname()
+            return dict(name=name, mode=mode, challenge=challenge,
+                        proof=sign(key,"found",nonce,challenge,name,mode))
+        challenge, port = data.get("challenge"), data.get("port")
+        if not isinstance(challenge,str) or not isinstance(port,int) or not 47800<=port<=47809:
+            return {"error":"Invalid invitation"}
+        with self.lock:
+            expiry, sender, key = self.pending.pop(challenge, (0,None,None))
+            proof = data.get("proof")
+            if not isinstance(proof, str) or not proof.isascii():
+                return {"error":"Invalid invitation"}
+            if (expiry<now or sender!=ip or key not in tokens or
+                    not hmac.compare_digest(sign(key,"invite",challenge,port),proof)):
+                return {"error":"Invitation expired"}
+            if mode == "start":
+                start()
+                return {"starting":True}
+            if mode != "ready":
+                return {"error":"PC is busy"}
+            ticket = sign(key,"stream",challenge,port)
+            self.incoming = (ip+":"+str(port),ticket,key,now+20)
+            return {"ok":True}
+
+    def take(self, tokens):
+        with self.lock:
+            item, self.incoming = self.incoming, None
+            if item and item[2] in tokens and item[3]>time.monotonic():
+                return item[:3]
+
+    def probe(self, key, ip, port):
+        nonce = secrets.token_hex(16)
+        r = exchange(ip, port, "wifi_probe", dict(nonce=nonce,proof=sign(key,"find",nonce)))
+        if r.get("error"):
+            return r
+        proof = sign(key,"found",nonce,r["challenge"],r["name"],r["mode"])
+        if not hmac.compare_digest(proof, r["proof"]):
+            raise ValueError("Unknown device")
+        return r
+
+    def prune(self, tokens):
+        with self.lock:
+            now = time.monotonic()
+            self.members = {t:m for t,m in self.members.items() if m["key"] in tokens and m["until"]>now}
+
+    def scan(self, key, saved, own):
+        peers = discover(saved, own)
+        with self.lock:
+            active = {v["ip"]:v for v in self.members.values() if v["key"]==key}
+            for ip,m in active.items():
+                peers[ip] = (m["port"],m["name"])
+
+        def check(ip):
+            port,name = peers[ip]
+            item = {"id":sign(key,"id",ip)[:24],"name":name,"ip":ip,"port":port}
+            for p in dict.fromkeys([port,47800,47803]):
+                try:
+                    reply = self.probe(key, ip, p)
+                    if reply.get("error"):
+                        item["error"]=reply["error"]
+                        break
+                    item.update(name=reply["name"],port=p,mode=reply["mode"])
+                    break
+                except (OSError,ValueError,TypeError,KeyError,http.client.HTTPException):
+                    continue
+            if ip in active:
+                item.update(selected=True,mode="joined" if active[ip].get("playing") else "waiting")
+            elif not item.get("mode"):
+                item.setdefault("error","Offline or needs update")
+            return item
+
+        with ThreadPoolExecutor(max_workers=12) as pool:
+            results=list(pool.map(check,peers))
+        with self.lock:
+            self.choices[key]=(time.monotonic()+180,{r["id"]:r for r in results})
+        return {"pcs":results}
+
+    def apply(self, key, ids, port):
+        with self.lock:
+            expiry, options = self.choices.get(key,(0,{}))
+            if ids and (expiry<time.monotonic() or any(i not in options for i in ids)):
+                return {"error":"Refresh the PC list and try again."}
+            keep = {options[i]["ip"] for i in ids}
+            self.members = {t:m for t,m in self.members.items() if m["key"]!=key or m["ip"] in keep}
+            active = {m["ip"] for m in self.members.values() if m["key"]==key}
+            add = [options[i] for i in set(ids) if options[i]["ip"] not in active]
+            self.generation = generation = secrets.token_hex(12)
+
+        def invite(item):
+            ip,p = item["ip"], item["port"]
+            launched=False
+            end=time.monotonic()+24
+            while time.monotonic()<end:
+                ticket=None
+                try:
+                    reply=self.probe(key,ip,p)
+                    if reply.get("error"):
+                        return item["name"]+" · "+reply["error"]
+                    if reply["mode"]=="busy":
+                        return item["name"]+" is busy"
+                    c=reply["challenge"]
+                    if reply["mode"]=="ready":
+                        ticket=sign(key,"stream",c,port)
+                        with self.lock:
+                            if generation!=self.generation:
+                                return "Selection changed"
+                            self.members[ticket]=dict(ip=ip,port=p,key=key,name=reply["name"],until=time.monotonic()+35)
+                    result=exchange(ip,p,"wifi_join",dict(challenge=c,port=port,proof=sign(key,"invite",c,port)))
+                    if result.get("ok") and ticket:
+                        return None
+                    if result.get("starting"):
+                        launched=True
+                        p=47800
+                    else:
+                        break
+                except (OSError,ValueError,KeyError,TypeError,http.client.HTTPException):
+                    if not launched:
+                        break
+                time.sleep(.8)
+            with self.lock:
+                self.members.pop(ticket,None)
+            return item["name"]+" could not join"
+
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            errors=[e for e in pool.map(invite,add) if e]
+        return dict(self.status(key),errors=errors)
+
+    def status(self,key):
+        with self.lock:
+            return {"members":[{"name":m["name"],"playing":m.get("playing",False)}
+                               for m in self.members.values() if m["key"]==key]}
+
+    def authorize(self, ticket, ip, tokens, path=None, clock=False):
+        with self.lock:
+            m=self.members.get(ticket)
+            if not m or m["ip"]!=ip or m["key"] not in tokens or m["until"]<time.monotonic():
+                return False
+            if clock:
+                m["until"]=time.monotonic()+25
+                return True
+            return bool(path and m.get("path")==path)
+
+    def leave(self, ticket):
+        with self.lock:
+            self.members.pop(ticket, None)
+        return {"ended":True}
+
+    def track(self,ticket,state,playing):
+        with self.lock:
+            m=self.members.get(ticket)
+            if not m:
+                return {"ended":True}
+            if not state.get("path"):
+                if not m.get("path"):
+                    m.setdefault("deadline",time.monotonic()+120)
+                    if m["deadline"]>time.monotonic():
+                        return {"waitingForPlay":True}
+                elif m.get("misses",0)<3:
+                    m["misses"]=m.get("misses",0)+1
+                    return {"error":"Waiting for the source PC"}
+                self.members.pop(ticket,None)
+                return {"ended":True}
+            m.update(path=state["path"],playing=bool(playing),misses=0)
+            return state

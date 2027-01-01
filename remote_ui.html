@@ -2571,7 +2571,31 @@ html.lk-ice #vplay :is(.vskip,.vbtn){background:rgba(255,255,255,.8);color:#0e22
 #sbox .where .wseg svg{flex:none}
 #pcs .pcrow .pt b{overflow-wrap:anywhere}
 #pcs #pcquit{font-size:12px;margin-top:20px}
-</style></head>
+</style><style>
+#wifiGroup{position:fixed;margin:auto;padding:20px;width:min(92vw,460px);max-height:88vh;max-height:88dvh;overflow:auto;overscroll-behavior:contain;border:1px solid #ffffff24;border-radius:24px;color:#f9f9ff;background:#161821;box-shadow:0 20px 80px #0008;font:500 15px/1.4 system-ui,sans-serif}
+#wifiGroup::backdrop{background:#050610bc;backdrop-filter:blur(5px)}
+#wifiGroup[open]{display:flex;flex-direction:column}
+#wifiGroup h2{margin:0;font:750 23px/1.25 system-ui;letter-spacing:-.6px}
+#wifiGroup p{font-size:13px;color:#bec3d2;margin:10px 0}
+#wifiGroup button{background:transparent;border:none;font:650 14px system-ui;color:#ffae83;min-height:42px;padding:6px 10px;border-radius:12px}
+#wifiGroup button:disabled{opacity:.5}
+#wifiGroup .wgTop,#wifiGroup .wgActions,#wifiGroup .wgSource{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#wifiGroup .wgSource{padding:12px 14px;background:#292c38;border-radius:14px;margin-top:10px;font-size:13px}
+#wifiGroup .wgSource span{color:#c2c5d3;flex:none}
+#wifiGroup b{overflow-wrap:anywhere}
+#wgList{overflow:auto;min-height:76px;overscroll-behavior:contain}
+#wifiGroup label{display:flex;align-items:center;gap:14px;border:1px solid #ffffff19;border-radius:14px;margin:4px 0 8px;padding:13px;cursor:pointer}
+#wifiGroup label:has(:checked){background:#ff89521a;border-color:#ff985e}
+#wifiGroup label span{flex:1;min-width:0}
+#wifiGroup label small{display:block;font-size:12px;color:#b9bfce;margin-top:3px}
+#wifiGroup label input{appearance:auto;flex:none;width:22px;height:22px;accent-color:#ff985e}
+#wifiGroup #wgApply{background:#ff985e;color:#180e08;font-weight:750;min-height:48px;flex:1}
+#wifiGroup #wgClose{background:#ffffff10;color:white;width:42px}
+#wifiGroup #wgStop[hidden]{display:none}
+#wgPlay,#wgPC{width:100%;margin:10px 0 14px;min-height:44px}
+@media(max-height:530px){#wifiGroup[open]{display:block}#wgHelp{display:none}}
+</style>
+</head>
 <body>
 <div class="lkdeco" aria-hidden="true"><i class="dc c1"></i><i class="dc c2"></i><i class="dc c3"></i><i class="dc c4"></i><i class="dc c5"></i><i class="dh h2"><b class="tr t1"></b><b class="tr t2"></b></i><i class="dh h3"><b class="fl f1"></b><b class="fl f2"></b><b class="fl f3"></b><b class="fl f4"></b><b class="fl f5"></b><b class="fl f6"></b><b class="fl f7"></b><b class="fl f8"></b><b class="fl f9"></b></i></div>
 <header>
@@ -2640,6 +2664,7 @@ html.lk-ice #vplay :is(.vskip,.vbtn){background:rgba(255,255,255,.8);color:#0e22
       <div class="npside"><h2 id="nptitle">Nothing playing</h2>
       <div class="st8" id="npstate">Play something from Browse and control it here.</div>
       <button class="btn hidden" id="npclose" style="margin:16px auto 0;max-width:240px" data-v="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>Close player</button>
+      <button class="btn" id="wgPlay">Sync PCs</button>
       <div id="npctl" class="hidden">
         <button id="takeHere" class="btn pri" style="width:100%;margin-bottom:12px">Continue on this device</button>
         <div class="prog"><input type="range" id="npseek" min="0" max="1000" value="0"><div class="times"><span id="npt">0:00</span><span id="npl">0:00</span></div></div>
@@ -2746,6 +2771,15 @@ html.lk-ice #vplay :is(.vskip,.vbtn){background:rgba(255,255,255,.8);color:#0e22
 <p>Photos were cropped, recoloured, cut out or rendered into the looks; the edited versions of CC BY-SA photos are shared under the same licence.</p></div></details>
   <button class="btn" id="setsdone">Done</button>
 </div></div>
+<dialog id="wifiGroup" aria-labelledby="wifiTitle">
+  <div class="wgTop"><h2 id="wifiTitle">Sync PCs</h2><button id="wgClose" aria-label="Close">✕</button></div>
+  <div class="wgSource"><span>Playing from</span><b id="wgName"></b></div>
+  <p id="wgHelp">Choose other PCs on this Wi-Fi. Start a movie or episode on the source PC, then use the phone to control everyone.</p>
+  <div class="wgTop"><strong>Other PCs</strong><button id="wgRefresh">Refresh</button></div>
+  <div id="wgList"></div>
+  <p id="wgStatus" role="status"></p>
+  <div class="wgActions"><button id="wgStop">Stop sync</button><button id="wgApply">Start sync</button></div>
+</dialog>
 <div id="pcs" class="hidden"><div class="back" id="pcsback"></div><div class="pbox">
   <div class="grab"></div>
   <div class="pchero"><div class="pck">Current library &amp; remote</div>
@@ -2754,6 +2788,7 @@ html.lk-ice #vplay :is(.vskip,.vbtn){background:rgba(255,255,255,.8);color:#0e22
 
   </div>
   <div class="pcrow"><span class="pt"><small>Play movies &amp; episodes on</small><b id="pcDestination"></b></span><button id="pcChange" class="btn pri"></button></div>
+  <button class="btn pri" id="wgPC">Sync PCs</button>
   <h3 id="pcoh">Choose another PC</h3>
   <div id="pclist"></div>
   <button class="btn" id="pcfind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Find or add a PC</button>
@@ -3958,6 +3993,7 @@ fold();
 $("#bgtv").onclick = () => openOnTv();
 $("#bgbrowse").onclick = () => { buzz(); setPage("browse"); };
 window.mgBack = () => {
+  if($("#wifiGroup").open){$("#wifiGroup").close();return true}
   if (closeSets()) return true;
   if (closePhonePlayer()) {                                // the show's page, if it isn't already under the player
     if (V.show && !$("#sheet").classList.contains("on")) { S.backTo = S.backTo || showByPath(V.show); backToShow(); }
@@ -4003,6 +4039,81 @@ async function borrowToken() {
   return false;
 }
 const pcState = {}, pcAddr = {};
+const wifiBox=$("#wifiGroup");
+let wifiScan=0, wifiSaving=false, wifiCount=0;
+const pickedWifi=()=>[...wifiBox.querySelectorAll("input:checked")].map(x=>x.value);
+function wifiSummary(members){
+  wifiCount=members.length;
+  const n=members.filter(m=>m.playing).length;
+  const text=wifiCount?"Sync PCs · "+n+" of "+wifiCount+" joined":"Sync PCs";
+  $("#wgPC").textContent=$("#wgPlay").textContent=text;
+  $("#wgStop").hidden=!wifiCount;
+}
+function wifiButtons(){
+  const n=pickedWifi().length;
+  $("#wgApply").disabled=wifiSaving||!n;
+  $("#wgRefresh").disabled=$("#wgStop").disabled=wifiSaving;
+  $("#wgApply").textContent=wifiSaving?"Connecting…":n?(wifiCount?"Update sync":"Sync with "+n+" PC"+(n===1?"":"s")):"Choose PCs";
+}
+async function scanWifi(){
+  const id=++wifiScan;
+  $("#wgList").textContent="";
+  $("#wgStatus").textContent="Looking for Movie Guide on Wi-Fi…";
+  wifiButtons();
+  try{
+    const s=await post("wifi_list",{saved:savedPcs().filter(p=>p.name!==S.name)},20000);
+    if(id!==wifiScan||!wifiBox.open)return;
+    if(!s.pcs)throw Error(s.error||"Update Movie Guide on the source PC.");
+    const states={ready:"Ready",start:"Will open Movie Guide",busy:"Already playing",waiting:"Waiting for playback",joined:"In sync"};
+    const list=s.pcs.sort((a,b)=>Number(!!b.selected)-Number(!!a.selected)||Number(!!a.error)-Number(!!b.error)||a.name.localeCompare(b.name));
+    wifiSummary(list.filter(x=>x.selected).map(x=>({playing:x.mode==="joined"})));
+    $("#wgList").innerHTML=list.map(p=>`<label><span><b>${esc(p.name)}</b><small>${esc(p.error||states[p.mode]||"Unavailable")} · ${esc(p.ip)}</small></span><input type="checkbox" value="${esc(p.id)}" ${p.selected?"checked":""} ${p.error||p.mode==="busy"?"disabled":""}></label>`).join("");
+    if(!list.length)$("#wgList").textContent="No other PCs found.";
+    $("#wgStatus").textContent=wifiCount?"Uncheck a PC to remove it, or stop sync to play only on the source.":"Each PC needs Movie Guide 3.12 or later, Phone remote enabled and this phone paired.";
+    wifiButtons();
+  }catch(e){if(id===wifiScan)$("#wgStatus").textContent=e.message||"Couldn’t find PCs. Try Refresh."}
+}
+async function saveWifi(ids){
+  if(wifiSaving)return;
+  wifiSaving=true;wifiButtons();
+  $("#wgStatus").textContent=ids.length?"Opening Movie Guide on the selected PCs…":"Stopping sync…";
+  try{
+    const s=await post("wifi_apply",{ids},40000);
+    if(!s.members)throw Error(s.error||"Couldn’t update the group.");
+    wifiSummary(s.members);
+    if(s.members.length){
+      S.where="tv";store("mgwhere","tv");
+      document.querySelector('.where [data-w="tv"]')?.click();
+    }
+    if(s.errors?.length){$("#wgStatus").textContent=s.errors.join(" · ");return}
+    wifiBox.close();closePcs();
+    toast(!ids.length?"Sync stopped":lastSt?.state==="playing"||lastSt?.state==="paused"?"PCs joining playback":"Start playback on "+S.name+" within 2 minutes");
+  }catch(e){$("#wgStatus").textContent=e.message||"Connection failed. Try Refresh."}
+  finally{wifiSaving=false;wifiButtons()}
+}
+function openWifi(){
+  if(document.body.classList.contains("bgmode"))return openOnTv(openWifi);
+  $("#wgName").textContent=S.name||location.hostname;
+  if(!wifiBox.open)wifiBox.showModal();
+  if(!wifiSaving)scanWifi();
+}
+$("#wgList").onchange=wifiButtons;
+$("#wgClose").onclick=()=>wifiBox.close();
+$("#wgPC").onclick=$("#wgPlay").onclick=openWifi;
+$("#wgRefresh").onclick=scanWifi;
+$("#wgApply").onclick=()=>saveWifi(pickedWifi());
+$("#wgStop").onclick=()=>saveWifi([]);
+async function updateWifi(){
+  try{
+    if(S.token&&!document.hidden&&!pairing()&&!wifiSaving&&!wifiBox.open&&(S.page==="play"||!$("#pcs").classList.contains("hidden"))){
+      const r=await post("wifi_status",{},3500);
+      if(r.members&&!wifiSaving&&!wifiBox.open)wifiSummary(r.members);
+    }
+  }catch(_){}
+  setTimeout(updateWifi,3000);
+}
+setTimeout(updateWifi,1500);
+
 function drawPcs() {
   $("#pchn").textContent = S.name || location.hostname;
   $("#pchw").textContent = location.hostname;

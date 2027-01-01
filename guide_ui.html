@@ -3163,6 +3163,24 @@ async function sendPlayback(){
   }
   let timer;refresh();
 }
+async function joinWifi(){
+  if(home.joining||$("#homePlayer"))return;
+  home.joining=true;
+  try{
+    for(let i=0;i<125&&!$("#homePlayer");i++){
+      const s=await homeCall("wifi_clock");
+      if(s.ended)return;
+      if(s.path){
+        const r=await playHome({path:s.path,start:s.time,sync:true,wifi:true,paused:s.state==="paused"});
+        if(r.error)toast(r.error);
+        return;
+      }
+      if(!s.waitingForPlay&&i>=3)return;
+      await new Promise(resolve=>setTimeout(resolve,1000));
+    }
+  }finally{home.joining=false}
+}
+
 async function joinPlayback(sync,expected){
   const s=await homeCall("clock");
   if(!s.path||expected&&s.path!==expected)return toast(s.error||"Playback changed. Try again.");
@@ -3174,6 +3192,10 @@ function playbackSetup(){
   b.onclick=()=>home.active?joinPlayback(true):sendPlayback();$("#refreshBtn").before(b);
   async function poll(){
     try{
+      if(!$("#homePlayer")&&!home.joining){
+        const offer=await homeCall("wifi_poll");
+        if(offer.invited)joinWifi();
+      }
       if(home.active){
         if(!$("#homePlayer")){
           const s=await homeCall("receiver");
@@ -3352,7 +3374,7 @@ async function playHome(args) {
   box.oncancel=e=>{e.preventDefault();menu.hidden?box.close():dismiss()};
   box.showModal();box.focus();fullUI();
   api("fullscreen").then(s=>{isFull=!!s.on;fullUI()});
-  r=args.offline?await homeCall("downloads_play",{id:args.offline.id}):await homeCall(args.local?"local":"play",{path,show:args.show});
+  r=args.offline?await homeCall("downloads_play",{id:args.offline.id}):await homeCall(args.wifi?"wifi_play":args.local?"local":"play",{path,show:args.show});
   if(!box.open)return {ok:false,error:"Playback cancelled."};
   if(!r.url){box.close();return {ok:false,error:r.error||"Can’t open the movie."}}
   audio=r.audio;
@@ -3454,18 +3476,22 @@ async function playHome(args) {
   if(args.transfer)video.addEventListener("playing",()=>homeCall("clock",{path,pauseSource:true}),{once:true});
   start(args.start||0,!args.paused);
   if(args.sync){
+    if(args.wifi)box.addEventListener("close",()=>{if(!args.continuing)homeCall("wifi_leave")});
     el("#vspeed").hidden=true;
-    el("small").textContent="In sync · Playback controlled by home PC";
+    el("small").textContent=args.wifi?"Wi-Fi sync · Controlled from the phone or source PC":"In sync · Playback controlled by home PC";
     let failures=0;
     async function follow(){
       if(!box.open)return;
-      const before=performance.now(),s=await homeCall("clock");
+      const before=performance.now(),s=await homeCall(args.wifi?"wifi_clock":"clock",{playing:video.readyState>=2&&!video.error});
       if(!box.open)return;
+      if(!args.wifi&&s.ended){box.close();return}
+      if(args.wifi&&s.ended){args.continuing=true;box.close();return}
       if(!s.path){
         if(++failures>=4){box.close();toast("Home playback ended or disconnected.");return}
         video.pause();
       }else if(s.path!==path){
-        box.addEventListener("close",()=>joinPlayback(true),{once:true});box.close();return;
+        if(args.wifi)args.continuing=true;
+        box.addEventListener("close",()=>args.wifi?joinWifi():joinPlayback(true),{once:true});box.close();return;
       }else{
         failures=0;
         const running=s.state==="playing"&&!s.waiting, rate=s.rate||1;
@@ -5402,6 +5428,9 @@ function openSettings() {
     <div id="reminfo"></div>
    </div>
    <div class="mb" id="pref-pc" role="tabpanel" aria-labelledby="tab-pc" tabindex="0" hidden>
+    <h4>Wi-Fi sync</h4>
+    <p class="note">Enable Phone remote on each PC and pair the same phone. On the phone, tap the PC name and choose <b>Sync PCs</b>. The selected PCs stream directly from the current PC.</p>
+    <button class="btn sec" onclick="document.getElementById('tab-phone').click()">Phone remote settings</button>
     <h4>Remote PC</h4>
     <p class="note">Connect over Tailscale to watch your home library. Choose <b>Join in sync</b> on this PC to follow playback on the home PC.</p>
     <button class="btn pri" id="remotePC">Connect to home PC</button>
