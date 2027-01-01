@@ -1832,6 +1832,41 @@ html:is(.lk-new,.lk-glass,.lk-space,.lk-win98,.lk-sixties,.lk-water,.lk-cartoon,
  .prefs .frow code{flex-basis:100%}
 }
 </style>
+<style>
+#detBox .acts .syncPick{flex:1 0 100%;min-width:0;white-space:normal;gap:9px;color:var(--text);background:var(--accsoft);border:1px solid var(--accline);font-size:14px;padding:11px 8px}
+#detBox .syncPick:hover{border-color:var(--acc)}
+.syncPick svg,#pcSync svg{flex:none;color:var(--acc)}
+#pcSync{margin:auto;padding:0;background:var(--bg2);color:var(--text);border:1px solid var(--line2);border-radius:20px;width:min(560px,94vw);max-height:90vh;box-shadow:0 25px 100px #0009}
+#pcSync[open]{display:flex;flex-direction:column}
+#pcSync::backdrop{background:#04050ac7;backdrop-filter:blur(6px)}
+#pcSync [hidden]{display:none!important}
+#pcSync .psHead,#pcSync .psFoot,#pcSync .psHeading,#pcSync .psRow,#pcSync .psEpisode{display:flex;align-items:center;gap:12px}
+#pcSync .psHead,#pcSync .psFoot{justify-content:space-between;padding:18px 22px}
+#pcSync .psHead{border-bottom:1px solid var(--line)}
+#pcSync .psFoot{border-top:1px solid var(--line);flex-wrap:wrap}
+#pcSync h2{font:700 21px var(--display);margin:0}
+#pcSync .psBody{padding:18px 22px;overflow:auto}
+#pcSync .psName{font-size:16px;font-weight:700;overflow-wrap:anywhere}
+#pcSync .psEpisode{margin:12px 0}
+#pcSync .sel{min-width:0;max-width:100%}
+#pcSync .psEpisode select:last-child{flex:1}
+#pcSync .psRow{border-radius:12px;background:var(--surf);border:1px solid var(--line);padding:12px 14px;margin-top:8px}
+#pcSync label.psRow{cursor:pointer}
+#pcSync label.psRow:hover{border-color:var(--line2)}
+#pcSync label.psRow:has(input:checked){border-color:var(--accline);background:var(--accsoft)}
+#pcSync .psRow span{min-width:0;flex:1;overflow-wrap:anywhere}
+#pcSync .psRow small{display:block;color:var(--mute);font-size:12px;margin-top:3px}
+#pcSync .psRow input{width:19px;height:19px;accent-color:var(--acc)}
+#pcSync .psHeading{justify-content:space-between;margin:18px 0 6px}
+#pcSync .psHeading strong{font-size:13px;letter-spacing:.04em}
+#pcSync .psMessage{margin:14px 0 0;line-height:1.5;color:var(--mute);font-size:13px}
+#pcSync .psRow .btn{padding:8px 14px}
+#pcSync .psFoot .pri{margin-left:auto}
+#pcSync button:disabled{opacity:.5;cursor:default}
+#pcSync :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#pairov.desktopPair :is(#pairdig,#pairor){display:none!important}
+@media(max-width:520px){#pcSync .psEpisode{align-items:stretch;flex-direction:column}#pcSync .psBody{padding:14px}}
+</style>
 </head>
 <body>
 <div class="app">
@@ -3518,7 +3553,7 @@ async function playHome(args) {
 }
 window.addEventListener("keydown",e=>{
   if(document.querySelector("#sendDialog[open]"))return;
-  const dialog=$("#homePlayer[open]")||$("#offlineShelf[open]")||$("#homeDialog[open]");
+  const dialog=$("#pcSync[open]")||$("#homePlayer[open]")||$("#offlineShelf[open]")||$("#homeDialog[open]");
   if(!dialog)return;
   e.stopImmediatePropagation();
   if(dialog.playerKey)dialog.playerKey(e);
@@ -4632,6 +4667,7 @@ function renderDetail(it, fresh) {
   const posterHTML = `<div class="pw"><div class="ph"><b>${esc(title)}</b></div>${small ? `<img class="ok" src="${small}" alt="">` : ""}</div>`;
   const acts = `<div class="acts">
             ${show ? "" : `<button class="btn pri" onclick="playItem()">${PLAY}${cp.play ? "Play" : "Open"}</button>`}
+            ${home.active?"":`<button class="btn sec syncPick" onclick="desktopSync()">${syncScreenIcon}Sync with other PC</button>`}
             <button class="btn sec" onclick="revealItem()">${ICON_FOLDER} ${show ? "Open folder" : "Show file"}</button>
             ${d.imdbID ? `<button class="btn sec trbtn" onclick="openTrailer()">${ICON_FILM}Trailer</button>` : ""}
           </div>`;
@@ -4990,6 +5026,147 @@ addEventListener("keydown", e => {
     if (r) { e.preventDefault(); qToggle(S.ep.qItem(r.title)); }
   } else if (k === "p" && S.queue.length) { e.preventDefault(); qPlay("now"); }
 });
+const syncScreenIcon = '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="2" y="3" width="15" height="11" rx="2"/><path d="M5 18h4m-2-4v4"/><rect x="11" y="9" width="11" height="10" rx="2" fill="var(--bg2)"/><path d="M14 22h5m-2.5-3v3"/></svg>';
+function desktopSync(){
+  const item=curItem(S.detailId);
+  if(!item||home.active||$("#pcSync"))return;
+  const copy=selCopy(item),show=item.type==="series",ep=show?S.ep:null;
+  const box=document.createElement("dialog");
+  box.id="pcSync";box.setAttribute("aria-labelledby","psTitle");
+  box.innerHTML=`
+    <div class="psHead"><h2 id="psTitle">Sync with other PC</h2><button class="btn sec psCancel">Cancel</button></div>
+    <div class="psBody">
+      <div class="psName"></div>
+      <div class="psEpisode" hidden><select class="sel" aria-label="Season"></select><select class="sel" aria-label="Episode"></select></div>
+      <div class="psRow psSource">${syncScreenIcon}<span><b>This PC</b><small>Source · controls playback</small></span></div>
+      <div class="psHeading"><strong>Other PCs on your network</strong><button class="linky psRefresh">Refresh</button></div>
+      <div class="psList"></div>
+      <details style="margin-top:12px"><summary class="linky">Find a PC by address</summary>
+        <form class="row psAddress" style="margin-top:8px"><input class="field" aria-label="Other PC’s local IPv4 address" placeholder="192.168.1.24" spellcheck="false"><button class="btn sec">Find</button></form>
+      </details>
+      <p class="psMessage" role="status"></p>
+    </div>
+    <div class="psFoot"><button hidden class="btn sec psStop">Stop sync</button><button disabled class="btn pri psPlay">Choose PCs</button></div>`;
+  document.body.append(box);
+  const el=s=>box.querySelector(s),list=el(".psList"),msg=el(".psMessage"),play=el(".psPlay"),stop=el(".psStop");
+  const [season,episode]=box.querySelectorAll("select");
+  let busy=false,run=0,rows=[],first=true;
+  const checked=new Set();
+  el(".psName").textContent=item.data?.Title||item.title;
+  function target(){return show?episode.value:copy.play||copy.path}
+  function buttons(){
+    const count=checked.size;
+    const waking=rows.some(p=>checked.has(p.id)&&p.mode==="wake");
+    play.disabled=busy||!count||!target();
+    play.textContent=!count?"Choose PCs":waking?"Wake & play":"Play on "+(count+1)+" PCs";
+    stop.disabled=busy;el(".psRefresh").disabled=busy;el(".psAddress").inert=busy;
+    return waking;
+  }
+  function fillEpisodes(){
+    const s=ep.seasons.find(s=>String(s.season)===season.value);
+    episode.replaceChildren();
+    for(const e of s?.episodes||[]){
+      const label=[e.episode!=null?"E"+e.episode:"",e.title||e.name||base(e.path)].filter(Boolean).join(" · ");
+      episode.add(new Option(label,e.path));
+    }
+    const last=S.lastW?.[ep.path]?.path;
+    if(last&&s?.episodes.some(e=>e.path===last))episode.value=last;
+    buttons();
+  }
+  async function loadEpisodesForSync(){
+    for(let i=0;box.open&&i<100&&!ep?.seasons;i++)await new Promise(resolve=>setTimeout(resolve,100));
+    if(!box.open)return;
+    for(const s of ep?.seasons||[])if(s.episodes.length)season.add(new Option(s.season?"Season "+s.season:"Extras",s.season));
+    if(!season.options.length){el(".psName").append(" · No episodes available");return}
+    if([...season.options].some(o=>o.value===String(ep.sel)))season.value=ep.sel;
+    el(".psEpisode").hidden=false;
+    season.onchange=fillEpisodes;episode.onchange=buttons;fillEpisodes();
+  }
+  function render(){
+    list.replaceChildren();
+    const states={ready:"Ready",start:"Will open Movie Guide",wake:"Asleep or offline · Try waking",busy:"Already playing",waiting:"Connecting",joined:"In sync"};
+    for(const pc of rows){
+      const selectable=!pc.error&&pc.mode!=="busy";
+      const row=document.createElement(selectable?"label":"div");row.className="psRow";
+      row.innerHTML=syncScreenIcon+"<span><b></b><small></small></span>";
+      row.querySelector("b").textContent=pc.name;
+      row.querySelector("small").textContent=(pc.error||states[pc.mode]||"Unavailable")+" · "+pc.ip;
+      if(pc.pairable){
+        const pair=document.createElement("button");pair.className="btn sec";pair.textContent="Pair";
+        pair.onclick=()=>pairPc(pc,pair);row.append(pair);
+      }else if(selectable){
+        const input=document.createElement("input");input.type="checkbox";input.checked=checked.has(pc.id);
+        input.onchange=()=>{if(input.checked)checked.add(pc.id);else checked.delete(pc.id);buttons()};row.append(input);
+      }
+      list.append(row);
+    }
+    stop.hidden=!rows.some(p=>p.selected);
+    buttons();
+  }
+  async function scan(preselect){
+    const id=++run;
+    busy=true;buttons();list.replaceChildren();msg.textContent="Looking for Movie Guide on your network…";
+    const result=await homeCall("pc_list",{address:el(".psAddress input").value.trim()});
+    if(!box.open||id!==run)return;
+    busy=false;rows=result.pcs||[];
+    if(result.source)el(".psSource b").textContent=result.source+" · This PC";
+    el(".psSource small").textContent=["Source · controls playback",...(result.addresses||[])].join(" · ");
+    for(const key of checked)if(!rows.some(r=>r.id===key&&!r.error&&r.mode!=="busy"))checked.delete(key);
+    for(const p of rows)if((first&&p.selected)||p.id===preselect)checked.add(p.id);
+    if(rows.length)first=false;
+    render();
+    if(result.disabled){
+      const enable=document.createElement("button");enable.className="btn sec";enable.textContent="Enable nearby playback";
+      enable.onclick=async()=>{enable.disabled=true;await api("remote_set",{on:true});scan()};
+      list.append(enable);msg.textContent="This turns on the local network service shared with Phone remote. Other devices still need approval.";
+    }else msg.textContent=result.error||(rows.length?"Choose one or more PCs. For a new connection, click Pair and approve it on the other PC.":"No PCs found. On the other PC open Movie Guide → Settings → PCs & sync and enable nearby playback. Then refresh.");
+  }
+  async function pairPc(pc,button){
+    const id=++run;
+    busy=true;buttons();list.inert=true;button.textContent="Waiting…";
+    msg.textContent="Click Allow on "+pc.name+" to pair this PC for playback.";
+    let result=await homeCall("pc_pair",{id:pc.id});
+    for(let n=0;n<60&&result.state==="pending"&&box.open&&id===run;n++){
+      await new Promise(resolve=>setTimeout(resolve,1000));
+      if(!box.open||id!==run)return;
+      result=await homeCall("pc_wait",{id:pc.id});
+    }
+    if(!box.open||id!==run)return;
+    list.inert=false;busy=false;
+    if(result.state==="trusted")return scan(pc.id);
+    button.textContent="Retry";buttons();
+    msg.textContent=result.error||(result.state==="denied"?"Pairing declined on "+pc.name:result.state==="unavailable"?"Update Movie Guide on "+pc.name+" and try again.":"Pairing wasn’t approved. Check the other PC and try again.");
+  }
+  async function apply(stopOnly){
+    if(busy)return;
+    const path=target(),waking=buttons();
+    if(!stopOnly&&(!path||!checked.size))return;
+    busy=true;buttons();el(".psBody").inert=true;el(".psCancel").disabled=true;
+    msg.textContent=stopOnly?"Stopping sync…":waking?"Waiting for sleeping PCs to reconnect. This can take up to 75 seconds.":"Connecting the selected PCs…";
+    play.textContent=stopOnly?"Stopping…":waking?"Waking…":"Connecting…";
+    const result=await homeCall(stopOnly?"pc_stop":"pc_play",{ids:[...checked],path});
+    el(".psBody").inert=false;el(".psCancel").disabled=false;busy=false;buttons();
+    if(result.error||result.errors?.length||(!stopOnly&&!result.ok)){
+      msg.textContent=result.error||result.errors?.join(" · ")||"Couldn’t start playback. Refresh and try again.";return;
+    }
+    box.close();
+    toast(stopOnly?"Sync stopped":"Starting playback on "+(result.members.length+1)+" PCs");
+    if(show&&!stopOnly){
+      const last=await api("set_last",{show:ep.path,path});
+      if(last.lastWatched){S.lastW=last.lastWatched;if(S.ep===ep)renderEpisodes()}
+    }
+  }
+  el(".psAddress").onsubmit=e=>{e.preventDefault();if(!busy)scan()};
+  el(".psRefresh").onclick=()=>scan();
+  el(".psCancel").onclick=()=>box.close();
+  play.onclick=()=>apply(false);stop.onclick=()=>apply(true);
+  box.oncancel=e=>{if(el(".psCancel").disabled)e.preventDefault()};
+  box.onclose=()=>{run++;box.remove()};
+  box.showModal();
+  if(show)loadEpisodesForSync();
+  scan();
+}
+
 function playItem() { const v = curItem(S.detailId); if (!v) return; const c = selCopy(v); api("play", {play: c.play, path: c.path}).then(r => r.ok === false ? toast(r.error) : r.english && toast(ENG_MSG)); }
 function revealItem() { const v = curItem(S.detailId); if (!v) return; const c = selCopy(v); api("reveal", {path: c.play || c.path}); }
 async function refetchItem() {
@@ -5428,6 +5605,9 @@ function openSettings() {
     <div id="reminfo"></div>
    </div>
    <div class="mb" id="pref-pc" role="tabpanel" aria-labelledby="tab-pc" tabindex="0" hidden>
+    <h4>Nearby playback</h4>
+    <label class="fsopt"><input type="checkbox" id="pcReceive"> Enable nearby playback on this PC</label>
+    <p class="note">Turn this on for each PC on your network. <span id="nearbyIP"></span> Open a movie or show, choose <b>Sync with other PC</b>, and pair the PCs once. This shares the network service with Phone remote. Manage trusted devices in that tab.</p>
     <h4>Wi-Fi sync</h4>
     <p class="note">Enable Phone remote on each PC and pair the same phone. On the phone, tap the PC name and choose <b>Sync PCs</b>. The selected PCs stream directly from the current PC.</p>
     <details><summary>Wake sleeping PCs</summary>
@@ -6228,16 +6408,19 @@ body.motion #pairov.on .digits b:nth-child(2){animation-delay:.05s}body.motion #
   function showTrust(e) {                                     // a new phone: one click to trust it for good
     trustId = e.id;
     $("#pairov").classList.add("trust");
-    $("#pairdev").textContent = `Allow ${e.device || "this phone"} to use Movie Guide?`;
+    $("#pairdev").textContent = e.desktop?`Allow ${e.device} to start synced playback?`:`Allow ${e.device || "this phone"} to use Movie Guide?`;
     $("#pairsub").textContent = "It becomes a trusted phone: it won't ask again, here or on your other PCs that share with this one.";
+    $("#pairov").classList.toggle("desktopPair",!!e.desktop);
+    $("#pairov small").textContent=e.desktop?"PC sync":"Phone remote";
+    if(e.desktop)$("#pairsub").textContent="Allow this PC to start movies and shows here. You can remove it later in Settings → Phone remote.";
     $("#pairbtns").style.display = ""; $("#pairor").style.display = "";
     showPair(e.code, e.device, true);
     setTimeout(() => $("#pairyes").focus(), 50);
   }
   $("#pairyes").onclick = ev => { ev.stopPropagation(); api("trust_answer", {id: trustId, ok: true}); hidePair(); };
-  $("#pairno").onclick = ev => { ev.stopPropagation(); api("trust_answer", {id: trustId, ok: false}); hidePair(); toast("Phone not allowed"); };
+  $("#pairno").onclick = ev => { ev.stopPropagation(); api("trust_answer", {id: trustId, ok: false}); hidePair(); toast("Connection declined"); };
   function showPair(code, device, trust) {
-    if (!trust) { $("#pairov").classList.remove("trust"); $("#pairbtns").style.display = "none"; $("#pairor").style.display = "none"; $("#pairsub").textContent = "Type this code on your phone";
+    if (!trust) { $("#pairov small").textContent="Phone remote"; $("#pairov").classList.remove("trust","desktopPair"); $("#pairbtns").style.display = "none"; $("#pairor").style.display = "none"; $("#pairsub").textContent = "Type this code on your phone";
       $("#pairdev").textContent = (device ? device + " wants" : "A phone wants") + " to connect"; }
     $("#pairdig").innerHTML = String(code).split("").map(c => `<b>${esc(c)}</b>`).join("");
     const end = Date.now() + 180000, ov = $("#pairov");
@@ -6262,7 +6445,7 @@ body.motion #pairov.on .digits b:nth-child(2){animation-delay:.05s}body.motion #
     if (e.type === "export") return api("remote_reply", {rid: e.rid, data: exportLib()});
     if (e.type === "pair") return showPair(e.code, e.device);
     if (e.type === "trust") return showTrust(e);
-    if (e.type === "pairdone") { hidePair(); if (e.ok) toast(`📱 ${e.device || "Phone"} is now a trusted phone`); return; }
+    if (e.type === "pairdone") { hidePair(); if (e.ok) toast(e.desktop?`Paired with ${e.device}`:`📱 ${e.device || "Phone"} is now a trusted phone`); return; }
     if (e.type === "lastw") { S.lastW = e.lastWatched || {}; if (S.detailId && S.ep) renderEpisodes(); return; }
     if (e.type === "queue") { setQueue(e.queue || []); return; }
     if (e.type === "look") { document.documentElement.className = e.look ? "lk-" + e.look : ""; const ls = document.getElementById("lookSel"); if (ls && e.look) ls.value = e.look; return; }   // the phone switched looks
@@ -6313,6 +6496,12 @@ body.motion #pairov.on .digits b:nth-child(2){animation-delay:.05s}body.motion #
     const box = $("#remopt"), host = $("#reminfo"); if (!box || !host) return;
     const draw = info => {
       box.checked = !!info.on;
+      const receive=$("#pcReceive");
+      if(receive){
+        receive.checked=box.checked;
+        $("#nearbyIP").textContent=info.ips?.length?"This PC’s address is "+info.ips.join(", ")+".":"";
+        receive.onchange=async()=>{receive.disabled=true;try{draw(await api("remote_set",{on:receive.checked}))}finally{receive.disabled=false}};
+      }
       if (!info.on) { host.innerHTML = `<p class="note">Turn this on, then install <b>Movie Guide Remote</b> on your Android phone to use it as a remote: arrows, OK and Back, browse your posters, play anything, control VLC and rate titles.</p>`; return; }
       const devs = info.devices || [];
       host.innerHTML = `${info.error ? `<div class="msg err">${esc(info.error)}</div>` : ""}
@@ -6325,7 +6514,7 @@ body.motion #pairov.on .digits b:nth-child(2){animation-delay:.05s}body.motion #
         ${info.launcherError ? `<div class="msg err">${esc(info.launcherError)}</div>` : ""}
         <p class="note">This PC: <b>${esc((info.ips || []).join(", ") || "?")}</b>, port ${info.port}. If the phone can't find it, Windows may have blocked it: allow Movie Guide on <b>private networks</b> when Windows asks.</p>
         ${awayHTML(info)}
-        ${devs.length ? devs.map(d => `<div class="remdev"><b>📱 ${esc(d.device || "Phone")}</b><span>trusted since ${d.t ? new Date(d.t * 1000).toLocaleDateString() : ""}</span><button class="btn sec" data-forget="${esc(d.id)}">Remove</button></div>`).join("") : ""}`;
+        ${devs.length ? devs.map(d => `<div class="remdev"><b>${d.desktop?"PC ·":"📱"} ${esc(d.device || "Phone")}</b><span>trusted since ${d.t ? new Date(d.t * 1000).toLocaleDateString() : ""}</span><button class="btn sec" data-forget="${esc(d.id)}">Remove</button></div>`).join("") : ""}`;
       host.querySelectorAll("[data-forget]").forEach(b => b.onclick = async () => draw(await api("remote_set", {forget: b.dataset.forget})));
       const af = $("#awayfix"); if (af) af.onclick = async () => { af.disabled = true; af.textContent = "Choose Yes on the Windows prompt…"; draw(await api("remote_set", {awayFix: true})); };
       const fg = $("#awayff"); if (fg) fg.onclick = async () => { fg.disabled = true; fg.textContent = "Downloading…"; await api("remote_set", {ffmpegGet: true}); const t = setInterval(async () => { const i = await api("remote_info"); if (i.away?.ffmpeg) { clearInterval(t); draw(i); } }, 3000); };

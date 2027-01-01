@@ -11,6 +11,9 @@ import threading
 import time
 import wake_lan
 
+# Internal owner label only. A different random, receiver-approved key signs each invitation.
+DESKTOP = "local-desktop"
+
 NETWORKS = tuple(map(ipaddress.ip_network, ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")))
 
 
@@ -84,6 +87,7 @@ class Group:
         self.pending = {}
         self.choices = {}
         self.members = {}
+        self.links = {}
         self.incoming = None
         self.generation = secrets.token_hex(12)
 
@@ -156,7 +160,7 @@ class Group:
     def prune(self, tokens):
         with self.lock:
             now = time.monotonic()
-            self.members = {t:m for t,m in self.members.items() if m["key"] in tokens and m["until"]>now}
+            self.members = {t:m for t,m in self.members.items() if (m["key"]==DESKTOP or m["key"] in tokens) and m["until"]>now}
 
     def scan(self, key, saved, own):
         peers = discover(saved, own)
@@ -175,11 +179,14 @@ class Group:
         def check(ip):
             port,name = peers[ip]
             item = {"id":sign(key,"id",ip)[:24],"name":name,"ip":ip,"port":port}
+            wire = (self.links.get(ip, {}).get("key") or secrets.token_urlsafe(32)) if key==DESKTOP else key
             for p in dict.fromkeys([port,47800,47803]):
                 try:
-                    reply = self.probe(key, ip, p)
+                    reply = self.probe(wire, ip, p)
                     if reply.get("error"):
                         item["error"]=reply["error"]
+                        if key==DESKTOP:
+                            item.update(port=p, pairable=p!=47803, error="Pair this PC" if p!=47803 else "Open Movie Guide to pair")
                         break
                     item.update(name=reply["name"],port=p,mode=reply["mode"])
                     if reply.get("mac"):
@@ -212,7 +219,7 @@ class Group:
                         self.persist(self.records)
                     except OSError:
                         pass
-            self.choices[key]=(time.monotonic()+180,{r["id"]:r for r in results})
+            self.choices[key]=(time.monotonic()+(900 if key==DESKTOP else 180),{r["id"]:r for r in results})
         # Keep hardware addresses on the source PC.
         return {"pcs":[dict({k:v for k,v in r.items() if k!="mac"}, remembered="mac" in r)
                        for r in results]}
@@ -222,6 +229,8 @@ class Group:
             expiry, options = self.choices.get(key,(0,{}))
             if ids and (expiry<time.monotonic() or any(i not in options for i in ids)):
                 return {"error":"Refresh the PC list and try again."}
+            if key==DESKTOP and any(options[i].get("error") or options[i]["ip"] not in self.links for i in ids):
+                return {"error":"Pair each selected PC before playing."}
             keep = {options[i]["ip"] for i in ids if options[i].get("mode")!="wake"}
             self.members = {t:m for t,m in self.members.items() if m["key"]!=key or m["ip"] in keep}
             active = {m["ip"] for m in self.members.values() if m["key"]==key}
@@ -230,6 +239,7 @@ class Group:
 
         def invite(item):
             ip,p = item["ip"], item["port"]
+            wire = self.links[ip]["key"] if key==DESKTOP else key
             launched=False
             waking = item.get("mode")=="wake"
             if waking and not wake_lan.wake(ip,item["mac"]):
@@ -245,7 +255,7 @@ class Group:
                     p=ports[attempt % len(ports)]
                     attempt+=1
                 try:
-                    reply=self.probe(key,ip,p)
+                    reply=self.probe(wire,ip,p)
                     if reply.get("error"):
                         return item["name"]+" · "+reply["error"]
                     if waking and reply.get("mac")!=item["mac"]:
@@ -254,12 +264,12 @@ class Group:
                         return item["name"]+" is busy"
                     c=reply["challenge"]
                     if reply["mode"]=="ready":
-                        ticket=sign(key,"stream",c,port)
+                        ticket=sign(wire,"stream",c,port)
                         with self.lock:
                             if generation!=self.generation:
                                 return "Selection changed"
                             self.members[ticket]=dict(ip=ip,port=p,key=key,name=reply["name"],until=time.monotonic()+35,expected=target,generation=generation)
-                    result=exchange(ip,p,"wifi_join",dict(challenge=c,port=port,proof=sign(key,"invite",c,port)))
+                    result=exchange(ip,p,"wifi_join",dict(challenge=c,port=port,proof=sign(wire,"invite",c,port)))
                     if result.get("ok") and ticket:
                         return None
                     if result.get("starting"):
@@ -292,7 +302,7 @@ class Group:
     def authorize(self, ticket, ip, tokens, path=None, clock=False):
         with self.lock:
             m=self.members.get(ticket)
-            if not m or m["ip"]!=ip or m["key"] not in tokens or m["until"]<time.monotonic():
+            if not m or m["ip"]!=ip or (m["key"]!=DESKTOP and m["key"] not in tokens) or m["until"]<time.monotonic():
                 return False
             if clock:
                 m["until"]=time.monotonic()+25

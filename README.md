@@ -11,6 +11,12 @@ Optional files next to the exe:
 - `matches.json`: hand-picked matches, `{"<file or folder path>": "tt1234567"}`
 - `custom posters\tt1234567.jpg`: your own poster for a title
 
+## Sync directly from a PC
+
+Use Movie Guide 3.15.0 or later on each PC on the same local network. In **Settings → PCs & sync**, enable **Nearby playback** on the receiving PCs. Open a local movie or show on the source PC and click **Sync with other PC**. Enable nearby playback if prompted. Click **Pair** beside a new PC and choose **Allow** on that PC once. No phone or Tailscale connection is required.
+
+Choose the PCs, select a season and episode for shows, and click **Play on … PCs**. For movies, the selected copy is used. The source controls playback. Reopen the picker to stop sync. To wake a paired PC, first refresh the picker while that PC is awake. Wake-on-LAN and the Movie Guide launcher must be available if the PC is asleep and the app is closed.
+
 ## Choose a destination on a title
 
 On the phone, open a movie or show and choose the named PC, this device or **Sync PCs** under **Where to watch**. The phone remembers this choice. In Sync PCs mode, tap **Choose PCs & play** for a movie or tap an episode. Select the other PCs, then tap **Play on … PCs** or **Wake & play**. The source PC is included automatically.

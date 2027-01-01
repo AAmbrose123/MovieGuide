@@ -76,7 +76,7 @@ from pathlib import Path
 import mg_alexa
 
 APP_NAME = "Movie Guide"
-VERSION = "3.14.0"                       # set automatically by the GitHub build from the release tag
+VERSION = "3.15.0"                       # set automatically by the GitHub build from the release tag
 GITHUB_REPO = "AAmbrose123/MovieGuide"  # where updates are published
 FROZEN = getattr(sys, "frozen", False)  # True when running as the built MovieGuide.exe
 HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
@@ -4624,7 +4624,13 @@ class Playback:
             return {"offer":offer[0] if offer and offer[1]>time.monotonic() else None}
 
 
-from wifi_sync import Group
+from wifi_sync import DESKTOP, Group, exchange, local as lan_address
+
+
+def _sync_tokens(cfg):
+    # Desktop sync links can receive invitations only, never phone controls or library access.
+    return set(cfg.get("remoteTokens") or {}) | set(cfg.get("syncPeers") or {})
+
 
 WAKE_FILE = DATA_DIR / "wake-devices.json"
 WIFI = Group(load_json(WAKE_FILE, {}), lambda records: save_json(WAKE_FILE, records))
@@ -4953,22 +4959,26 @@ def _remote_pair(self, code, device):
 _TRUSTQ = {}
 
 
-def _trust_request(self, key, device):
+def _trust_request(self, key, device, desktop=False):
     key = str(key or "")
     if not re.fullmatch(r"[A-Za-z0-9_\-]{24,80}", key):
         return {"error": "bad key"}
-    if key in _tokens(self):
+    if desktop:
+        if key in (self.store.config.get("syncPeers") or {}):
+            return {"state":"trusted"}
+        key = "sync:" + key
+    elif key in _tokens(self):
         return {"state": "trusted"}
     now = time.time()
     p = _TRUSTQ.get(key)
     if p and p["state"] == "denied" and now - p["t"] < 60:
         return {"state": "denied"}
     if not p or p["state"] != "pending" or now - p["t"] > 300:
-        p = {"device": (device or "Phone")[:60], "code": f"{secrets.randbelow(10000):04d}", "t": now, "state": "pending",
+        p = {"desktop":desktop, "device": (device or "Phone")[:60], "code": f"{secrets.randbelow(10000):04d}", "t": now, "state": "pending",
              "id": secrets.token_hex(6), "tries": 0}
         _TRUSTQ[key] = p
         if RELAY.tv_on():
-            RELAY.push({"type": "trust", "id": p["id"], "device": p["device"], "code": p["code"]})
+            RELAY.push({"type": "trust", "desktop":desktop, "id": p["id"], "device": p["device"], "code": p["code"]})
         else:                                             # no Movie Guide window (background mode): ask with a Windows box
             threading.Thread(target=_trust_box, args=(self, p), daemon=True).start()
     return {"state": "pending", "tv": RELAY.tv_on()}
@@ -4979,9 +4989,9 @@ def _trust_box(self, p):
         return
     try:
         import ctypes
-        r = ctypes.windll.user32.MessageBoxW(None, f"Allow {p['device']} to use Movie Guide on this PC?\n\n"
-                                                    "It becomes a trusted phone: it won't need to ask again.",
-                                             "Movie Guide - new phone", 0x4 | 0x20 | 0x40000 | 0x10000 | 0x1000)
+        text = (f"Allow {p['device']} to start synchronized playback on this PC?" if p.get("desktop")
+                else f"Allow {p['device']} to use Movie Guide on this PC?\n\nIt becomes a trusted phone.")
+        r = ctypes.windll.user32.MessageBoxW(None, text, "Movie Guide - new device", 0x4 | 0x20 | 0x40000 | 0x10000 | 0x1000)
         _trust_answer(self, {"id": p["id"], "ok": r == 6})
     except Exception:
         pass
@@ -4990,10 +5000,16 @@ def _trust_box(self, p):
 def _trust_answer(self, a):
     """The Allow / Don't allow buttons on the PC."""
     a = a or {}
-    for key, p in _TRUSTQ.items():
+    for key, p in list(_TRUSTQ.items()):
         if p["id"] == a.get("id") and p["state"] == "pending":
             if a.get("ok"):
-                _trust_key(self, key, p["device"])
+                if p.get("desktop"):
+                    with self.store.lock:
+                        self.store.config.setdefault("syncPeers", {})[key[5:]] = {"device":p["device"], "t":int(time.time())}
+                        self.store.touch()
+                    RELAY.push({"type":"pairdone","ok":True,"desktop":True,"device":p["device"]})
+                else:
+                    _trust_key(self, key, p["device"])
                 p["state"] = "trusted"
             else:
                 p["state"], p["t"] = "denied", time.time()
@@ -5022,7 +5038,7 @@ def _trust_status(self, key):
 def _trust_code(self, key, code, device):
     """The other way to say yes: type the code shown on the PC into the phone."""
     p = _TRUSTQ.get(str(key or ""))
-    if not p or p["state"] != "pending":
+    if not p or p.get("desktop") or p["state"] != "pending":
         return {"error": "Ask again - that request ran out."}
     if str(code).strip() != p["code"]:
         p["tries"] += 1
@@ -5043,6 +5059,8 @@ def _remote_info(self, a=None):
     srv = getattr(App, "_remote_srv", None)
     devs = [{"id": hashlib.sha1(t.encode()).hexdigest()[:10], "device": v.get("device"), "t": v.get("t")}
             for t, v in (self.store.config.get("remoteTokens") or {}).items()]
+    devs.extend({"id":hashlib.sha1(t.encode()).hexdigest()[:10], "device":v["device"], "t":v["t"], "desktop":True}
+                for t,v in (self.store.config.get("syncPeers") or {}).items())
     return {"on": bool(self.store.config.get("remote")), "running": bool(srv), "port": srv.server_address[1] if srv else REMOTE_PORT,
             "launcher": bool(self.store.config.get("launcher")), "launcherRunning": bool(_launcher_hello(0.4)),
             "ips": _local_ips(), "devices": devs, "apk": APK_URL, "error": getattr(App, "_remote_err", None),
@@ -5064,6 +5082,9 @@ def _remote_set(self, a):
             _write_running(App._local_port)
     if a.get("forget"):
         with self.store.lock:
+            peers = self.store.config.get("syncPeers") or {}
+            for t in [t for t in peers if hashlib.sha1(t.encode()).hexdigest()[:10] == a["forget"]]:
+                peers.pop(t, None)
             toks = _tokens(self)
             for t in [t for t in toks if hashlib.sha1(t.encode()).hexdigest()[:10] == a["forget"]]:
                 toks.pop(t, None)
@@ -5524,10 +5545,23 @@ def make_remote_handler(app):
                 a = {}
             name = u.path.rsplit("/", 1)[-1]
             dev = str(a.get("device") or "Phone")[:60]
+            if name == "wifi_pair":
+                if not lan_address(self.client_address[0]):
+                    return self._send(403, {}, "")
+                state = _trust_request(app, a.get("key"), dev, desktop=True)
+                pending = _TRUSTQ.get("sync:"+str(a.get("key")))
+                if pending:
+                    state["request"] = pending["id"]
+                return self._send(200, state, "")
+            if name == "wifi_pair_status":
+                request = a.get("request")
+                pending = next((p for p in list(_TRUSTQ.values()) if p.get("desktop") and p["id"]==request), None)
+                state = pending["state"] if pending and time.time()-pending["t"]<180 else "expired"
+                return self._send(200, {"state":state}, "")
             if name in ("wifi_probe", "wifi_join"):
                 background = getattr(App, "_background", False)
                 mode = "start" if background else ("busy" if PLAYBACK.active() else "ready")
-                out = WIFI.handshake(name, a, self.client_address[0], app.store.config.get("remoteTokens") or {},
+                out = WIFI.handshake(name, a, self.client_address[0], _sync_tokens(app.store.config),
                                      mode, lambda: _spawn(_self_cmd("--from-phone", "--replace")),
                                      self.connection.getsockname()[0])
                 return self._send(200, out, "")
@@ -6937,7 +6971,7 @@ def make_launcher_handler(stop):
                     if not _main_status().get("running"):
                         _spawn(_self_cmd("--from-phone"))
                 return self._send(200, WIFI.handshake(name, body, self.client_address[0],
-                                                     cfg.get("remoteTokens") or {}, "start", launch, self.connection.getsockname()[0]))
+                                                     _sync_tokens(cfg), "start", launch, self.connection.getsockname()[0]))
             if name == "quit_launcher":
                 if self.client_address[0] != "127.0.0.1":
                     return self._send(403, {})
@@ -7022,8 +7056,76 @@ def make_handler(app):
     wifi = HomePC(DATA_DIR / "RemotePC")
     wifi.trusted_by = None
 
+    def desktop_call(op, args):
+        """Only reached from the same-origin loopback UI. Pairing keys stay in Python."""
+        srv = getattr(App, "_remote_srv", None)
+        if not srv:
+            return {"disabled": True, "error": "Enable nearby playback on this PC to sync."}
+        cfg = app.store.config
+        WIFI.prune(cfg.get("remoteTokens") or {})
+        if op == "list":
+            WIFI.links = dict(cfg.get("pcLinks") or {})
+            saved = [{"ip": ip, "name": link["name"], "port": link["port"]}
+                     for ip, link in WIFI.links.items()]
+            address = str(args.get("address") or "").strip()
+            own = _local_ips()
+            if address:
+                if not lan_address(address) or address in own:
+                    return {"error":"Enter the other PC’s local IPv4 address, for example 192.168.1.24."}
+                saved.insert(0, {"ip":address, "name":address, "port":REMOTE_PORT})
+            result = WIFI.scan(DESKTOP, saved, own)
+            result["addresses"] = [ip for ip in own if lan_address(ip)]
+            result["source"] = socket.gethostname()
+            return result
+        if op in ("pair", "wait"):
+            with WIFI.lock:
+                expiry, rows = WIFI.choices.get(DESKTOP, (0, {}))
+                row = rows.get(args.get("id"))
+                if not row or not row.get("pairable") or expiry < time.monotonic():
+                    return {"error":"Refresh and select the PC again."}
+                ip, port = row["ip"], row["port"]
+                if op == "pair":
+                    row["request"] = secrets.token_urlsafe(32)
+                key = row.get("request")
+            if not key:
+                return {"error":"Select Pair again."}
+            if op == "pair":
+                answer = exchange(ip, port, "wifi_pair", {"key":key, "device":socket.gethostname()})
+                row["pairId"] = answer.get("request")
+                return {"state":answer.get("state","unavailable")}
+            state = exchange(ip, port, "wifi_pair_status", {"request":row.get("pairId")}).get("state")
+            if state!="trusted":
+                return {"state":state}
+            reply = WIFI.probe(key, ip, port)
+            if reply.get("error"):
+                return {"error":"Pairing has changed. Please refresh and pair again."}
+            with app.store.lock:
+                cfg.setdefault("pcLinks", {})[ip] = {"key":key, "name":reply["name"], "port":port}
+                app.store.touch()
+            return {"state":"trusted"}
+        if op == "stop":
+            return WIFI.apply(DESKTOP, [], srv.server_address[1])
+        if op != "play":
+            return {"error":"Unknown sync action."}
+        target = args.get("path")
+        if (not target or not _known_path(app, target) or Path(target).suffix.lower() not in VIDEO_EXT
+                or not os.path.isfile(target)):
+            return {"error":"This video is unavailable. Check the file and try again."}
+        ids = args.get("ids")
+        if not ids:
+            return {"error":"Select at least one other PC."}
+        result = WIFI.apply(DESKTOP, ids, srv.server_address[1], target)
+        if result.get("error") or result.get("errors") or not result.get("members"):
+            return result
+        played = app.play({"play":target, "path":target})
+        if not played.get("ok"):
+            WIFI.apply(DESKTOP, [], srv.server_address[1])
+            return {"error":played.get("error") or "Couldn’t start playback."}
+        return dict(result, ok=True)
+
+
     def wifi_call(op, args):
-        tokens = app.store.config.get("remoteTokens") or {}
+        tokens = _sync_tokens(app.store.config)
         if not getattr(App, "_remote_srv", None) or wifi.trusted_by not in tokens:
             wifi.client = None
         if op == "poll":
@@ -7158,7 +7260,12 @@ def make_handler(app):
                     return self.send_error(403)
                 body = self.rfile.read(min(65536, int(self.headers.get("Content-Length", 0))))
                 args = json.loads(body)
-                if self.path.startswith("/home/wifi_"):
+                if self.path.startswith("/home/pc_"):
+                    try:
+                        out = desktop_call(self.path[9:], args)
+                    except (OSError, ValueError, KeyError, TypeError, http.client.HTTPException):
+                        out = {"error":"Couldn’t connect. Check Movie Guide on the other PC and refresh."}
+                elif self.path.startswith("/home/wifi_"):
                     out = wifi_call(self.path[11:], args)
                 elif self.path == "/home/tick":
                     out = PLAYBACK.tick(args)
