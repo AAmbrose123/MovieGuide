@@ -308,9 +308,10 @@ body.plmode #bsort{display:none}
 .ep .qa svg{width:17px;height:17px}
 .ep.inq .qa{background:var(--accsoft);color:var(--acc);border:1px solid var(--acc);font-weight:900;font-size:14px}
 .ep.inq{border-color:color-mix(in srgb,var(--acc) 35%,transparent)}
-.qstrip{display:flex;align-items:center;gap:10px;margin:2px 0 12px;padding:12px 10px 12px 16px;border-radius:22px;
+.qstrip{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:2px 0 12px;padding:12px 10px 12px 16px;border-radius:22px;
   background:linear-gradient(var(--solid),var(--solid)) padding-box,var(--grad) border-box;border:1.5px solid transparent}
-.qstrip .qtx{flex:1;min-width:0}
+.qstrip .qtx{flex:1;min-width:120px}
+.qstrip .qgo{flex:1 0 auto}
 .qstrip .qtx b{display:block;font-size:14px;font-weight:800}
 .qstrip .qtx small{display:block;font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qstrip button{flex:none;height:40px;padding:0 14px;border-radius:999px;font-weight:800;font-size:13px}
@@ -740,8 +741,9 @@ nav button.on svg{transform:translateY(-2px) scale(1.1)}
 .ep .qa svg{width:18px;height:18px}
 .ep.inq .qa{background:var(--accsoft);color:var(--acc);border-color:var(--acc);font-weight:900;font-size:14px}
 .ep.inq{border-color:rgba(255,122,61,.35)}
-.qstrip{display:flex;align-items:center;gap:10px;margin:2px 0 10px;padding:10px 10px 10px 14px;border-radius:14px;background:var(--accsoft);border:1px solid rgba(255,122,61,.35)}
-.qstrip .qtx{flex:1;min-width:0}
+.qstrip{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:2px 0 10px;padding:10px 10px 10px 14px;border-radius:14px;background:var(--accsoft);border:1px solid rgba(255,122,61,.35)}
+.qstrip .qtx{flex:1;min-width:120px}
+.qstrip .qgo{flex:1 0 auto}
 .qstrip .qtx b{display:block;font-size:14px}
 .qstrip .qtx small{display:block;font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qstrip button{flex:none;height:38px;padding:0 14px;border-radius:11px;font-weight:800;font-size:13px}
@@ -3354,7 +3356,14 @@ async function drawEps() {
     const label=sea.season===0?(e.title||e.name):"S"+sea.season+" E"+(e.episode??"?");
     playFile({path:e.path,play:e.path},it.path,label);
   });
-  const qg = $(".qgo", el); if (qg) qg.onclick = async () => {
+  const qg = $(".qgo", el);
+  if(qg){
+    const sync=document.createElement("button");
+    sync.className="qgo";sync.textContent="Sync queue";
+    sync.onclick=()=>openWifi({title:"Up next · "+Q.length+" episodes",path:Q[0].path,paths:Q.map(x=>x.path),shows:Q.map(x=>x.show)});
+    qg.before(sync);
+  }
+  if (qg) qg.onclick = async () => {
     buzz(25);
     const r = await post("queue_play", {mode: "now"}).catch(() => null);
     if (!r || r.ok === false) return toast((r && r.error) || "Couldn't start the queue");
@@ -4108,7 +4117,7 @@ async function scanWifi(){
     const states={wake:"Asleep or offline · Try waking",ready:"Ready",start:"Will open Movie Guide",busy:"Already playing",waiting:"Waiting for playback",joined:"In sync"};
     const list=s.pcs.sort((a,b)=>Number(!!b.selected)-Number(!!a.selected)||Number(!!a.error)-Number(!!b.error)||a.name.localeCompare(b.name));
     wifiSummary(list.filter(x=>x.selected).map(x=>({playing:x.mode==="joined"})));
-    $("#wgList").innerHTML=list.map(p=>`<label><span><b>${esc(p.name)}</b><small>${esc(p.error||(p.mode==="ready"&&p.remembered?"Ready · Wake address saved":states[p.mode])||"Unavailable")} · ${esc(p.ip)}</small></span><input type="checkbox" data-wake="${p.mode==="wake"?"yes":"no"}" value="${esc(p.id)}" ${p.selected?"checked":""} ${p.error||p.mode==="busy"?"disabled":""}></label>`).join("");
+    $("#wgList").innerHTML=list.map(p=>`<label><span><b>${esc(p.name)}</b><small>${esc(p.error||(p.mode==="ready"&&p.remembered?"Ready · Wake address saved":states[p.mode])||"Unavailable")} · ${esc(p.ip)}</small></span><input type="checkbox" data-wake="${p.mode==="wake"?"yes":"no"}" value="${esc(p.id)}" ${(p.selected||p.preferred)&&!p.error&&p.mode!=="busy"?"checked":""} ${p.error||p.mode==="busy"?"disabled":""}></label>`).join("");
     if(!list.length)$("#wgList").textContent="No other PCs found.";
     $("#wgStatus").textContent=wifiTitle&&list.some(p=>!p.error&&p.mode!=="busy")?"The source PC plays too. Select any sleeping PCs to wake them.":wifiCount?"Uncheck a PC to remove it, or stop sync to play only on the source.":"Pair each PC and refresh here while it’s awake to save its wake address. Wake-on-LAN must be enabled on the PC.";
     wifiButtons();
@@ -4127,7 +4136,7 @@ async function saveWifi(ids){
   $("#wgList").inert=true;
   $("#wgStatus").textContent=waking?"Sending Wake-on-LAN requests…":ids.length?"Opening Movie Guide on the selected PCs…":"Stopping sync…";
   try{
-    const s=await post(target?"wifi_play":"wifi_apply",{ids,...target},waking?95000:40000);
+    const s=await post(target?"wifi_play":"wifi_apply",{ids,...target},waking?125000:70000);
     if(!s.members)throw Error(s.error||"Couldn’t update the group.");
     wifiSummary(s.members);
     if(target){
@@ -4156,7 +4165,7 @@ function openWifi(target=null){
   if(document.body.classList.contains("bgmode"))return openOnTv(()=>openWifi(target));
   wifiTitle=target;
   $("#wgTitleName").textContent=target?.title||"";
-  $("#wgHelp").textContent=target?"Choose other PCs to play this "+(target.show?"episode":"movie")+" with the source PC.":groupHelp;
+  $("#wgHelp").textContent=target?"VLC · Original quality. Each video starts when all PCs are ready.":groupHelp;
   $("#wgName").textContent=S.name||location.hostname;
   $("#wgStop").hidden=!!target||!wifiCount;
   if(!wifiBox.open)wifiBox.showModal();

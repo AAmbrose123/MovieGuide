@@ -3198,24 +3198,6 @@ async function sendPlayback(){
   }
   let timer;refresh();
 }
-async function joinWifi(){
-  if(home.joining||$("#homePlayer"))return;
-  home.joining=true;
-  try{
-    for(let i=0;i<125&&!$("#homePlayer");i++){
-      const s=await homeCall("wifi_clock");
-      if(s.ended)return;
-      if(s.path){
-        const r=await playHome({path:s.path,start:s.time,sync:true,wifi:true,paused:s.state==="paused"});
-        if(r.error)toast(r.error);
-        return;
-      }
-      if(!s.waitingForPlay&&i>=3)return;
-      await new Promise(resolve=>setTimeout(resolve,1000));
-    }
-  }finally{home.joining=false}
-}
-
 async function joinPlayback(sync,expected){
   const s=await homeCall("clock");
   if(!s.path||expected&&s.path!==expected)return toast(s.error||"Playback changed. Try again.");
@@ -3227,9 +3209,9 @@ function playbackSetup(){
   b.onclick=()=>home.active?joinPlayback(true):sendPlayback();$("#refreshBtn").before(b);
   async function poll(){
     try{
-      if(!$("#homePlayer")&&!home.joining){
+      if(!$("#homePlayer")){
         const offer=await homeCall("wifi_poll");
-        if(offer.invited)joinWifi();
+        if(offer.notice)toast(offer.notice);
       }
       if(home.active){
         if(!$("#homePlayer")){
@@ -3409,7 +3391,7 @@ async function playHome(args) {
   box.oncancel=e=>{e.preventDefault();menu.hidden?box.close():dismiss()};
   box.showModal();box.focus();fullUI();
   api("fullscreen").then(s=>{isFull=!!s.on;fullUI()});
-  r=args.offline?await homeCall("downloads_play",{id:args.offline.id}):await homeCall(args.wifi?"wifi_play":args.local?"local":"play",{path,show:args.show});
+  r=args.offline?await homeCall("downloads_play",{id:args.offline.id}):await homeCall(args.local?"local":"play",{path,show:args.show});
   if(!box.open)return {ok:false,error:"Playback cancelled."};
   if(!r.url){box.close();return {ok:false,error:r.error||"Can’t open the movie."}}
   audio=r.audio;
@@ -3511,22 +3493,19 @@ async function playHome(args) {
   if(args.transfer)video.addEventListener("playing",()=>homeCall("clock",{path,pauseSource:true}),{once:true});
   start(args.start||0,!args.paused);
   if(args.sync){
-    if(args.wifi)box.addEventListener("close",()=>{if(!args.continuing)homeCall("wifi_leave")});
     el("#vspeed").hidden=true;
-    el("small").textContent=args.wifi?"Wi-Fi sync · Controlled from the phone or source PC":"In sync · Playback controlled by home PC";
+    el("small").textContent="In sync · Playback controlled by home PC";
     let failures=0;
     async function follow(){
       if(!box.open)return;
-      const before=performance.now(),s=await homeCall(args.wifi?"wifi_clock":"clock",{playing:video.readyState>=2&&!video.error});
+      const before=performance.now(),s=await homeCall("clock",{playing:video.readyState>=2&&!video.error});
       if(!box.open)return;
-      if(!args.wifi&&s.ended){box.close();return}
-      if(args.wifi&&s.ended){args.continuing=true;box.close();return}
+      if(s.ended){box.close();return}
       if(!s.path){
         if(++failures>=4){box.close();toast("Home playback ended or disconnected.");return}
         video.pause();
       }else if(s.path!==path){
-        if(args.wifi)args.continuing=true;
-        box.addEventListener("close",()=>args.wifi?joinWifi():joinPlayback(true),{once:true});box.close();return;
+        box.addEventListener("close",()=>joinPlayback(true),{once:true});box.close();return;
       }else{
         failures=0;
         const running=s.state==="playing"&&!s.waiting, rate=s.rate||1;
@@ -4519,7 +4498,7 @@ function renderPlaylists(host) {
     <div class="plhead">
       <button class="btn sec" id="plback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m15 18-6-6 6-6"/></svg>All playlists</button>
       <div class="pltitle"><span class="fic"></span><h2>${esc(pl.name)}</h2><span class="meta2">${pl.items.length} title${pl.items.length === 1 ? "" : "s"}${plRuntime(pl) ? " · " + plRuntime(pl) : ""}</span></div>
-      <div class="btns"><div class="swrow">${HUES.map(h => `<button class="sw ${h === hue ? "on" : ""}" data-h="${h}" style="--h:${h}" title="Folder colour"></button>`).join("")}</div><button class="btn sec" id="plren">Rename</button><button class="btn sec" id="pldel">Delete</button></div>
+      <div class="btns"><div class="swrow">${HUES.map(h => `<button class="sw ${h === hue ? "on" : ""}" data-h="${h}" style="--h:${h}" title="Folder colour"></button>`).join("")}</div>${pl.items.length&&!home.active?'<button class="btn sec" id="plsync">Sync playlist</button>':""}<button class="btn sec" id="plren">Rename</button><button class="btn sec" id="pldel">Delete</button></div>
     </div>
     ${pl.items.length ? `<div class="plgrid" id="plgrid">${pl.items.map((i, n) => {
       const v = S.lib.views.get(i.key), src = posterURL(v?.data);
@@ -4530,6 +4509,22 @@ function renderPlaylists(host) {
   host.innerHTML = html; host._plh = html; host._plNode = host.firstElementChild;
   $("#plback").onclick = () => { S.plOpen = false; applyView(); };
   host.querySelectorAll(".swrow .sw").forEach(b => b.onclick = () => plEdit({op: "color", id: pl.id, hue: +b.dataset.h}));
+  if($("#plsync"))$("#plsync").onclick=async()=>{
+    const files=[];
+    for(const row of pl.items){
+      const v=curItem(row.key);
+      if(!v)return toast("Unavailable in this library · "+row.title);
+      const c=selCopy(v);
+      if(v.type==="series"){
+        const data=await api("episodes",{path:c.path,paths:(v.copies||[v]).map(x=>x.path),title:c.title});
+        const eps=(data.seasons||[]).flatMap(s=>s.episodes);
+        const e=eps.find(e=>e.path===S.lastW?.[c.path]?.path)||data.seasons?.find(s=>s.season>0)?.episodes[0]||eps[0];
+        if(!e)return toast("No episodes found · "+row.title);
+        files.push({path:e.path,show:c.path,label:row.title+" · "+base(e.path)});
+      }else files.push({path:c.play||c.path,label:row.title});
+    }
+    desktopSync(files,pl.name);
+  };
   $("#plren").onclick = () => newPlaylist(null, pl.id);
   $("#pldel").onclick = () => deletePlaylist(pl);
   const g = $("#plgrid");
@@ -4996,6 +4991,7 @@ function drawQueue() {
       ev.stopPropagation();
       if (b.classList.contains("qplay")) return qPlay("now");
       if (b.classList.contains("qexp")) { d.classList.toggle("open"); if (d.classList.contains("open")) qCheckVlc(); return; }
+      if (b.dataset.a === "sync") return desktopSync(S.queue);
       if (b.dataset.m) return qPlay(b.dataset.m);
       if (b.dataset.a === "clear") return qOp({op: "clear"}).then(() => toast("Queue cleared"));
       const li = b.closest("li"); if (!li) return;
@@ -5012,7 +5008,7 @@ function drawQueue() {
     + `<button class="qplay" title="Play the queue in VLC (P)">${PLAY}<span>Play</span></button><button class="qexp" title="Show the queue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg></button></div>`
     + `<div class="qbody"><ol class="qlist">${q.map((x, i) => `<li data-p="${esc(x.path)}"><span class="qn">${i + 1}</span><div class="qt"><b><span>${esc(x.label)}</span>${esc(x.title || "")}</b><small>${esc(x.showTitle || "")}</small></div>`
       + `<button data-a="up" title="Move up" ${i === 0 ? "disabled" : ""}>${QUP}</button><button data-a="down" title="Move down" ${i === q.length - 1 ? "disabled" : ""}>${QDOWN}</button><button data-a="x" title="Remove">${QX}</button></li>`).join("")}</ol>`
-    + `<div class="qfoot"><button class="qbtn" data-m="now">${PLAY} Play queue now</button>${qVlcOn ? `<button class="qbtn" data-m="after">${QICON.replace("<svg", '<svg width="16" height="16"')} Add after what's playing</button>` : ""}<button class="qbtn ghost" data-a="clear">Clear</button></div>`
+    + `<div class="qfoot"><button class="qbtn" data-m="now">${PLAY} Play queue now</button><button class="qbtn" data-a="sync">Sync queue</button>${qVlcOn ? `<button class="qbtn" data-m="after">${QICON.replace("<svg", '<svg width="16" height="16"')} Add after what's playing</button>` : ""}<button class="qbtn ghost" data-a="clear">Clear</button></div>`
     + `<div class="qkeys"><kbd>Q</kbd> add / remove the picked episode &nbsp;·&nbsp; <kbd>P</kbd> play the queue</div></div>`;
 }
 api("queue").then(r => r && setQueue(r.queue)).catch(() => {});
@@ -5027,8 +5023,8 @@ addEventListener("keydown", e => {
   } else if (k === "p" && S.queue.length) { e.preventDefault(); qPlay("now"); }
 });
 const syncScreenIcon = '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="2" y="3" width="15" height="11" rx="2"/><path d="M5 18h4m-2-4v4"/><rect x="11" y="9" width="11" height="10" rx="2" fill="var(--bg2)"/><path d="M14 22h5m-2.5-3v3"/></svg>';
-function desktopSync(){
-  const item=curItem(S.detailId);
+function desktopSync(queue=null,name="Up next"){
+  const item=queue?{title:name}:curItem(S.detailId);
   if(!item||home.active||$("#pcSync"))return;
   const copy=selCopy(item),show=item.type==="series",ep=show?S.ep:null;
   const box=document.createElement("dialog");
@@ -5038,6 +5034,8 @@ function desktopSync(){
     <div class="psBody">
       <div class="psName"></div>
       <div class="psEpisode" hidden><select class="sel" aria-label="Season"></select><select class="sel" aria-label="Episode"></select></div>
+      <button class="btn sec psAdd" hidden>+ Add episode to playlist</button>
+      <div class="psFiles" style="max-height:160px;overflow:auto;margin:10px 0"></div>
       <div class="psRow psSource">${syncScreenIcon}<span><b>This PC</b><small>Source · controls playback</small></span></div>
       <div class="psHeading"><strong>Other PCs on your network</strong><button class="linky psRefresh">Refresh</button></div>
       <div class="psList"></div>
@@ -5053,11 +5051,35 @@ function desktopSync(){
   let busy=false,run=0,rows=[],first=true;
   const checked=new Set();
   el(".psName").textContent=item.data?.Title||item.title;
-  function target(){return show?episode.value:copy.play||copy.path}
+  const files=queue?queue.slice():[];
+  function target(){return files.length?files[0].path:show?episode.value:copy.play||copy.path}
+  function drawFiles(){
+    const host=el(".psFiles");
+    host.replaceChildren();
+    files.forEach((f,i)=>{
+      const row=document.createElement("div"),remove=document.createElement("button");
+      row.className="psRow";
+      const title=document.createElement("span");
+      title.textContent=(i+1)+". "+[f.label,f.title].filter(Boolean).join(" · ");
+      remove.className="linky";remove.textContent="Remove";
+      remove.onclick=()=>{files.splice(i,1);drawFiles()};
+      row.append(title,remove);host.append(row);
+    });
+    buttons();
+  }
+  el(".psAdd").onclick=()=>{
+    if(!episode.value||files.some(f=>f.path===episode.value))return;
+    files.push({path:episode.value,show:ep.path,label:season.selectedOptions[0].text+" · "+episode.selectedOptions[0].text});
+    if(episode.selectedIndex+1<episode.options.length)episode.selectedIndex++;
+    drawFiles();
+  };
   function buttons(){
     const count=checked.size;
+    el(".psAdd").disabled=busy||!episode.value||files.some(f=>f.path===episode.value);
+    el(".psAdd").textContent=files.length?"+ Add selected episode":"+ Add episode to playlist";
     const waking=rows.some(p=>checked.has(p.id)&&p.mode==="wake");
     play.disabled=busy||!count||!target();
+    el(".psName").textContent=(item.data?.Title||item.title)+(files.length?" · "+files.length+" in playlist":"");
     play.textContent=!count?"Choose PCs":waking?"Wake & play":"Play on "+(count+1)+" PCs";
     stop.disabled=busy;el(".psRefresh").disabled=busy;el(".psAddress").inert=busy;
     return waking;
@@ -5079,7 +5101,7 @@ function desktopSync(){
     for(const s of ep?.seasons||[])if(s.episodes.length)season.add(new Option(s.season?"Season "+s.season:"Extras",s.season));
     if(!season.options.length){el(".psName").append(" · No episodes available");return}
     if([...season.options].some(o=>o.value===String(ep.sel)))season.value=ep.sel;
-    el(".psEpisode").hidden=false;
+    el(".psEpisode").hidden=false;el(".psAdd").hidden=false;
     season.onchange=fillEpisodes;episode.onchange=buttons;fillEpisodes();
   }
   function render(){
@@ -5110,9 +5132,9 @@ function desktopSync(){
     if(!box.open||id!==run)return;
     busy=false;rows=result.pcs||[];
     if(result.source)el(".psSource b").textContent=result.source+" · This PC";
-    el(".psSource small").textContent=["Source · controls playback",...(result.addresses||[])].join(" · ");
+    el(".psSource small").textContent=["VLC · Original quality · Waits for every PC",...(result.addresses||[])].join(" · ");
     for(const key of checked)if(!rows.some(r=>r.id===key&&!r.error&&r.mode!=="busy"))checked.delete(key);
-    for(const p of rows)if((first&&p.selected)||p.id===preselect)checked.add(p.id);
+    for(const p of rows)if(!p.error&&p.mode!=="busy"&&((first&&(p.selected||p.preferred))||p.id===preselect))checked.add(p.id);
     if(rows.length)first=false;
     render();
     if(result.disabled){
@@ -5142,9 +5164,9 @@ function desktopSync(){
     const path=target(),waking=buttons();
     if(!stopOnly&&(!path||!checked.size))return;
     busy=true;buttons();el(".psBody").inert=true;el(".psCancel").disabled=true;
-    msg.textContent=stopOnly?"Stopping sync…":waking?"Waiting for sleeping PCs to reconnect. This can take up to 75 seconds.":"Connecting the selected PCs…";
+    msg.textContent=stopOnly?"Stopping sync…":waking?"Waiting for sleeping PCs to reconnect. This can take up to 75 seconds.":"Loading VLC on every PC. Playback starts when all are ready…";
     play.textContent=stopOnly?"Stopping…":waking?"Waking…":"Connecting…";
-    const result=await homeCall(stopOnly?"pc_stop":"pc_play",{ids:[...checked],path});
+    const result=await homeCall(stopOnly?"pc_stop":"pc_play",{ids:[...checked],path,show:ep?.path,paths:files.map(f=>f.path),shows:files.map(f=>f.show)});
     el(".psBody").inert=false;el(".psCancel").disabled=false;busy=false;buttons();
     if(result.error||result.errors?.length||(!stopOnly&&!result.ok)){
       msg.textContent=result.error||result.errors?.join(" · ")||"Couldn’t start playback. Refresh and try again.";return;
@@ -5163,7 +5185,7 @@ function desktopSync(){
   box.oncancel=e=>{if(el(".psCancel").disabled)e.preventDefault()};
   box.onclose=()=>{run++;box.remove()};
   box.showModal();
-  if(show)loadEpisodesForSync();
+  drawFiles();if(show)loadEpisodesForSync();
   scan();
 }
 

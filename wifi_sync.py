@@ -111,7 +111,7 @@ class Group:
                 self.pending = {k:v for k,v in self.pending.items() if v[0]>now}
                 self.pending[challenge] = (now+12, ip, key)
             name = socket.gethostname()
-            result = dict(name=name, mode=mode, challenge=challenge,
+            result = dict(native=True, name=name, mode=mode, challenge=challenge,
                           proof=sign(key,"found",nonce,challenge,name,mode))
             if adapter_ip and data.get("wake"):
                 mac = wake_lan.adapter_mac(adapter_ip)
@@ -189,6 +189,10 @@ class Group:
                             item.update(port=p, pairable=p!=47803, error="Pair this PC" if p!=47803 else "Open Movie Guide to pair")
                         break
                     item.update(name=reply["name"],port=p,mode=reply["mode"])
+                    if reply["mode"]=="missing":
+                        item["error"]="Install VLC on this PC"
+                    elif not reply.get("native"):
+                        item["error"]="Update Movie Guide"
                     if reply.get("mac"):
                         item["mac"] = reply["mac"]
                     break
@@ -262,6 +266,10 @@ class Group:
                         return item["name"]+" · Network adapter changed. Refresh while the PC is awake."
                     if reply["mode"]=="busy":
                         return item["name"]+" is busy"
+                    if reply["mode"]=="missing":
+                        return item["name"]+" needs VLC installed"
+                    if not reply.get("native"):
+                        return "Update Movie Guide on "+item["name"]
                     c=reply["challenge"]
                     if reply["mode"]=="ready":
                         ticket=sign(wire,"stream",c,port)

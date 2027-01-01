@@ -76,7 +76,7 @@ from pathlib import Path
 import mg_alexa
 
 APP_NAME = "Movie Guide"
-VERSION = "3.15.0"                       # set automatically by the GitHub build from the release tag
+VERSION = "3.16.0"                       # set automatically by the GitHub build from the release tag
 GITHUB_REPO = "AAmbrose123/MovieGuide"  # where updates are published
 FROZEN = getattr(sys, "frozen", False)  # True when running as the built MovieGuide.exe
 HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
@@ -4566,6 +4566,11 @@ class Playback:
             self.commands = self.commands[-31:] + [[cmd, val]]
 
     def current(self, app):
+        room = ROOM
+        if room and not room.stop.is_set():
+            with room.lock:
+                if room.live:
+                    return dict(room.sample, path=room.path, vlc=True)
         with self.lock:
             if self.active():
                 s = self.local.copy()
@@ -4624,7 +4629,7 @@ class Playback:
             return {"offer":offer[0] if offer and offer[1]>time.monotonic() else None}
 
 
-from wifi_sync import DESKTOP, Group, exchange, local as lan_address
+from wifi_sync import DESKTOP, Group, sign, exchange, local as lan_address
 
 
 def _sync_tokens(cfg):
@@ -4638,6 +4643,125 @@ PLAYBACK = Playback()
 App.devices = lambda self, a: PLAYBACK.devices(self, a)
 
 
+import sync_vlc
+
+ROOM = None
+SYNC_START = threading.Lock()
+SYNC_NOTICE = []
+
+
+def _sync_list(key, saved):
+    result = WIFI.scan(key, saved, _local_ips())
+    previous = WIFI.records.get("selected-" + sign(key, "selection"), [])
+    for pc in result["pcs"]:
+        pc["preferred"] = pc["id"] in previous
+    return result
+
+
+def _stop_group(key, port):
+    if ROOM and ROOM.owner == key:
+        ROOM.stop.set()
+    return WIFI.apply(key, [], port)
+
+
+def _sync_clock(ticket, report):
+    room = ROOM
+    if room and ticket in room.peers:
+        state = room.clock(ticket, report)
+        if state.get("path"):
+            return WIFI.track(ticket, state, report.get("playing"))
+        return state
+    return WIFI.track(ticket, {}, False)
+
+
+def _sync_play(app, key, port, args):
+    global ROOM
+    ids = args.get("ids")
+    if not isinstance(ids, list) or not ids or not all(isinstance(i, str) for i in ids):
+        return {"error":"Select at least one other PC."}
+    exe = _find_vlc()
+    if not exe:
+        return {"error":"Install VLC on this PC to sync."}
+    paths = args.get("paths") or [args.get("play") or args.get("path")]
+    if not isinstance(paths, list) or len(paths) > 300 or any(
+            not isinstance(p, str) or not p or Path(p).suffix.lower() not in VIDEO_EXT
+            or not _known_path(app, p) or not os.path.isfile(p) for p in paths):
+        return {"error":"Check that all videos are in your library. Select up to 300 files."}
+    try:
+        start_at = max(0, int(float(args.get("start") or 0)))
+    except (ValueError, TypeError, OverflowError):
+        start_at = 0
+    if not SYNC_START.acquire(False):
+        return {"error":"Another group is starting."}
+    try:
+        if PLAYBACK.active():
+            return {"error":"Close the built-in player before syncing."}
+        if ROOM and not ROOM.stop.is_set():
+            if ROOM.owner != key:
+                return {"error":"Stop the current sync group first."}
+            ROOM.stop.set()
+        with WIFI.lock:
+            pending = [m for m in WIFI.members.values() if m["key"] == key and m.get("pending") == ids
+                       and m["until"] > time.monotonic()]
+            reuse = len(pending) == len(ids) == len(WIFI.status(key)["members"])
+            if reuse:
+                for m in pending:
+                    m.pop("pending", None)
+        if reuse:
+            group = WIFI.status(key)
+        else:
+            WIFI.apply(key, [], port)
+            group = WIFI.apply(key, ids, port, paths[0])
+        if group.get("error") or group.get("errors") or not group.get("members"):
+            return dict(group, ok=False, error=group.get("error") or " · ".join(group.get("errors", [])) or "No PCs connected.")
+        with WIFI.lock:
+            peers = {t:m["name"] for t,m in WIFI.members.items() if m["key"] == key}
+        if len(peers) != len(set(ids)):
+            WIFI.apply(key, [], port)
+            return {"error":"Refresh the PC list and try again."}
+
+        shows = args.get("shows") or []
+        def started(i):
+            show = room.shows[i]
+            if show:
+                app.set_last({"show":show, "path":paths[i]})
+                RELAY.push({"type":"lastw", "lastWatched":app.store.config.get("lastWatched", {})})
+
+        def finish(room):
+            with WIFI.lock:
+                for ticket in room.peers:
+                    WIFI.leave(ticket)
+            if room.error and room.started.is_set():
+                SYNC_NOTICE.append(room.error)
+
+        try:
+            if _vlc_req({}, timeout=.35).get("state") == "playing":
+                _vlc_req({"command":"pl_forcepause"})
+        except (OSError, ValueError):
+            pass
+        room = sync_vlc.Room(exe, paths, peers, started, finish)
+        room.owner = key
+        room.local_port = getattr(App, "_local_port", None)
+        room.shows = [shows[i] if isinstance(shows, list) and i < len(shows) else args.get("show") for i in range(len(paths))]
+        room.start_at = start_at
+        ROOM = room
+        threading.Thread(target=room.run, daemon=True).start()
+        if not room.started.wait(38) or room.stop.is_set():
+            room.stop.set()
+            return {"error":room.error or "Sync cancelled. Check VLC on each PC."}
+        with WIFI.lock:
+            WIFI.records["selected-" + sign(key, "selection")] = ids
+            if WIFI.persist:
+                try:
+                    WIFI.persist(WIFI.records)
+                except OSError:
+                    pass
+        return dict(group, ok=True, count=len(paths))
+    finally:
+        SYNC_START.release()
+
+
+
 def _shared_clock(app, a):
     s = PLAYBACK.current(app)
     if not s:
@@ -4648,7 +4772,28 @@ def _shared_clock(app, a):
 
 
 
+def _pending_group(app, args):
+    server = getattr(App, "_remote_srv", None)
+    if not server:
+        return
+    with WIFI.lock:
+        for m in WIFI.members.values():
+            if m.get("pending") and m["until"] > time.monotonic():
+                selected = dict(args, ids=m["pending"])
+                key = m["key"]
+                break
+        else:
+            return
+    result = _sync_play(app, key, server.server_address[1], selected)
+    return dict(result, ok=bool(result.get("ok")))
+
+
 def _play(self, a):
+    group = _pending_group(self, a)
+    if group is not None:
+        return group
+    if ROOM and not ROOM.stop.is_set():
+        ROOM.stop.set()
     target = a.get("play") or a.get("path")
     try:
         start = max(0, int(float(a.get("start") or 0)))
@@ -4730,6 +4875,17 @@ def _queue_play(self, a=None):
              and _known_path(self, i["path"]) and os.path.exists(i["path"])]
     if not items:
         return {"ok": False, "error": "The queue is empty."}
+    batch = dict(paths=[i["path"] for i in items], shows=[i.get("show") for i in items])
+    group = _pending_group(self, batch)
+    if group is not None:
+        return dict(group, queue=items, started=group.get("ok"))
+    if ROOM and not ROOM.stop.is_set():
+        if a.get("mode") == "after":
+            with ROOM.lock:
+                ROOM.shows.extend(batch["shows"])
+                ROOM.files.extend(batch["paths"])
+            return dict(ok=True, count=len(items), queue=items, started=False)
+        ROOM.stop.set()
     vlc = _find_vlc()
     if not vlc:
         return {"ok": False, "error": "Playing a queue needs VLC, and VLC isn't installed."}
@@ -4823,6 +4979,18 @@ def _vlc(self, a):
     volume (val "+20"/"-20"/0-320 for %) | fullscreen | audio (val id) | subs (val id, -1 = off) | next | prev"""
     a = a or {}
     cmd, val = a.get("cmd") or "status", a.get("val")
+    room = ROOM
+    request = _vlc_req
+    if room and not room.stop.is_set():
+        if cmd in ("stop", "close"):
+            room.stop.set()
+            return {"vlc":False, "closed":True}
+        if cmd in ("prev", "next") and room.live:
+            room.jump = 1 if cmd=="next" else -1
+            return {"vlc":True}
+        if not room.player or (not room.live and cmd != "status"):
+            return {"vlc":True, "state":"paused"}
+        request = room.player.request
     p = {}
     if PLAYBACK.active():
         if cmd != "status":
@@ -4832,7 +5000,7 @@ def _vlc(self, a):
         return PLAYBACK.local
     if cmd in ("pause", "toggle", "hold"):
         try:
-            state = _vlc_req({}).get("state")
+            state = request({}).get("state")
         except Exception:
             return {"vlc":False}
         p = {"command":"pl_forcepause" if cmd == "hold" or state == "playing" else "pl_forceresume"}
@@ -4863,10 +5031,10 @@ def _vlc(self, a):
     elif cmd == "subs" and val is not None:
         p = {"command": "subtitle_track", "val": str(int(val))}
     try:
-        st = _vlc_req(p)
+        st = request(p)
         if p:
             time.sleep(0.15)
-            st = _vlc_req({})
+            st = request({})
         return _vlc_status(st)
     except Exception:
         return {"vlc": False}
@@ -5152,6 +5320,8 @@ def _remote_start(app):
 
 
 def _remote_stop():
+    if ROOM:
+        ROOM.stop.set()
     srv, u = getattr(App, "_remote_srv", None), getattr(App, "_remote_udp", None)
     App._remote_srv = App._remote_udp = None
     if u:
@@ -5535,7 +5705,7 @@ def make_remote_handler(app):
             App._remote_seen = time.time()
             u = urllib.parse.urlparse(self.path)
             n = int(self.headers.get("Content-Length") or 0)
-            if n > 65536:
+            if n > (524288 if u.path == "/remote/wifi_play" else 65536):
                 return self._send(413, {"error": "too big"}, "")
             try:
                 a = json.loads(self.rfile.read(n) or b"{}")
@@ -5560,7 +5730,8 @@ def make_remote_handler(app):
                 return self._send(200, {"state":state}, "")
             if name in ("wifi_probe", "wifi_join"):
                 background = getattr(App, "_background", False)
-                mode = "start" if background else ("busy" if PLAYBACK.active() else "ready")
+                busy = PLAYBACK.active() or (ROOM and not ROOM.stop.is_set())
+                mode = "start" if background else "busy" if busy else "ready" if _find_vlc() else "missing"
                 out = WIFI.handshake(name, a, self.client_address[0], _sync_tokens(app.store.config),
                                      mode, lambda: _spawn(_self_cmd("--from-phone", "--replace")),
                                      self.connection.getsockname()[0])
@@ -5583,9 +5754,8 @@ def make_remote_handler(app):
                     if name == "clock":
                         if a.get("leave"):
                             return self._send(200, WIFI.leave(ticket), "")
-                        state = PLAYBACK.current(app)
-                        return self._send(200, WIFI.track(ticket, state, a.get("playing")), "")
-                    return self._send(200, self._cmd("stream_url", {"path":a["path"]}), "")
+                        return self._send(200, _sync_clock(ticket, a), "")
+                    return self._send(200, self._cmd("stream_url", {"path":a["path"], "original":True}), "")
                 return self._send(401, {"error": "not paired", "unpaired": True}, "")
             try:
                 out = self._cmd(name, a)
@@ -5660,19 +5830,27 @@ def make_remote_handler(app):
                 key = self.headers["X-MG-Token"]
                 WIFI.prune(app.store.config.get("remoteTokens") or {})
                 if name == "wifi_list":
-                    return WIFI.scan(key, a.get("saved") or [], _local_ips())
+                    return _sync_list(key, a.get("saved") or [])
+                port = self.server.server_address[1]
                 if name == "wifi_play":
-                    target = a.get("play") or a.get("path")
-                    if not target or not _known_path(app, target) or Path(target).suffix.lower() not in VIDEO_EXT or not os.path.isfile(target):
-                        return {"error":"This video is unavailable. Check the source PC’s library."}
-                    if not a.get("ids"):
-                        return {"error":"Choose at least one other PC."}
-                    group = WIFI.apply(key, a["ids"], self.server.server_address[1], target)
-                    if group.get("error") or group.get("errors") or not group.get("members"):
-                        return group
-                    return dict(group, **self._cmd("play", a))
+                    return _sync_play(app, key, port, a)
                 if name == "wifi_apply":
-                    return WIFI.apply(key, a["ids"], self.server.server_address[1])
+                    if not a["ids"]:
+                        return _stop_group(key, port)
+                    current = PLAYBACK.current(app)
+                    if current.get("path"):
+                        selection = dict(a, path=current["path"], start=current.get("time"))
+                        if ROOM and ROOM.owner == key and ROOM.live:
+                            selection["paths"] = ROOM.files[ROOM.index:]
+                            selection["shows"] = ROOM.shows[ROOM.index:]
+                        return _sync_play(app, key, port, selection)
+                    result = WIFI.apply(key, a["ids"], port)
+                    if not result.get("errors") and not result.get("error"):
+                        with WIFI.lock:
+                            for m in WIFI.members.values():
+                                if m["key"] == key:
+                                    m["pending"] = a["ids"]
+                    return result
                 return WIFI.status(key)
             if name == "receiver":
                 return PLAYBACK.receive(self.headers["X-MG-Token"], a.get("device","Device"))
@@ -5691,6 +5869,8 @@ def make_remote_handler(app):
                     RELAY.push({"type": "lastw", "lastWatched": app.store.config.get("lastWatched", {})})
                 tok = self.headers.get("X-MG-Token") or ""
                 url = "/remote/stream/" + urllib.parse.quote(os.path.basename(target)) + "?" + urllib.parse.urlencode({"t": tok, "p": target})
+                if a.get("original"):
+                    return {"ok":True, "url":url}
                 ff = _ffmpeg()
                 if not ff and os.name == "nt":
                     _ffmpeg_get(automatic=True)
@@ -7073,7 +7253,7 @@ def make_handler(app):
                 if not lan_address(address) or address in own:
                     return {"error":"Enter the other PC’s local IPv4 address, for example 192.168.1.24."}
                 saved.insert(0, {"ip":address, "name":address, "port":REMOTE_PORT})
-            result = WIFI.scan(DESKTOP, saved, own)
+            result = _sync_list(DESKTOP, saved)
             result["addresses"] = [ip for ip in own if lan_address(ip)]
             result["source"] = socket.gethostname()
             return result
@@ -7104,50 +7284,33 @@ def make_handler(app):
                 app.store.touch()
             return {"state":"trusted"}
         if op == "stop":
-            return WIFI.apply(DESKTOP, [], srv.server_address[1])
-        if op != "play":
-            return {"error":"Unknown sync action."}
-        target = args.get("path")
-        if (not target or not _known_path(app, target) or Path(target).suffix.lower() not in VIDEO_EXT
-                or not os.path.isfile(target)):
-            return {"error":"This video is unavailable. Check the file and try again."}
-        ids = args.get("ids")
-        if not ids:
-            return {"error":"Select at least one other PC."}
-        result = WIFI.apply(DESKTOP, ids, srv.server_address[1], target)
-        if result.get("error") or result.get("errors") or not result.get("members"):
-            return result
-        played = app.play({"play":target, "path":target})
-        if not played.get("ok"):
-            WIFI.apply(DESKTOP, [], srv.server_address[1])
-            return {"error":played.get("error") or "Couldn’t start playback."}
-        return dict(result, ok=True)
-
+            return _stop_group(DESKTOP, srv.server_address[1])
+        if op == "play":
+            return _sync_play(app, DESKTOP, srv.server_address[1], args)
+        return {"error":"Unknown sync action."}
 
     def wifi_call(op, args):
+        nonlocal wifi
         tokens = _sync_tokens(app.store.config)
         if not getattr(App, "_remote_srv", None) or wifi.trusted_by not in tokens:
             wifi.client = None
         if op == "poll":
             invitation = WIFI.take(tokens) if getattr(App, "_remote_srv", None) else None
             if invitation:
-                address, ticket, wifi.trusted_by = invitation
-                wifi.client = (address, ticket)
-                wifi.media.clear()
-            return {"invited":bool(invitation)}
-        if op == "leave":
-            if wifi.client:
-                wifi.call("clock", {"leave":True})
-            wifi.client = None
-            wifi.media.clear()
-            return {"ok":True}
-        if not wifi.client or op not in ("play","clock"):
-            return {"ended":True}
-        result = wifi.call(op, args)
-        if result.get("ended") or "Pairing expired" in result.get("error",""):
-            wifi.client = None
-            return {"ended":True}
-        return result
+                address, ticket, trusted = invitation
+                client = wifi = App._receiver = HomePC(DATA_DIR / "RemotePC")
+                client.trusted_by = trusted
+                client.client = (address, ticket)
+
+                def valid():
+                    return (client is wifi and client.client and getattr(App, "_remote_srv", None)
+                            and trusted in _sync_tokens(app.store.config))
+
+                threading.Thread(target=sync_vlc.receive, daemon=True,
+                                 args=(_find_vlc(), client, App._local_port, valid)).start()
+            return {"notice":SYNC_NOTICE.pop() if SYNC_NOTICE else None}
+        return {"ended":True}
+
     remote = make_remote_handler(app)
     class H(BaseHTTPRequestHandler):
         def _authed(self, q):
@@ -7169,6 +7332,16 @@ def make_handler(app):
 
         def do_GET(self):
             u = urllib.parse.urlparse(self.path)
+            if u.path.startswith("/sync-original/"):
+                room = ROOM
+                if not room or room.stop.is_set():
+                    return self.send_error(404)
+                with room.lock:
+                    if not room.generation or u.path != "/sync-original/" + room.generation:
+                        return self.send_error(404)
+                    target = room.path
+                self.close_connection = True
+                return remote._stream(self, {"p":[target], "t":[PLAYBACK.ticket]})
             if u.path in ("/local-stream", "/local-small"):
                 serve = remote._small if u.path == "/local-small" else remote._stream
                 return serve(self, urllib.parse.parse_qs(u.query))
@@ -7258,7 +7431,8 @@ def make_handler(app):
                 local = "127.0.0.1:" + str(self.server.server_port)
                 if self.headers.get("Host") != local or self.headers.get("Origin") != "http://" + local:
                     return self.send_error(403)
-                body = self.rfile.read(min(65536, int(self.headers.get("Content-Length", 0))))
+                limit = 524288 if self.path == "/home/pc_play" else 65536
+                body = self.rfile.read(min(limit, int(self.headers.get("Content-Length", 0))))
                 args = json.loads(body)
                 if self.path.startswith("/home/pc_"):
                     try:
@@ -7558,6 +7732,14 @@ def _shutdown(app):
     """The window is closed: stop answering phones right away, save, and end the program now - without waiting
     for queued poster downloads / score lookups (Python would otherwise finish every one of them first, and the
     phone kept seeing Movie Guide as open for minutes)."""
+    if ROOM:
+        ROOM.stop.set()
+        player = ROOM.player
+        if player:
+            player.close()
+    receiver = getattr(getattr(App, "_receiver", None), "sync_player", None)
+    if receiver:
+        receiver.close()
     App.window = None
     try:
         _remote_stop()
